@@ -1,0 +1,11 @@
+# Internal sources that must not be served as static assets in production.
+# F28 in the audit: scripts/*.sql leaks the admin UUID and the full schema; .bak
+# files may contain pre-refactor secrets or removed code paths.
+scripts/
+*.bak
+*.sql
+.cursor/
+.github/
+.claude/
+.vscode/
+contracts/

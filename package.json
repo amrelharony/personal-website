@@ -1,0 +1,15 @@
+{
+  "name": "personal-website",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:kb": "node scripts/build-kb-docs.js"
+  },
+  "dependencies": {
+    "marked": "^15"
+  },
+  "devDependencies": {
+    "@huggingface/transformers": "^3",
+    "node-html-parser": "^6"
+  }
+}
