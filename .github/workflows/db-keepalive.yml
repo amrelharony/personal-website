@@ -17,4 +17,7 @@ jobs:
           node-version: '20'
 
       - name: Ping Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: node Js/db-keepalive.js

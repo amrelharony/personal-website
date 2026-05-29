@@ -2,7 +2,8 @@ name: Publish Scheduled Posts to LinkedIn
 
 on:
   schedule:
-    - cron: '*/30 * * * *'
+    # Hourly (was every 30 min — reduced to cut metered Actions minutes on the private repo)
+    - cron: '0 * * * *'
   workflow_dispatch:
 
 jobs:
