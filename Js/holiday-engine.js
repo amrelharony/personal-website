@@ -399,8 +399,9 @@
     var starCount = 12;
     var starContainer = document.createElement('div');
     starContainer.setAttribute('data-holiday', 'true');
+    // Anchored top-left so it never overlaps the floating mascot (top-right).
     starContainer.style.cssText =
-      'position:fixed;top:0;right:0;width:180px;height:200px;pointer-events:none;z-index:9998;';
+      'position:fixed;top:0;left:0;width:180px;height:200px;pointer-events:none;z-index:9998;';
     document.body.appendChild(starContainer);
 
     for (var s = 0; s < starCount; s++) {
@@ -438,7 +439,7 @@
       '</svg>';
 
     var container = injectSVG(svgStr);
-    container.style.cssText += 'top:16px;right:20px;opacity:0;';
+    container.style.cssText += 'top:16px;left:20px;opacity:0;';
 
     // Draw-on: set stroke-dasharray/offset, then animate to 0
     var paths = container.querySelectorAll('path, line');
