@@ -21,6 +21,10 @@
     }
   ],
   "redirects": [
+    { "source": "/", "has": [{ "type": "query", "key": "post", "value": "(?<slug>.+)" }], "destination": "https://blog.amrelharony.com/p/:slug", "permanent": true },
+    { "source": "/", "has": [{ "type": "query", "key": "review", "value": "(?<token>.+)" }], "destination": "https://blog.amrelharony.com/review/:token", "permanent": true },
+    { "source": "/", "has": [{ "type": "query", "key": "blog", "value": "^feed$" }], "destination": "https://blog.amrelharony.com/", "permanent": true },
+    { "source": "/", "has": [{ "type": "query", "key": "blog", "value": "(?<slug>.+)" }], "destination": "https://blog.amrelharony.com/p/:slug", "permanent": true },
     {
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "www.amrelharony.com" }],
@@ -29,18 +33,10 @@
     }
   ],
   "rewrites": [
-    { "source": "/", "destination": "/api/og" },
-    { "source": "/feed.xml", "destination": "/api/rss" },
-    { "source": "/sitemap.xml", "destination": "/api/sitemap" },
-    { "source": "/newsletter/confirm", "destination": "/api/newsletter-confirm" },
-    { "source": "/newsletter/unsubscribe", "destination": "/api/newsletter-unsubscribe" },
+    { "source": "/", "destination": "/_index.html" },
     { "source": "/api/chat", "destination": "/api/chat" }
   ],
   "crons": [
-    {
-      "path": "/api/newsletter-bulletin",
-      "schedule": "0 9 1,15 * *"
-    },
     {
       "path": "/api/db-keepalive",
       "schedule": "0 6 */3 * *"

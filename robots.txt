@@ -3,5 +3,3 @@ Allow: /
 Disallow: /api/
 Disallow: /*?admin
 Disallow: /*?review=
-
-Sitemap: https://amrelharony.com/sitemap.xml
