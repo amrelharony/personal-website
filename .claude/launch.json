@@ -6,6 +6,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["http-server", "-p", "3100", "-c-1", "--entry-file", "_index.html"],
       "port": 3100
+    },
+    {
+      "name": "blog",
+      "runtimeExecutable": "C:\\Users\\MT\\blogdev.cmd",
+      "runtimeArgs": [],
+      "port": 3000
     }
   ]
 }
