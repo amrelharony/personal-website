@@ -9,3 +9,6 @@ scripts/
 .claude/
 .vscode/
 contracts/
+
+# Supabase CLI config + migrations (dev tooling, not site content)
+supabase/
