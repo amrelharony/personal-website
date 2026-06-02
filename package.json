@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:kb": "node scripts/build-kb-docs.js"
+    "build:kb": "node scripts/build-kb-docs.js",
+    "check": "node scripts/check-static.mjs"
   },
   "dependencies": {
     "marked": "^15"

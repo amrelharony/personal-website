@@ -22,7 +22,13 @@ jobs:
           node-version: '20'
 
       - name: Ping Supabase
+        # A keepalive only needs to issue a request that wakes the DB. The anon
+        # role has a table GRANT plus a public-readable RLS policy on
+        # site_visits, so an anon SELECT returns 200 — no privileged key needed.
+        # This drops the over-privileged service key from CI. The anon key is
+        # already public (it ships in Js/site.js to every browser), so the
+        # literal fallback below is safe if the SUPABASE_ANON_KEY secret is unset.
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://ninughddcomniliqimlu.supabase.co' }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pbnVnaGRkY29tbmlsaXFpbWx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE4MjI5MzEsImV4cCI6MjA4NzM5ODkzMX0.50OkvD0C7AtQBhbUVd-RItVDpegUcDLyGT0kFIPhNyE' }}
         run: node Js/db-keepalive.js

@@ -1,0 +1,25 @@
+name: Static Checks
+
+# Guardrails for the static site: validates JSON / JSON-LD, that every local
+# asset/script/style reference in _index.html and Css/*.css actually exists,
+# that the sitemap is well-formed, and that robots.txt advertises it. Catches
+# broken-favicon / missing-sitemap regressions before they ship.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate static assets, JSON, sitemap & robots
+        run: node scripts/check-static.mjs
