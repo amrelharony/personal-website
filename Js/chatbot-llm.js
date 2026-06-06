@@ -1135,7 +1135,7 @@
       var fullText = '', tokenCount = 0, t0 = performance.now();
       try {
         var completion = await _llmEngine.chat.completions.create({
-          messages: messages, stream: true, max_tokens: 300,
+          messages: messages, stream: true, max_tokens: 256,
           temperature: 0.7, frequency_penalty: 0.5, presence_penalty: 0.3
         });
         for await (var chunk of completion) {
