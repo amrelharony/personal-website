@@ -16,6 +16,32 @@ import { parse as parseHTML } from 'node-html-parser';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 
+// ─── Encoding-safe source reader ─────────────────────────────────
+// The book/thesis .txt are Windows-1252 (smart quotes/dashes); reading them as UTF-8
+// turned those bytes into U+FFFD (�) that got baked into every fallback answer. Decode
+// strict UTF-8 first (article HTML), fall back to Windows-1252, then normalize
+// typographic punctuation to ASCII so the KB text is clean.
+const _utf8Strict = new TextDecoder('utf-8', { fatal: true });
+const _cp1252 = new TextDecoder('windows-1252');
+
+function normalizePunct(s) {
+  return s
+    .replace(/[‘’‚‛]/g, "'")   // curly single quotes / apostrophes
+    .replace(/[“”„‟]/g, '"')   // curly double quotes
+    .replace(/[–—―]/g, '-')         // en / em dash
+    .replace(/…/g, '...')                      // ellipsis
+    .replace(/[   ]/g, ' ')         // non-breaking spaces
+    .replace(/�/g, '');                        // strip any residual replacement chars
+}
+
+function readText(filePath) {
+  const buf = readFileSync(filePath);
+  let text;
+  try { text = _utf8Strict.decode(buf); }   // valid UTF-8 (e.g. article HTML)
+  catch { text = _cp1252.decode(buf); }      // legacy Windows-1252 (book/thesis .txt)
+  return normalizePunct(text);
+}
+
 // ─── Stopwords ───────────────────────────────────────────────────
 const STOP = new Set([
   'a','an','the','and','or','but','in','on','at','to','for','of','with',
@@ -75,7 +101,7 @@ function stripHtml(html) {
 // ─── Book parser ─────────────────────────────────────────────────
 
 function parseBook(filePath) {
-  const raw = readFileSync(filePath, 'utf-8');
+  const raw = readText(filePath);
   const lines = raw.split(/\r?\n/);
   const entries = [];
 
@@ -151,7 +177,7 @@ function parseBook(filePath) {
 // ─── Thesis parser ───────────────────────────────────────────────
 
 function parseThesis(filePath) {
-  const raw = readFileSync(filePath, 'utf-8');
+  const raw = readText(filePath);
   const lines = raw.split(/\r?\n/);
   const entries = [];
 
@@ -248,7 +274,7 @@ function parseArticles(dirPath) {
 
   for (const file of files) {
     try {
-      const html = readFileSync(join(dirPath, file), 'utf-8');
+      const html = readText(join(dirPath, file));
       const root = parseHTML(html);
 
       const h1El = root.querySelector('h1');

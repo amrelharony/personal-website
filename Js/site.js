@@ -1354,7 +1354,13 @@ function loadChatbot(){
   if(window._prefetch)window._prefetch.recordHit('Js/chatbot-llm.js');
   if(_chatbotLoaded)return Promise.resolve();
   if(_chatbotPromise)return _chatbotPromise;
-  _chatbotPromise=loadAI3DCore().then(function(){return _loadScript('Js/kb-docs.js').catch(_noop);}).then(function(){return _loadScript('Js/chatbot-llm.js');}).then(function(){_chatbotLoaded=true;}).catch(function(){_chatbotPromise=null;if(window.UniToast)window.UniToast('Failed to load AI chatbot');});
+  _chatbotPromise=loadAI3DCore().then(function(){return _loadScript('Js/chatbot-llm.js');}).then(function(){
+    _chatbotLoaded=true;
+    // Load the heavy (2.18 MB) doc KB in the background and merge it once idle — the
+    // chatbot is fully usable with its ~120 core entries before this large file arrives.
+    var loadDocs=function(){_loadScript('Js/kb-docs.js').then(function(){if(window._AskAmrAPI&&window._AskAmrAPI._mergeKbDocs)window._AskAmrAPI._mergeKbDocs();}).catch(_noop);};
+    if('requestIdleCallback' in window)requestIdleCallback(loadDocs,{timeout:4000});else setTimeout(loadDocs,1200);
+  }).catch(function(){_chatbotPromise=null;if(window.UniToast)window.UniToast('Failed to load AI chatbot');});
   return _chatbotPromise;
 }
 var _book3dLoaded=false,_book3dPromise=null;

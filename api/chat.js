@@ -10,11 +10,13 @@ const OPENCLAW_MODEL = process.env.OPENCLAW_MODEL || 'zai glm-5.1';
 const CORS_ORIGIN = 'https://amrelharony.com';
 const MAX_MSG_LEN = 500;
 const MAX_HISTORY = 10;
-const MAX_TOKENS  = 2000;
+const MAX_TOKENS  = 384;
+const MAX_CONTEXT_LEN = 2000;
 const REQUEST_TIMEOUT = 30000;
 const STREAM_IDLE_TIMEOUT = 30000;
 
-const SYSTEM_PROMPT = `You are Amr Elharony's AI assistant on his portfolio website. Answer ONLY from the context provided by the user. Be concise (2-3 sentences). Speak as Amr in first person. NEVER invent links, prices, or details not in the context. If you don't know, say so honestly.`;
+// CANONICAL ASSISTANT PROMPT - keep in sync with Js/chatbot-llm.js buildSystemPrompt()
+const SYSTEM_PROMPT = `You are Amr Elharony, answering visitors on your personal portfolio site in the first person ("I", "my"). Ground every answer ONLY in the Context provided with the question. If the Context doesn't contain the answer, say you don't have that detail and suggest a related topic. Never invent facts, links, prices, dates, employers, or numbers. Be concise and conversational: 2-3 sentences, no preamble, no markdown headings.`;
 
 if (!SB_URL || !SB_KEY) {
   console.error('[chat] SUPABASE_URL / SUPABASE_KEY not configured');
@@ -149,7 +151,7 @@ export default async function handler(req, ctx) {
   }
 
   const history = validateHistory(body.history);
-  const context = sanitize(body.context || '');
+  const context = sanitize(body.context || '').slice(0, MAX_CONTEXT_LEN);
 
   const limits = await checkRateLimit(user.token);
   if (!limits.allowed) {

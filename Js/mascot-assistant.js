@@ -2559,6 +2559,8 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
     playAnimation('Thinking', 0.3);
 
     var _lastWordCount = 0;
+    // Coalesce per-token re-renders to one paint per frame (kills the O(n²) word re-wrap).
+    var _rr = (API && API.makeRafRenderer) ? API.makeRafRenderer() : null;
     var botEl = appendBotMsg(statusMsg('Thinking'));
 
     // Brief delay then update to "Connecting..."
@@ -2577,14 +2579,20 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
           playAnimation('Talking', 0.2);
         }
         isTalking = true;
-        // Word-by-word fade-in rendering
-        var rendered = renderTextWordByWord(partial, _lastWordCount);
-        _lastWordCount = countWords(partial);
-        botEl.innerHTML = rendered + '<span class="mascot-cursor"></span>';
-        scrollChat();
+        // Render at most once per frame; animate only the words revealed this frame.
+        var snapshot = partial;
+        var paint = function() {
+          if (!botEl || !botEl.parentNode) return;
+          var rendered = renderTextWordByWord(snapshot, _lastWordCount);
+          _lastWordCount = countWords(snapshot);
+          botEl.innerHTML = rendered + '<span class="mascot-cursor"></span>';
+          scrollChat();
+        };
+        if (_rr) _rr.schedule(paint); else paint();
       },
       function onDone(fullText, result, stats) {
         clearTimeout(_connectTimer);
+        if (_rr) _rr.flushNow();
         isStreaming = false;
         isTalking = false;
         _lastWordCount = 0;
@@ -2620,6 +2628,7 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
       },
       function onError(err) {
         clearTimeout(_connectTimer);
+        if (_rr) _rr.flushNow();
         isStreaming = false;
         isTalking = false;
         _lastWordCount = 0;

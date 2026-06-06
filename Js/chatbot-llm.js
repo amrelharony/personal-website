@@ -146,7 +146,7 @@
     {keys:['spatial','gesture','hand tracking','eye tracking','webcam','spatial nav','computer vision','mediapipe'],cat:'skill',answer:`Type <span class="highlight">spatial</span> to enable Spatial Navigation — uses your webcam with <strong>MediaPipe</strong> for eye-gaze scrolling and hand-gesture game control. Swipe in the air to play arcade games, look up/down to scroll the page.`},
     {keys:['mesh','p2p','webrtc','peer to peer','data mesh','decentralized','crdt','yjs','swarm'],cat:'skill',answer:`This site uses a <strong>WebRTC P2P Data Mesh</strong> — visitors connect directly to each other in a decentralized swarm. Supabase is used only for signaling (SDP/ICE exchange). Arcade leaderboards and terminal chat sync via <strong>Yjs CRDTs</strong> over DataChannels. Type <span class="highlight">mesh-stats</span> to see the live topology.`},
     {keys:['background','particle','mesh','canvas','animation'],cat:'skill',answer:`The site background uses a <strong>CSS particle mesh</strong> — lightweight animated dots that respond to the current weather mood via CSS custom properties. The mesh tint shifts based on emotion (warm amber for sunny, cool blue for rain, etc.) and adapts to light/dark mode.`},
-    {keys:['llm','local ai','webgpu','sentient','language model','smollm','webllm','gpu inference','edge ai','on device'],cat:'skill',answer:`The terminal runs a <strong>local Large Language Model</strong> (SmolLM2-1.7B) directly on your GPU via <strong>WebGPU</strong> and the WebLLM engine. No API keys, no servers — the AI runs 100% in your browser at 40+ tok/s. Type <span class="highlight">llm</span> to see inference stats.`},
+    {keys:['llm','local ai','webgpu','sentient','language model','qwen','smollm','webllm','gpu inference','edge ai','on device'],cat:'skill',answer:`The terminal runs a <strong>local Large Language Model</strong> (Qwen3.5-1.5B) directly on your GPU via <strong>WebGPU</strong> and the WebLLM engine. No API keys, no servers — the AI runs 100% in your browser at 40+ tok/s. Type <span class="highlight">llm</span> to see inference stats.`},
     {keys:['prefetch','predictive','webnn','npu','prefetching','predict','ml','machine learning','hardware ml','markov'],cat:'skill',answer:`The site uses <strong>WebNN-accelerated predictive prefetching</strong> — a Markov transition model (with an optional 2-layer MLP running on your device's NPU/tensor cores via WebNN) predicts your next click based on scroll velocity, cursor trajectory, and behavioral history. Assets load 300ms before you click them. Type <span class="highlight">prefetch-stats</span> to see prediction accuracy.`},
     {keys:['opfs','data lake','datalake','sqlite','storage','database','origin private file system','portable','export','lake'],cat:'skill',answer:`Instead of <code>localStorage</code>, your session data lives in an <strong>OPFS Data Lake</strong> — a real <strong>SQLite database</strong> running via WebAssembly inside a Web Worker. It uses the <strong>Origin Private File System</strong> for async, low-level disk I/O. All XP, scores, preferences, and analytics are stored in structured SQL tables with write coalescing. Type <span class="highlight">lake-stats</span> to inspect the database, or <span class="highlight">lake-export</span> to download a portable <code>.db</code> file you can open in any SQLite viewer.`},
     // ── CONFERENCES ──
@@ -237,9 +237,10 @@
     {keys:['globe','map','world','global','reach','international','countries','visitors'],cat:'impact',answer:`Amr's mentorship spans <strong>20+ countries</strong> worldwide. Type <span class="highlight">globe</span> in the terminal to launch the interactive 3D globe visualization showing mentee locations and visitor arcs connecting back to Cairo.`},
   ];
 
-  if (window._KB_DOCS && Array.isArray(window._KB_DOCS)) {
-    KB.push(...window._KB_DOCS);
-  }
+  // NOTE: window._KB_DOCS (the 2.18 MB auto-generated doc KB) is merged lazily via
+  // _mergeKbDocs() below — not eagerly here — so the chatbot is usable before that
+  // large file finishes loading. The merge appends entries, rebuilds the inverted
+  // index, and clears the match cache.
 
   // ═══════════════════════════════════════════════════
   // SYNONYM MAP & TF-IDF SCORING ENGINE
@@ -275,9 +276,71 @@
     });
   });
 
-  const _keyFreq = {};
-  KB.forEach(e => e.keys.forEach(k => { _keyFreq[k] = (_keyFreq[k]||0)+1; }));
-  const _maxFreq = Math.max(1, ...Object.values(_keyFreq));
+  // ── matchQuery LRU memo (kills the 2x-per-question cost; all callers benefit) ──
+  const _matchCache = new Map();
+  const _MATCH_CACHE_MAX = 64;
+
+  // ── Inverted index + TF-IDF frequency tables (rebuilt whenever the KB grows) ──
+  let _keyFreq = {};
+  let _maxFreq = 1;
+  let _invIndex = Object.create(null);   // token -> Set<entryIndex>
+  let _catIndex = Object.create(null);   // category -> Set<entryIndex>
+  let _sortedTokens = [];                // sorted _invIndex keys, for prefix expansion
+
+  function _indexAdd(token, idx) {
+    let set = _invIndex[token];
+    if (!set) { set = _invIndex[token] = new Set(); }
+    set.add(idx);
+  }
+
+  function rebuildIndex() {
+    _keyFreq = {};
+    _invIndex = Object.create(null);
+    _catIndex = Object.create(null);
+    for (let i = 0; i < KB.length; i++) {
+      const entry = KB[i];
+      for (const key of entry.keys) {
+        _keyFreq[key] = (_keyFreq[key] || 0) + 1;
+        _indexAdd(key, i);
+        // Index individual words of multi-word keys so single query words find them.
+        if (key.indexOf(' ') >= 0) {
+          const parts = key.split(/\s+/);
+          for (const p of parts) { if (p.length >= 2) _indexAdd(p, i); }
+        }
+      }
+      if (entry.cat) {
+        let cset = _catIndex[entry.cat];
+        if (!cset) { cset = _catIndex[entry.cat] = new Set(); }
+        cset.add(i);
+      }
+    }
+    const freqs = Object.values(_keyFreq);
+    _maxFreq = freqs.length ? Math.max(1, ...freqs) : 1;
+    _sortedTokens = Object.keys(_invIndex).sort();
+  }
+
+  // Merge the large doc KB once it's available, then rebuild the index + clear the cache.
+  let _docsMerged = false;
+  function _mergeKbDocs() {
+    if (!_docsMerged && window._KB_DOCS && Array.isArray(window._KB_DOCS)) {
+      KB.push.apply(KB, window._KB_DOCS);
+      _docsMerged = true;
+    }
+    rebuildIndex();
+    _matchCache.clear();
+  }
+
+  // Tokens of _sortedTokens that start with `w` (binary-searched prefix expansion).
+  function _prefixTokens(w) {
+    const out = [];
+    let lo = 0, hi = _sortedTokens.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (_sortedTokens[mid] < w) lo = mid + 1; else hi = mid; }
+    for (let i = lo; i < _sortedTokens.length; i++) {
+      if (_sortedTokens[i].indexOf(w) !== 0) break;
+      out.push(_sortedTokens[i]);
+    }
+    return out;
+  }
 
   function scoreEntry(entry, words, ngrams, q) {
     let score = 0;
@@ -306,7 +369,7 @@
     return score;
   }
 
-  function matchQuery(query) {
+  function _matchQueryUncached(query) {
     if (!query || !query.trim()) return {matches:[], confidence:'welcome', topScore:0};
     const q = query.toLowerCase().replace(/[?!.,;:'"]/g, '').trim();
     const words = q.split(/\s+/).filter(w => w.length >= 2);
@@ -314,9 +377,29 @@
     for (let i = 0; i < words.length - 1; i++) ngrams.push(words[i] + ' ' + words[i+1]);
     for (let i = 0; i < words.length - 2; i++) ngrams.push(words[i] + ' ' + words[i+1] + ' ' + words[i+2]);
 
-    const scored = KB.map(entry => ({entry, score: scoreEntry(entry, words, ngrams, q)}))
-      .filter(s => s.score > 0)
-      .sort((a, b) => b.score - a.score);
+    // Gather only candidate entries that share a token, synonym, prefix, or category
+    // with the query — then run the full scorer on that small set (was: scan all ~4,940).
+    const cand = new Set();
+    const addTok = (t) => { const s = _invIndex[t]; if (s) s.forEach(i => cand.add(i)); };
+    for (const w of words) {
+      addTok(w);
+      const syns = SYNONYMS[w];
+      if (syns) syns.forEach(addTok);
+      if (w.length >= 4) { const pf = _prefixTokens(w); for (let i = 0; i < pf.length; i++) addTok(pf[i]); }
+    }
+    for (const ng of ngrams) {
+      addTok(ng);
+      const syns = SYNONYMS[ng];
+      if (syns) syns.forEach(addTok);
+    }
+    for (const c in _catIndex) { if (q.indexOf(c) >= 0) _catIndex[c].forEach(i => cand.add(i)); }
+
+    const scored = [];
+    cand.forEach(i => {
+      const score = scoreEntry(KB[i], words, ngrams, q);
+      if (score > 0) scored.push({ entry: KB[i], score });
+    });
+    scored.sort((a, b) => b.score - a.score);
 
     if (!scored.length || scored[0].score < 8) {
       return {matches: scored.slice(0, 1), confidence: 'low', topScore: scored[0]?.score || 0};
@@ -334,6 +417,23 @@
     }
     return {matches, confidence, topScore};
   }
+
+  // Memoized front door: same normalization as the scorer, so "Tell me about your book?"
+  // and "tell me about your book" share an entry. Cache cleared on KB growth (_mergeKbDocs).
+  function matchQuery(query) {
+    if (!query || !query.trim()) return _matchQueryUncached(query);
+    const key = query.toLowerCase().replace(/[?!.,;:'"]/g, '').trim();
+    const cached = _matchCache.get(key);
+    if (cached) { _matchCache.delete(key); _matchCache.set(key, cached); return cached; }
+    const res = _matchQueryUncached(query);
+    _matchCache.set(key, res);
+    if (_matchCache.size > _MATCH_CACHE_MAX) _matchCache.delete(_matchCache.keys().next().value);
+    return res;
+  }
+
+  // Build the index over the core entries now; merge the large doc KB if it already loaded.
+  rebuildIndex();
+  if (window._KB_DOCS) _mergeKbDocs();
 
   // ═══════════════════════════════════════════════════
   // FOLLOW-UP SUGGESTIONS & TOPICS
@@ -374,26 +474,31 @@
   let _llmReadyResolve = null;
   let _llmReadyPromise = null;
 
+  // CANONICAL ASSISTANT PROMPT — keep in sync with api/chat.js SYSTEM_PROMPT.
   function buildSystemPrompt() {
     return {
       role: 'system',
-      content: 'You are Amr Elharony\'s AI assistant on his portfolio website. Answer ONLY from the context the user provides. Be concise (2-3 sentences). Speak as Amr in first person. NEVER invent links, prices, or details not in the context.'
+      content: `You are Amr Elharony, answering visitors on your personal portfolio site in the first person ("I", "my"). Ground every answer ONLY in the Context provided with the question. If the Context doesn't contain the answer, say you don't have that detail and suggest a related topic. Never invent facts, links, prices, dates, employers, or numbers. Be concise and conversational: 2-3 sentences, no preamble, no markdown headings.`
     };
   }
 
-  function buildUserMessage(question) {
+  // Grounding context from KB matches, capped so upstream prompts stay small.
+  // Returns { context, result } — `result` is reused for follow-up chips.
+  function _buildContext(question) {
+    const r = matchQuery(question);
+    const PER = 600, TOTAL = 1500;
     let ctx = '';
-    const kbResult = matchQuery(question);
-    if (kbResult.matches.length) {
-      kbResult.matches.forEach(m => {
-        const plain = m.entry.answer.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-        ctx += plain + '\n\n';
-      });
+    for (let i = 0; i < r.matches.length && ctx.length < TOTAL; i++) {
+      let plain = r.matches[i].entry.answer.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+      if (plain.length > PER) plain = plain.slice(0, PER).replace(/\s+\S*$/, '') + '…';
+      ctx += plain + '\n\n';
     }
-    if (ctx) {
-      return `Context:\n${ctx}Question: ${question}`;
-    }
-    return question;
+    return { context: ctx.slice(0, TOTAL).trim(), result: r };
+  }
+
+  function buildUserMessage(question) {
+    const ctx = _buildContext(question).context;
+    return ctx ? `Context:\n${ctx}\n\nQuestion: ${question}` : question;
   }
 
   function updateLLMProgressUI() {
@@ -512,6 +617,18 @@
     return text;
   }
 
+  // Coalesce streaming DOM updates to at most one paint per animation frame, so a fast
+  // token stream can't trigger an O(n²) repaint storm. One instance per stream; call
+  // flushNow() on done/error to paint the final state and cancel any pending frame.
+  function makeRafRenderer() {
+    var pending = null, rafId = 0;
+    function flush() { rafId = 0; var fn = pending; pending = null; if (fn) fn(); }
+    return {
+      schedule: function(fn) { pending = fn; if (!rafId) rafId = requestAnimationFrame(flush); },
+      flushNow: function() { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } var fn = pending; pending = null; if (fn) fn(); }
+    };
+  }
+
   async function streamLLMAnswer(containerId, question, sid) {
     if (sid !== _streamId) return;
     const el = document.getElementById(containerId);
@@ -530,13 +647,14 @@
       const completion = await _llmEngine.chat.completions.create({
         messages,
         stream: true,
-        max_tokens: 300,
+        max_tokens: 256,
         temperature: 0.7,
         frequency_penalty: 0.5,
         presence_penalty: 0.3,
       });
 
       el.innerHTML = '';
+      const rr = makeRafRenderer();
 
       for await (const chunk of completion) {
         if (sid !== _streamId) return;
@@ -545,16 +663,21 @@
         fullText += delta;
         tokenCount++;
 
-        if (_detectRepetition(fullText)) { fullText = _trimRepetition(fullText); break; }
+        // Repetition guard scans the tail — run every few tokens, not every token.
+        if ((tokenCount & 3) === 0 && _detectRepetition(fullText)) { fullText = _trimRepetition(fullText); break; }
 
-        const escaped = fullText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const rendered = escaped
-          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-          .replace(/\n/g, '<br>');
-        el.innerHTML = rendered + '<span class="term-chat-cursor"></span>';
-        const body = el.closest('.term-body') || document.getElementById('termBody');
-        if (body) body.scrollTop = body.scrollHeight;
+        rr.schedule(function() {
+          if (sid !== _streamId) return;
+          const escaped = fullText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+          const rendered = escaped
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n/g, '<br>');
+          el.innerHTML = rendered + '<span class="term-chat-cursor"></span>';
+          const body = el.closest('.term-body') || document.getElementById('termBody');
+          if (body) body.scrollTop = body.scrollHeight;
+        });
       }
+      rr.flushNow();
 
       const elapsed = (performance.now() - t0) / 1000;
       const tokPerSec = elapsed > 0 ? Math.round(tokenCount / elapsed) : 0;
@@ -652,14 +775,9 @@
       return;
     }
 
-    // Build context from KB
-    var kbResult = matchQuery(question);
-    var context = '';
-    if (kbResult.matches.length) {
-      kbResult.matches.forEach(function(m) {
-        context += m.entry.answer.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() + '\n\n';
-      });
-    }
+    // Build capped grounding context from KB (shared helper; result reused for follow-ups)
+    var cb = _buildContext(question);
+    var kbResult = cb.result;
 
     // Prepare history for API (last N turns)
     var historyForApi = _chatHistory.slice(-MAX_HISTORY);
@@ -667,7 +785,7 @@
     var body = {
       message: question.slice(0, 500),
       history: historyForApi,
-      context: context.trim()
+      context: cb.context
     };
 
     var controller = new AbortController();
@@ -735,7 +853,7 @@
             if (content) {
               fullText += content;
               tokenCount++;
-              if (_detectRepetition(fullText)) { fullText = _trimRepetition(fullText); break; }
+              if ((tokenCount & 3) === 0 && _detectRepetition(fullText)) { fullText = _trimRepetition(fullText); break; }
               if (onChunk) onChunk(fullText, tokenCount);
             }
           } catch (_) {}
@@ -954,6 +1072,8 @@
   window._AskAmrAPI = {
     matchQuery: matchQuery,
     getFollowUps: getFollowUps,
+    makeRafRenderer: makeRafRenderer,
+    _mergeKbDocs: _mergeKbDocs,
     TOPICS: TOPICS,
     get llmReady()       { return _llmReady; },
     get llmLoading()     { return _llmLoading; },
@@ -1023,7 +1143,7 @@
           if (!delta) continue;
           fullText += delta;
           tokenCount++;
-          if (_detectRepetition(fullText)) { fullText = _trimRepetition(fullText); break; }
+          if ((tokenCount & 3) === 0 && _detectRepetition(fullText)) { fullText = _trimRepetition(fullText); break; }
           if (onChunk) onChunk(fullText, tokenCount);
         }
         var elapsed = (performance.now() - t0) / 1000;
