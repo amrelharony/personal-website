@@ -1,4 +1,6 @@
-// chatbot-llm.js — "Ask ElharonyClaw" terminal chatbot, KB, LLM engine, streaming
+// chatbot-llm.js — chat engine for the mascot panel: KB + local WebLLM + server
+// streaming, exposed via window._AskAmrAPI. Also registers the terminal's llm*
+// model-control commands (the in-terminal "ask" chat UI was removed).
 // Requires: ai3d-core.js (window._AI3D)
 (function() {
   'use strict';
@@ -8,82 +10,12 @@
   var css = document.createElement('style');
   css.id = 'chatbot-llm-css';
   css.textContent = `
-.term-chat-msg {
-  margin: 6px 0; padding: 8px 12px; border-radius: 10px;
-  font-size: 11px; line-height: 1.6; animation: termFadeIn .3s ease;
-}
-@keyframes termFadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-.term-chat-q {
-  background: rgba(0,225,255,.05); backdrop-filter: blur(8px);
-  border-left: 2px solid rgba(0,225,255,.4); color: #c9d1d9;
-}
-.term-chat-a {
-  background: rgba(255,255,255,.02); backdrop-filter: blur(8px);
-  border-left: 2px solid rgba(255,255,255,.06); color: #8b949e;
-}
-.term-chat-a strong { color: #e2e8f0; }
-.term-chat-a .highlight { color: #00e1ff; text-shadow: 0 0 8px rgba(0,225,255,.2); }
-.term-chat-typing { display: inline-flex; gap: 3px; padding: 4px 0; }
-.term-chat-typing span {
-  width: 4px; height: 4px; border-radius: 50%; background: #00e1ff;
-  box-shadow: 0 0 6px rgba(0,225,255,.4); animation: typeDot 1.2s ease-in-out infinite;
-}
-.term-chat-typing span:nth-child(2) { animation-delay: .2s; }
-.term-chat-typing span:nth-child(3) { animation-delay: .4s; }
-@keyframes typeDot { 0%,100% { opacity: .2; } 50% { opacity: 1; } }
-.term-chat-topics { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.term-chat-topic {
-  font-family: 'JetBrains Mono', monospace; font-size: 8px; padding: 3px 10px;
-  border-radius: 100px; border: 1px solid rgba(0,225,255,.12);
-  background: rgba(0,225,255,.03); backdrop-filter: blur(6px);
-  color: #00e1ff; cursor: pointer; transition: all .2s;
-  -webkit-tap-highlight-color: transparent; text-shadow: 0 0 6px rgba(0,225,255,.15);
-}
-.term-chat-topic:hover { background: rgba(0,225,255,.1); border-color: rgba(0,225,255,.3); }
-.term-chat-cursor {
-  display: inline-block; width: 2px; height: 13px; background: #00e1ff;
-  box-shadow: 0 0 8px rgba(0,225,255,.5); animation: termCursorBlink .8s step-end infinite;
-  vertical-align: text-bottom; margin-left: 2px;
-}
-@keyframes termCursorBlink { 50% { opacity: 0; } }
-.term-chat-confidence {
-  display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 7px;
-  letter-spacing: 1px; text-transform: uppercase; padding: 2px 6px;
-  border-radius: 4px; margin-bottom: 6px; backdrop-filter: blur(4px);
-}
-.term-chat-confidence.high { background: rgba(34,197,94,.1); color: #22c55e; border: 1px solid rgba(34,197,94,.15); text-shadow: 0 0 6px rgba(34,197,94,.2); }
-.term-chat-confidence.good { background: rgba(0,225,255,.06); color: #00e1ff; border: 1px solid rgba(0,225,255,.1); text-shadow: 0 0 6px rgba(0,225,255,.2); }
-.term-chat-followups { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.03); }
-.term-chat-followup-label { font-family: 'JetBrains Mono', monospace; font-size: 7px; letter-spacing: 1.5px; text-transform: uppercase; color: #4a5568; margin-bottom: 4px; }
-.term-chat-a .term-chat-topics { margin-top: 8px; }
-.term-chat-badge {
-  display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 7px;
-  letter-spacing: 1px; text-transform: uppercase; padding: 2px 8px;
-  border-radius: 4px; margin-bottom: 6px; margin-right: 4px; vertical-align: middle;
-  backdrop-filter: blur(4px);
-}
-.term-chat-badge.ai { background: rgba(34,197,94,.1); color: #22c55e; border: 1px solid rgba(34,197,94,.15); text-shadow: 0 0 6px rgba(34,197,94,.2); }
-.term-chat-badge.kb { background: rgba(139,148,158,.06); color: #8b949e; border: 1px solid rgba(139,148,158,.1); }
-.term-chat-badge.loading { background: rgba(0,225,255,.06); color: #00e1ff; border: 1px solid rgba(0,225,255,.1); animation: llmPulse 1.5s ease-in-out infinite; }
-@keyframes llmPulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
 .llm-progress { position: sticky; bottom: 0; z-index: 5; height: 22px; background: rgba(0,225,255,.04); border: 1px solid rgba(0,225,255,.1); border-radius: 6px; margin-top: 8px; overflow: hidden; font-family: 'JetBrains Mono', monospace; backdrop-filter: blur(12px); }
 .llm-progress-bar { position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg, rgba(0,225,255,.15), rgba(99,102,241,.2)); border-radius: 6px; transition: width .3s; }
 .llm-progress-label { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; height: 100%; font-size: 8px; letter-spacing: .5px; color: rgba(255,255,255,.6); padding: 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .light-mode .llm-progress { background: rgba(0,102,255,.06); border-color: rgba(0,102,255,.15); }
 .light-mode .llm-progress-bar { background: linear-gradient(90deg, rgba(0,102,255,.18), rgba(99,102,241,.22)); }
 .light-mode .llm-progress-label { color: rgba(30,40,60,.7); }
-.light-mode .term-chat-q { background: rgba(0,102,255,.05); border-left-color: rgba(0,102,255,.35); color: #1f2937; }
-.light-mode .term-chat-a { background: rgba(0,0,0,.02); border-left-color: rgba(0,0,0,.08); color: #374151; }
-.light-mode .term-chat-a strong { color: #111827; }
-.light-mode .term-chat-a .highlight { color: #0066ff; text-shadow: none; }
-.light-mode .term-chat-typing span { background: #0066ff; box-shadow: 0 0 4px rgba(0,102,255,.3); }
-.light-mode .term-chat-topic { border-color: rgba(0,102,255,.15); background: rgba(0,102,255,.04); color: #0066ff; text-shadow: none; }
-.light-mode .term-chat-topic:hover { background: rgba(0,102,255,.1); border-color: rgba(0,102,255,.3); }
-.light-mode .term-chat-cursor { background: #0066ff; box-shadow: 0 0 6px rgba(0,102,255,.4); }
-.light-mode .term-chat-confidence.good { background: rgba(0,102,255,.06); color: #0066ff; border-color: rgba(0,102,255,.12); text-shadow: none; }
-.light-mode .term-chat-followups { border-top-color: rgba(0,0,0,.06); }
-.light-mode .term-chat-followup-label { color: #6b7280; }
-.light-mode .term-chat-badge.loading { background: rgba(0,102,255,.06); color: #0066ff; border-color: rgba(0,102,255,.12); }
 `;
   document.head.appendChild(css);
 
@@ -512,80 +444,6 @@
     return text;
   }
 
-  async function streamLLMAnswer(containerId, question, sid) {
-    if (sid !== _streamId) return;
-    const el = document.getElementById(containerId);
-    if (!el || !_llmEngine) return;
-
-    const systemPrompt = buildSystemPrompt();
-    const userMsg = buildUserMessage(question);
-    const recentHistory = _llmHistory.length > 10 ? _llmHistory.slice(-10) : _llmHistory;
-    const pendingHistory = [...recentHistory, { role: 'user', content: userMsg }];
-    const messages = [systemPrompt, ...pendingHistory];
-    let fullText = '';
-    let tokenCount = 0;
-    const t0 = performance.now();
-
-    try {
-      const completion = await _llmEngine.chat.completions.create({
-        messages,
-        stream: true,
-        max_tokens: 300,
-        temperature: 0.7,
-        frequency_penalty: 0.5,
-        presence_penalty: 0.3,
-      });
-
-      el.innerHTML = '';
-
-      for await (const chunk of completion) {
-        if (sid !== _streamId) return;
-        const delta = chunk.choices[0]?.delta?.content || '';
-        if (!delta) continue;
-        fullText += delta;
-        tokenCount++;
-
-        if (_detectRepetition(fullText)) { fullText = _trimRepetition(fullText); break; }
-
-        const escaped = fullText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        const rendered = escaped
-          .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-          .replace(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g, '<em>$1</em>')
-          .replace(/\n/g, '<br>');
-        el.innerHTML = rendered + '<span class="term-chat-cursor"></span>';
-        const body = el.closest('.term-body') || document.getElementById('termBody');
-        if (body) body.scrollTop = body.scrollHeight;
-      }
-
-      const elapsed = (performance.now() - t0) / 1000;
-      const tokPerSec = elapsed > 0 ? Math.round(tokenCount / elapsed) : 0;
-      _llmLastStats = { tokenCount, elapsed: elapsed.toFixed(1), tokPerSec, model: LLM_MODEL };
-
-      _llmHistory = [...recentHistory, { role: 'user', content: question }, { role: 'assistant', content: fullText }];
-      if (_llmHistory.length > 20) _llmHistory = _llmHistory.slice(-20);
-
-      const escaped = fullText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const rendered = escaped
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g, '<em>$1</em>')
-        .replace(/\n/g, '<br>');
-      el.innerHTML = `<span class="term-chat-badge ai">AI \u00b7 ${tokPerSec} tok/s</span> ${rendered}`;
-
-      const result = matchQuery(question);
-      appendFollowUps(el, result);
-    } catch (err) {
-      console.warn('LLM generation failed:', err);
-      el.innerHTML = '<span class="term-chat-badge kb">KB fallback</span> ';
-      const result = matchQuery(question);
-      if (result.matches.length) {
-        el.insertAdjacentHTML('beforeend', result.matches.map(m => m.entry.answer).join('<br><br>'));
-      } else {
-        el.insertAdjacentHTML('beforeend', 'Sorry, the AI encountered an error. Here are some topics you can ask about:');
-      }
-      appendFollowUps(el, result);
-    }
-  }
-
   // ═══════════════════════════════════════════════════
   // SERVER-SIDE STREAMING (primary path via Vercel Edge)
   // ═══════════════════════════════════════════════════
@@ -770,126 +628,8 @@
   // Load persisted history on init
   _loadHistory();
 
-  // ═══════════════════════════════════════════════════
-  // STREAMING RENDERER (KB fallback)
-  // ═══════════════════════════════════════════════════
-  let _streamId = 0;
-
-  function streamAnswer(containerId, result, sid) {
-    if (sid !== _streamId) return;
-    const el = document.getElementById(containerId);
-    if (!el) return;
-
-    let html = '<span class="term-chat-badge kb">KB</span> ';
-    if (result.confidence === 'high')
-      html += '<span class="term-chat-confidence high">\u25cf high confidence</span> ';
-    else if (result.confidence === 'good')
-      html += '<span class="term-chat-confidence good">\u25cf good match</span> ';
-
-    if (!result.matches || !result.matches.length) {
-      html += 'I don\'t have a specific answer for that yet. Try one of the topics below!';
-    } else {
-      html += result.matches.map(m => m.entry.answer).join('<br><br>');
-    }
-
-    if (A.RM) {
-      el.innerHTML = html;
-      appendFollowUps(el, result);
-      return;
-    }
-
-    const tokens = [];
-    const re = /(<[^>]+>)|(\s+)|([^\s<]+)/g;
-    let m;
-    while ((m = re.exec(html))) {
-      tokens.push(m[1] ? {t:1, v:m[1]} : m[2] ? {t:2, v:m[2]} : {t:3, v:m[3]});
-    }
-
-    let buf = '', idx = 0;
-    function tick() {
-      if (sid !== _streamId) return;
-      while (idx < tokens.length && tokens[idx].t !== 3) { buf += tokens[idx++].v; }
-      if (idx < tokens.length) buf += tokens[idx++].v;
-      el.innerHTML = buf + (idx < tokens.length ? '<span class="term-chat-cursor"></span>' : '');
-      const body = el.closest('.term-body');
-      if (body) body.scrollTop = body.scrollHeight;
-      if (idx < tokens.length) setTimeout(tick, 33);
-      else appendFollowUps(el, result);
-    }
-    tick();
-  }
-
-  function appendFollowUps(el, result) {
-    const cats = (result.matches || []).map(m => m.entry.cat);
-    const fups = getFollowUps(cats);
-    let h = '';
-    if (fups.length) {
-      h += '<div class="term-chat-followups"><div class="term-chat-followup-label">Related topics</div><div class="term-chat-topics">';
-      fups.forEach(t => { const st=t.replace(/'/g,'&#39;').replace(/"/g,'&quot;'); h += `<span class="term-chat-topic" onclick="document.getElementById('termInput').value='ask ${st}';document.getElementById('termInput').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))">${st}</span>`; });
-      h += '</div></div>';
-    }
-    h += '<div class="term-chat-topics" style="margin-top:6px">';
-    TOPICS.forEach(t => { const st=t.replace(/'/g,'&#39;').replace(/"/g,'&quot;'); h += `<span class="term-chat-topic" onclick="document.getElementById('termInput').value='ask ${st}';document.getElementById('termInput').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))">${st}</span>`; });
-    h += '</div>';
-    el.insertAdjacentHTML('beforeend', h);
-    const body = el.closest('.term-body');
-    if (body) body.scrollTop = body.scrollHeight;
-  }
-
-  // ═══════════════════════════════════════════════════
-  // WELCOME & INIT
-  // ═══════════════════════════════════════════════════
-  function formatWelcome() { return formatWelcomeLLM(); }
-
-  function formatWelcomeLLM() {
-    let mode;
-    if (_llmReady) mode = '\ud83e\udde0 <strong>Sentient Mode</strong> (local AI active)';
-    else if (_llmLoading) mode = '\u23f3 AI model loading...';
-    else mode = '\ud83d\udcda Knowledge Base mode';
-    let h = `${mode}\nAsk me anything about Amr's <strong>career, certifications, book, articles, mentoring, conferences</strong>, and more.\n\nTry: <span class="highlight">"Tell me about your book"</span> or <span class="highlight">"What certifications do you have?"</span>`;
-    h += '<div class="term-chat-topics" style="margin-top:8px">';
-    TOPICS.forEach(t => { const st=t.replace(/'/g,'&#39;').replace(/"/g,'&quot;'); h += `<span class="term-chat-topic" onclick="document.getElementById('termInput').value='ask ${st}';document.getElementById('termInput').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))">${st}</span>`; });
-    h += '</div>';
-    return h;
-  }
-
   function initAskAmr() {
     window.TermCmds = window.TermCmds || {};
-    window.TermCmds.ask = function(args) {
-      const question = (args || '').trim();
-      if (!question) return formatWelcomeLLM();
-
-      const forceLocal = question.startsWith('--local ');
-      const q = forceLocal ? question.slice(8).trim() : question;
-
-      const streamId = 'stream-' + Date.now();
-      _streamId++;
-      const myId = _streamId;
-      let html = `<div class="term-chat-msg term-chat-q">\u2753 ${A.escHtml(q)}</div>`;
-      html += `<div class="term-chat-msg term-chat-a" id="${streamId}"><span class="term-chat-typing"><span></span><span></span><span></span></span></div>`;
-
-      if (_llmReady && !forceLocal && !_llmDisabled) {
-        setTimeout(() => streamLLMAnswer(streamId, q, myId), 200);
-      } else if (_llmLoading && !forceLocal && !_llmDisabled && _llmReadyPromise) {
-        const el = document.getElementById(streamId);
-        if (el) el.innerHTML = '<span class="term-cyan">\u23f3 AI model is loading — your answer will stream when ready...</span>';
-        _llmReadyPromise.then(ok => {
-          if (myId !== _streamId) return;
-          if (ok && _llmReady) {
-            streamLLMAnswer(streamId, q, myId);
-          } else {
-            const result = matchQuery(q);
-            streamAnswer(streamId, result, myId);
-          }
-        });
-      } else {
-        const result = matchQuery(q);
-        setTimeout(() => streamAnswer(streamId, result, myId), 400);
-      }
-      return html;
-    };
-    window.TermCmds.amr = (args) => window.TermCmds.ask(args || 'who are you');
-
     window.TermCmds.llm = function() {
       if (_llmReady) {
         const s = _llmLastStats;

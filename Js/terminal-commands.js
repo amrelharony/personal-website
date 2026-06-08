@@ -62,7 +62,6 @@ var TermCmds = {
         globe:    { cat: 'APPS', desc: 'Global visitor globe' },
         visualizer:{cat: 'APPS', desc: 'FinTech trade visualizer' },
         mascot:   { cat: 'APPS', desc: '3D mascot assistant' },
-        ask:      { cat: 'AI', desc: 'Chat with AI assistant', usage: 'ask <question>' },
         llm:      { cat: 'AI', desc: 'Local LLM status' },
         'llm-load':{ cat: 'AI', desc: 'Download local AI model' },
         'llm-off': { cat: 'AI', desc: 'Disable local LLM' },
@@ -84,7 +83,7 @@ var TermCmds = {
     _aliases: {
         play: 'arcade', guestbook: 'wall', find: 'search',
         admin: 'trophies', stats: 'trophies', progress: 'trophies', achievements: 'trophies',
-        sound: 'audio', amr: 'ask',
+        sound: 'audio',
         datamesh: 'visualizer', world: 'globe',
         'spatial-nav': 'spatial', 'voice-help': 'voice',
         scores: 'trophies',
@@ -264,10 +263,6 @@ TermCmds.play = _stubPlay;
 TermCmds.arcade = TermCmds.play;
 
 // — AI / 3D —
-var _stubAsk=function(args){loadChatbot().then(function(){if(window.TermCmds.ask!==_stubAsk){var o=window.TermCmds.ask(args);_termAppend(o);}}).catch(_noop);return '<span class="term-green">Loading AI...</span>';};
-TermCmds.ask=_stubAsk;
-var _stubAmr=function(args){loadChatbot().then(function(){if(window.TermCmds.amr!==_stubAmr){var o=window.TermCmds.amr(args);_termAppend(o);}}).catch(_noop);return '<span class="term-green">Loading AI...</span>';};
-TermCmds.amr=_stubAmr;
 var _stubBook3d=function(){loadBook3D().then(function(){if(window.TermCmds.book3d!==_stubBook3d)window.TermCmds.book3d();}).catch(_noop);return '<span class="term-green">Loading 3D...</span>';};
 TermCmds.book3d=_stubBook3d;
 var _stubVisualizer=function(){loadDataMesh().then(function(){if(window.TermCmds.visualizer!==_stubVisualizer)window.TermCmds.visualizer();}).catch(_noop);return '<span class="term-green">Loading Visualizer...</span>';};
