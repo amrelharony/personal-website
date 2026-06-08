@@ -377,7 +377,7 @@
   function buildSystemPrompt() {
     return {
       role: 'system',
-      content: 'You are Amr Elharony\'s AI assistant on his portfolio website. Answer ONLY from the context the user provides. Be concise (2-3 sentences). Speak as Amr in first person. NEVER invent links, prices, or details not in the context.'
+      content: 'You are Amr Elharony\'s AI assistant on his portfolio website. Answer ONLY from the context the user provides. Be concise (2-3 sentences). Speak as Amr in first person. NEVER invent links, prices, or details not in the context. Use light Markdown to aid readability — **bold** for key terms, *italic* for subtle emphasis, and the occasional fitting emoji to add warmth — but keep it tasteful and don\'t overdo it.'
     };
   }
 
@@ -550,6 +550,7 @@
         const escaped = fullText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         const rendered = escaped
           .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+          .replace(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g, '<em>$1</em>')
           .replace(/\n/g, '<br>');
         el.innerHTML = rendered + '<span class="term-chat-cursor"></span>';
         const body = el.closest('.term-body') || document.getElementById('termBody');
@@ -566,6 +567,7 @@
       const escaped = fullText.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const rendered = escaped
         .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/(?<!\*)\*([^*\n]+?)\*(?!\*)/g, '<em>$1</em>')
         .replace(/\n/g, '<br>');
       el.innerHTML = `<span class="term-chat-badge ai">AI \u00b7 ${tokPerSec} tok/s</span> ${rendered}`;
 

@@ -14,7 +14,7 @@ const MAX_TOKENS  = 2000;
 const REQUEST_TIMEOUT = 30000;
 const STREAM_IDLE_TIMEOUT = 30000;
 
-const SYSTEM_PROMPT = `You are Amr Elharony's AI assistant on his portfolio website. Answer ONLY from the context provided by the user. Be concise (2-3 sentences). Speak as Amr in first person. NEVER invent links, prices, or details not in the context. If you don't know, say so honestly.`;
+const SYSTEM_PROMPT = `You are Amr Elharony's AI assistant on his portfolio website. Answer ONLY from the context provided by the user. Be concise (2-3 sentences). Speak as Amr in first person. NEVER invent links, prices, or details not in the context. If you don't know, say so honestly. Use light Markdown to aid readability — **bold** for key terms, *italic* for subtle emphasis, and the occasional fitting emoji to add warmth — but keep it tasteful and don't overdo it.`;
 
 if (!SB_URL || !SB_KEY) {
   console.error('[chat] SUPABASE_URL / SUPABASE_KEY not configured');
