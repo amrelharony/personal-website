@@ -1680,12 +1680,7 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
     // Collapse rapid double-clicks into one so the 2nd click doesn't re-toggle it closed.
     var now = Date.now();
     if (now - _lastChatClickTs > 400) {
-      var chatBubble = document.getElementById('amr-chat-bubble');
-      if (chatBubble) {
-        chatBubble.click();                              // external OpenCLA widget
-      } else {
-        if (isOpen) closePanel(); else openPanel();      // built-in fallback panel
-      }
+      if (isOpen) closePanel(); else openPanel();        // in-repo chat panel
     }
     _lastChatClickTs = now;
 
@@ -3126,9 +3121,7 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
       autoBubbleEl.className = 'mascot-auto-bubble';
       autoBubbleEl.addEventListener('click', function() {
         hideAutoBubble();
-        var chatBubble = document.getElementById('amr-chat-bubble');
-        if (chatBubble) chatBubble.click();
-        else openPanel();
+        openPanel();
       });
       document.body.appendChild(autoBubbleEl);
     }
