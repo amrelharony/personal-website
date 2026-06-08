@@ -2424,6 +2424,9 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
           }
         }
       });
+    } else if (!A.isMobile && window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      // No native Web Speech API (e.g. Firefox) — fall back to an on-device Whisper model
+      setupWhisperVoice(voiceBtn);
     }
 
     function _mascotEscHandler(e) {
@@ -2438,6 +2441,133 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
       document.removeEventListener('keydown', _mascotEscHandler);
       document.removeEventListener('click', _mascotOutsideClickHandler);
     }});
+  }
+
+  // ── Client-side voice input (Whisper via transformers.js) ──
+  // Fallback for browsers without the native Web Speech API (e.g. Firefox).
+  // Records with MediaRecorder, transcribes on-device, and drops the text into
+  // the input for review — mirroring the local-LLM (WebGPU) pattern used elsewhere.
+  function setupWhisperVoice(voiceBtn) {
+    voiceBtn.style.display = '';
+    voiceBtn.setAttribute('title', 'Voice Input (on-device)');
+
+    var basePlaceholder = inputEl.getAttribute('placeholder') || '';
+    var recorder = null, stream = null, chunks = [];
+    var transcriber = null, modelPromise = null, recording = false, busy = false;
+
+    function setHint(txt) { inputEl.setAttribute('placeholder', txt || basePlaceholder); }
+    function toast(msg) { if (window.UniToast) window.UniToast(msg); }
+    function releaseMic() { if (stream) { stream.getTracks().forEach(function(t) { t.stop(); }); stream = null; } }
+    function resetUI() { recording = false; voiceBtn.classList.remove('recording'); setHint(basePlaceholder); }
+
+    function loadModel() {
+      if (transcriber) return Promise.resolve(transcriber);
+      if (modelPromise) return modelPromise;
+      toast('Loading voice model… one-time download, cached afterwards');
+      modelPromise = import('https://esm.run/@xenova/transformers')
+        .then(function(mod) {
+          return mod.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', {
+            quantized: true,
+            progress_callback: function(p) {
+              if (p && p.status === 'progress' && typeof p.progress === 'number') {
+                setHint('Loading voice model ' + Math.round(p.progress) + '%');
+              }
+            }
+          });
+        })
+        .then(function(t) { transcriber = t; return t; })
+        .catch(function(err) {
+          console.warn('[voice] Whisper model load failed:', err);
+          modelPromise = null; // allow a later retry
+          throw err;
+        });
+      return modelPromise;
+    }
+
+    // Whisper expects 16 kHz mono Float32 PCM
+    function decodeToMono16k(blob) {
+      return blob.arrayBuffer().then(function(buf) {
+        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+        var ctx = new AudioCtx({ sampleRate: 16000 });
+        return ctx.decodeAudioData(buf).then(function(decoded) {
+          var mono;
+          if (decoded.numberOfChannels > 1) {
+            mono = new Float32Array(decoded.length);
+            for (var c = 0; c < decoded.numberOfChannels; c++) {
+              var ch = decoded.getChannelData(c);
+              for (var i = 0; i < ch.length; i++) mono[i] += ch[i] / decoded.numberOfChannels;
+            }
+          } else {
+            mono = decoded.getChannelData(0);
+          }
+          if (ctx.close) ctx.close();
+          return mono;
+        });
+      });
+    }
+
+    function transcribe(blob) {
+      busy = true;
+      setHint('Transcribing…');
+      loadModel()
+        .then(function(model) {
+          return decodeToMono16k(blob).then(function(audio) { return model(audio); });
+        })
+        .then(function(out) {
+          var text = (out && out.text ? out.text : '').trim();
+          if (text) { inputEl.value = text; inputEl.focus(); }
+          else toast("Didn't catch that — tap the mic and try again");
+        })
+        .catch(function(err) {
+          console.warn('[voice] transcription failed:', err);
+          toast('Voice input hiccup — please try again');
+        })
+        .then(function() { busy = false; resetUI(); });
+    }
+
+    function startRecording() {
+      navigator.mediaDevices.getUserMedia({ audio: true })
+        .then(function(s) {
+          stream = s;
+          chunks = [];
+          try {
+            recorder = new MediaRecorder(stream);
+          } catch (err) {
+            releaseMic();
+            toast('Voice recording is not supported in this browser');
+            return;
+          }
+          recorder.ondataavailable = function(e) { if (e.data && e.data.size) chunks.push(e.data); };
+          recorder.onstop = function() {
+            releaseMic();
+            var blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+            chunks = [];
+            if (blob.size) transcribe(blob); else resetUI();
+          };
+          recorder.start();
+          recording = true;
+          voiceBtn.classList.add('recording');
+          setHint('Listening… tap to stop');
+          A.Haptic.tap();
+        })
+        .catch(function() {
+          toast('🎙️ Microphone blocked — allow mic access to use voice input');
+          resetUI();
+        });
+    }
+
+    function stopRecording() {
+      if (recorder && recorder.state !== 'inactive') {
+        try { recorder.stop(); } catch (_) { releaseMic(); resetUI(); }
+      } else { releaseMic(); resetUI(); }
+    }
+
+    voiceBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      if (busy) return;
+      if (recording) stopRecording();
+      else startRecording();
+    });
   }
 
   var isAnimating = false;
