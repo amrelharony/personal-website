@@ -2381,24 +2381,47 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
         }
       };
 
-      _recognition.onend = function() {
+      var _voicePlaceholder = inputEl.getAttribute('placeholder') || '';
+      function _stopVoice() {
         voiceBtn.classList.remove('recording');
-      };
+        clearTimeout(_voiceSilenceTimer);
+        inputEl.setAttribute('placeholder', _voicePlaceholder);
+      }
 
-      _recognition.onerror = function() {
-        voiceBtn.classList.remove('recording');
+      _recognition.onend = _stopVoice;
+
+      _recognition.onerror = function(event) {
+        _stopVoice();
+        var err = event && event.error;
+        if (err === 'aborted') return; // user-initiated stop — no need to nag
+        var msg;
+        if (err === 'not-allowed' || err === 'service-not-allowed') {
+          msg = '🎙️ Microphone blocked — allow mic access to use voice input';
+        } else if (err === 'no-speech') {
+          msg = "Didn't catch that — tap the mic and try again";
+        } else if (err === 'audio-capture') {
+          msg = 'No microphone found';
+        } else {
+          msg = 'Voice input hiccup — please try again';
+        }
+        if (window.UniToast) window.UniToast(msg);
       };
 
       voiceBtn.addEventListener('click', function(e) {
         e.stopPropagation();
         if (voiceBtn.classList.contains('recording')) {
-          _recognition.stop();
-          voiceBtn.classList.remove('recording');
-          clearTimeout(_voiceSilenceTimer);
+          try { _recognition.stop(); } catch (_) {}
+          _stopVoice();
         } else {
-          voiceBtn.classList.add('recording');
-          _recognition.start();
-          A.Haptic.tap();
+          try {
+            _recognition.start();
+            voiceBtn.classList.add('recording');
+            inputEl.setAttribute('placeholder', 'Listening…');
+            A.Haptic.tap();
+          } catch (_) {
+            // start() throws if recognition is already active — reset so the user can retry
+            _stopVoice();
+          }
         }
       });
     }
