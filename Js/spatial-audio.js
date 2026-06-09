@@ -67,7 +67,7 @@
     osc.stop(c.currentTime + duration);
   }
 
-  const INTERACTIVE = 'button,.tbtn,.lk,.mg-btn,.arcade-card:not(.locked),.always-cta,.gb-emoji-btn,.gb-submit,.swipe-opt,.trophy-btn,.vcb,.term-chat-topic,.sc-row,.si,.conf-badge,.cert-card,.nl,.tl-item,.rt,.share-dl-btn,.tc-cat-btn,.gc-achv,.nft-card,.mp-avatar,.mp-ctx-item,.swipe-card,.pe-cursor,.challenge-hud,.gc-challenge,.sk-era';
+  const INTERACTIVE = 'button,.tbtn,.lk,.mg-btn,.arcade-card:not(.locked),.always-cta,.gb-emoji-btn,.gb-submit,.swipe-opt,.trophy-btn,.vcb,.sc-row,.si,.conf-badge,.cert-card,.nl,.tl-item,.rt,.share-dl-btn,.tc-cat-btn,.gc-achv,.nft-card,.mp-avatar,.mp-ctx-item,.swipe-card,.pe-cursor,.challenge-hud,.gc-challenge,.sk-era';
 
   var hoverProfiles = [
     { sel: '.challenge-hud',base:2100, range: 400, wave: 'sine',     dur: 0.03 },
