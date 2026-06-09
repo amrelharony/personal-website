@@ -331,6 +331,145 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
 `;
   document.head.appendChild(css);
 
+  // ── Glassmorphism re-skin (ports the bilingualexecutive "Book Companion"
+  //    panel look into ElharonyClaw cyan): frosted glass, avatar header,
+  //    rounded bubbles, circular buttons, full light/dark theming. Hides the
+  //    status/model, rate-limit, new-chat and topic-chip chrome for a clean
+  //    product look. Loaded after the base css so its !important rules win.
+  var skin = document.createElement('style');
+  skin.id = 'mascot-skin-css';
+  skin.textContent = `
+/* ── shared layout ── */
+.mascot-panel::before { display: none !important; }
+.mascot-panel {
+  width: 380px !important; height: 520px !important; max-height: calc(100vh - 316px) !important;
+}
+.mascot-header {
+  flex-direction: row !important; align-items: center !important; gap: 12px !important;
+  padding: 14px 16px !important;
+  -webkit-backdrop-filter: blur(12px) !important; backdrop-filter: blur(12px) !important;
+}
+.mascot-header-avatar {
+  width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 18px;
+}
+.mascot-header-info { display: flex; flex-direction: column; min-width: 0; }
+.mascot-header-title {
+  font-family: 'Inter', system-ui, sans-serif !important; font-size: 15px !important;
+  font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important;
+  text-shadow: none !important; margin: 0 !important;
+}
+.mascot-header-sub {
+  font-family: 'Inter', system-ui, sans-serif !important; font-size: 11px !important;
+  line-height: 1.3; margin: 2px 0 0 !important;
+}
+.mascot-header-actions { margin-left: auto !important; }
+.mascot-close-btn {
+  border-radius: 8px !important; font-size: 16px !important; line-height: 1 !important;
+  width: 28px; height: 28px; padding: 0 !important; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: all .2s;
+}
+.mascot-chat { background: transparent !important; padding: 14px !important; gap: 10px !important; }
+.mascot-msg { font-size: 13.5px !important; padding: 10px 13px !important; border-radius: 14px !important; line-height: 1.5 !important; max-width: 86% !important; }
+.mascot-msg-bot { border-bottom-left-radius: 5px !important; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.mascot-msg-user { border-bottom-right-radius: 5px !important; }
+.mascot-input-wrap {
+  padding: 12px 14px !important; gap: 8px !important; align-items: center !important;
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
+.mascot-input {
+  border-radius: 22px !important; padding: 10px 16px !important;
+  font-family: 'Inter', system-ui, sans-serif !important; font-size: 13.5px !important;
+}
+.mascot-send {
+  width: 40px !important; height: 40px !important; border-radius: 50% !important;
+  border: none !important; font-size: 16px !important;
+  display: flex; align-items: center; justify-content: center;
+}
+.mascot-voice-btn { width: 40px !important; height: 40px !important; border-radius: 50% !important; font-size: 16px !important; }
+
+/* ── DARK (default) ── */
+.mascot-panel {
+  background: rgba(15,23,42,.72) !important; border: 1px solid rgba(255,255,255,.1) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(160%) !important; backdrop-filter: blur(22px) saturate(160%) !important;
+  box-shadow: 0 16px 48px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.06) !important;
+}
+.mascot-header { background: rgba(255,255,255,.04) !important; border-bottom: 1px solid rgba(255,255,255,.08) !important; }
+.mascot-header-avatar { background: rgba(0,225,255,.15); border: 1px solid rgba(0,225,255,.3); }
+.mascot-header-title { color: #f1f5f9 !important; }
+.mascot-header-sub { color: #94a3b8 !important; }
+.mascot-close-btn { background: rgba(255,255,255,.04) !important; border: 1px solid rgba(255,255,255,.08) !important; color: #94a3b8 !important; }
+.mascot-close-btn:hover { color: #f1f5f9 !important; background: rgba(255,255,255,.08) !important; border-color: rgba(255,255,255,.16) !important; }
+.mascot-chat { scrollbar-color: rgba(255,255,255,.15) transparent !important; }
+.mascot-chat::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15) !important; }
+.mascot-msg-bot {
+  background: rgba(255,255,255,.05) !important; color: #e2e8f0 !important;
+  border: 1px solid rgba(255,255,255,.08) !important; box-shadow: 0 2px 10px rgba(0,0,0,.15) !important;
+}
+.mascot-msg-bot strong { color: #f8fafc !important; }
+.mascot-msg-bot .highlight { color: #00e1ff !important; text-shadow: none !important; font-weight: 600; }
+.mascot-msg-bot a { color: #00e1ff !important; }
+.mascot-msg-bot code { background: rgba(0,225,255,.1) !important; border-color: rgba(0,225,255,.2) !important; color: #00e1ff !important; }
+.mascot-msg-user {
+  background: rgba(0,225,255,.14) !important; color: #f1f5f9 !important;
+  border: 1px solid rgba(0,225,255,.28) !important; box-shadow: none !important;
+}
+.mascot-typing span { background: #00e1ff !important; box-shadow: 0 0 6px rgba(0,225,255,.4) !important; width: 6px !important; height: 6px !important; }
+.mascot-status-msg { color: #94a3b8 !important; font-family: 'Inter', system-ui, sans-serif !important; }
+.mascot-cursor { background: #00e1ff !important; box-shadow: 0 0 6px rgba(0,225,255,.5) !important; }
+.mascot-input-wrap { background: rgba(255,255,255,.03) !important; border-top: 1px solid rgba(255,255,255,.08) !important; }
+.mascot-input { background: rgba(255,255,255,.05) !important; border: 1px solid rgba(255,255,255,.12) !important; color: #f1f5f9 !important; box-shadow: none !important; }
+.mascot-input::placeholder { color: rgba(148,163,184,.7) !important; }
+.mascot-input:focus { border-color: rgba(0,225,255,.5) !important; box-shadow: 0 0 0 2px rgba(0,225,255,.12) !important; }
+.mascot-send { background: linear-gradient(135deg, #00e1ff, #00a8cc) !important; color: #042830 !important; box-shadow: 0 2px 12px rgba(0,225,255,.3) !important; }
+.mascot-send:hover { background: linear-gradient(135deg, #7df0ff, #00e1ff) !important; box-shadow: 0 4px 16px rgba(0,225,255,.45) !important; }
+.mascot-voice-btn { background: rgba(255,255,255,.05) !important; border: 1px solid rgba(255,255,255,.1) !important; color: #94a3b8 !important; }
+.mascot-voice-btn:hover { background: rgba(255,255,255,.1) !important; color: #f1f5f9 !important; }
+.mascot-voice-btn.recording { background: #ef4444 !important; color: #fff !important; border-color: #ef4444 !important; }
+
+/* ── LIGHT (.light-mode) ── */
+.light-mode .mascot-panel {
+  background: rgba(255,255,255,.72) !important; border-color: rgba(15,23,42,.1) !important;
+  box-shadow: 0 16px 48px rgba(15,23,42,.18), inset 0 1px 0 rgba(255,255,255,.5) !important;
+}
+.light-mode .mascot-header { background: rgba(255,255,255,.4) !important; border-bottom-color: rgba(15,23,42,.08) !important; }
+.light-mode .mascot-header-avatar { background: rgba(0,102,255,.12); border-color: rgba(0,102,255,.25); }
+.light-mode .mascot-header-title { color: #0f172a !important; }
+.light-mode .mascot-header-sub { color: #64748b !important; }
+.light-mode .mascot-close-btn { background: rgba(15,23,42,.04) !important; border-color: rgba(15,23,42,.1) !important; color: #475569 !important; }
+.light-mode .mascot-close-btn:hover { color: #0f172a !important; background: rgba(15,23,42,.08) !important; border-color: rgba(15,23,42,.18) !important; }
+.light-mode .mascot-chat { scrollbar-color: rgba(15,23,42,.15) transparent !important; }
+.light-mode .mascot-chat::-webkit-scrollbar-thumb { background: rgba(15,23,42,.15) !important; }
+.light-mode .mascot-msg-bot {
+  background: rgba(255,255,255,.75) !important; color: #1e293b !important;
+  border-color: rgba(15,23,42,.08) !important; box-shadow: 0 2px 10px rgba(15,23,42,.06) !important;
+}
+.light-mode .mascot-msg-bot strong { color: #0f172a !important; }
+.light-mode .mascot-msg-bot .highlight { color: #0066ff !important; }
+.light-mode .mascot-msg-bot a { color: #0066ff !important; }
+.light-mode .mascot-msg-bot code { background: rgba(0,102,255,.1) !important; border-color: rgba(0,102,255,.25) !important; color: #0052cc !important; }
+.light-mode .mascot-msg-user { background: rgba(0,102,255,.12) !important; color: #0a2a66 !important; border-color: rgba(0,102,255,.3) !important; }
+.light-mode .mascot-typing span { background: #0066ff !important; box-shadow: none !important; }
+.light-mode .mascot-status-msg { color: #64748b !important; }
+.light-mode .mascot-cursor { background: #0066ff !important; box-shadow: none !important; }
+.light-mode .mascot-input-wrap { background: rgba(255,255,255,.4) !important; border-top-color: rgba(15,23,42,.08) !important; }
+.light-mode .mascot-input { background: rgba(255,255,255,.8) !important; border-color: rgba(15,23,42,.12) !important; color: #0f172a !important; }
+.light-mode .mascot-input::placeholder { color: rgba(100,116,139,.7) !important; }
+.light-mode .mascot-input:focus { border-color: rgba(0,102,255,.5) !important; box-shadow: 0 0 0 2px rgba(0,102,255,.12) !important; }
+.light-mode .mascot-send { background: linear-gradient(135deg, #0066ff, #0052cc) !important; color: #fff !important; box-shadow: 0 2px 12px rgba(0,102,255,.3) !important; }
+.light-mode .mascot-send:hover { background: linear-gradient(135deg, #3385ff, #0066ff) !important; }
+.light-mode .mascot-voice-btn { background: rgba(15,23,42,.04) !important; border-color: rgba(15,23,42,.1) !important; color: #64748b !important; }
+.light-mode .mascot-voice-btn:hover { background: rgba(15,23,42,.08) !important; color: #0f172a !important; }
+
+/* hide the dev chrome for a clean product look */
+.mascot-header-meta, .mascot-rate-limit, .mascot-newchat-btn,
+.mascot-topics, .mascot-badge, .mascot-confidence { display: none !important; }
+@media (max-width: 600px) {
+  .mascot-panel { width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important; }
+}
+`;
+  document.head.appendChild(skin);
+
   // ══════════════════════════════════════════════════════
   // SECTION 2: THREE.JS SCENE MANAGER
   // ══════════════════════════════════════════════════════
@@ -2295,14 +2434,15 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
     panel.setAttribute('aria-label', 'Mascot Chat');
     panel.innerHTML =
       '<div class="mascot-header">' +
-        '<div class="mascot-header-top">' +
-          '<span class="mascot-header-title">\u2726 Ask ElharonyClaw</span>' +
-          '<div class="mascot-header-actions">' +
-            '<button class="mascot-header-btn mascot-newchat-btn" aria-label="New chat" title="New Chat">+</button>' +
-            '<button class="mascot-header-btn mascot-close-btn" aria-label="Close chat">\u00d7</button>' +
-          '</div>' +
+        '<div class="mascot-header-avatar">\u2726</div>' +
+        '<div class="mascot-header-info">' +
+          '<span class="mascot-header-title">Ask ElharonyClaw</span>' +
+          '<span class="mascot-header-sub">AI-powered assistant</span>' +
         '</div>' +
-        '<div class="mascot-header-sub">AI-powered assistant</div>' +
+        '<div class="mascot-header-actions">' +
+          '<button class="mascot-header-btn mascot-newchat-btn" aria-label="New chat" title="New Chat">+</button>' +
+          '<button class="mascot-header-btn mascot-close-btn" aria-label="Close chat">\u00d7</button>' +
+        '</div>' +
         '<div class="mascot-header-meta">' +
           '<span><span class="mascot-status-dot online"></span> <span class="mascot-status-text">AI Online</span></span>' +
           '<span class="mascot-model-label">GLM-5.1</span>' +
