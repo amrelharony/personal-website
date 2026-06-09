@@ -342,7 +342,7 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
 /* ── shared layout ── */
 .mascot-panel::before { display: none !important; }
 .mascot-panel {
-  width: 380px !important; height: 520px !important; max-height: calc(100vh - 316px) !important;
+  width: 380px !important; height: 520px !important; max-height: calc(100vh - 360px) !important;
 }
 .mascot-header {
   flex-direction: row !important; align-items: center !important; gap: 12px !important;
