@@ -2445,7 +2445,7 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
         '</div>' +
         '<div class="mascot-header-meta">' +
           '<span><span class="mascot-status-dot online"></span> <span class="mascot-status-text">AI Online</span></span>' +
-          '<span class="mascot-model-label">GLM-5.1</span>' +
+          '<span class="mascot-model-label">GLM-5.2</span>' +
         '</div>' +
       '</div>' +
       '<div class="mascot-rate-limit" style="display:none"><span class="mascot-rate-text"></span></div>' +
@@ -2761,7 +2761,7 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
     if (API.serverAvailable) {
       dot.className = 'mascot-status-dot online';
       statusText.textContent = 'AI Online';
-      modelLabel.textContent = 'GLM-5.1';
+      modelLabel.textContent = 'GLM-5.2';
     } else if (API.llmReady) {
       dot.className = 'mascot-status-dot fallback';
       statusText.textContent = 'Local AI';
@@ -2887,7 +2887,7 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
         var source = stats && stats.source;
         var badge = '';
         if (source === 'server') {
-          badge = '<span class="mascot-badge server">GLM-5.1 \u00b7 ' + (stats.tokPerSec || 0) + ' tok/s</span> ';
+          badge = '<span class="mascot-badge server">GLM-5.2 \u00b7 ' + (stats.tokPerSec || 0) + ' tok/s</span> ';
         } else if (source === 'local') {
           badge = '<span class="mascot-badge ai">Local AI \u00b7 ' + (stats.tokPerSec || 0) + ' tok/s</span> ';
         } else {

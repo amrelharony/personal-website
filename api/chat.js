@@ -5,7 +5,7 @@ const SB_KEY  = process.env.SUPABASE_KEY;
 
 const OPENCLAW_URL   = process.env.OPENCLAW_URL || 'https://chat.amrelharony.com/v1/chat/completions';
 const OPENCLAW_KEY   = process.env.OPENCLAW_API_KEY || '';
-const OPENCLAW_MODEL = process.env.OPENCLAW_MODEL || 'zai glm-5.1';
+const OPENCLAW_MODEL = process.env.OPENCLAW_MODEL || 'zai glm-5.2';
 
 const CORS_ORIGIN = 'https://amrelharony.com';
 const MAX_MSG_LEN = 500;
