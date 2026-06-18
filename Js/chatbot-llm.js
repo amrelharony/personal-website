@@ -612,7 +612,7 @@
       _saveHistory();
 
       _serverAvailable = true;
-      if (onDone) onDone(fullText, kbResult, { tokenCount: tokenCount, tokPerSec: tokPerSec, model: 'GLM-5.2', source: 'server' });
+      if (onDone) onDone(fullText, kbResult, { tokenCount: tokenCount, tokPerSec: tokPerSec, model: 'GLM-5.1', source: 'server' });
     } catch (err) {
       clearTimeout(timeoutId);
       if (err.name === 'AbortError') {
