@@ -231,7 +231,9 @@ export default async function handler(req, ctx) {
 
   if (!vpsRes.ok) {
     const status = vpsRes.status;
-    console.error('[chat] VPS returned:', status);
+    let _errBody = '';
+    try { _errBody = (await vpsRes.text()).slice(0, 400); } catch (_) {}
+    console.error('[chat] VPS returned:', status, _errBody);
     const errStatus = status >= 500 ? 503 : 502;
     const errMsg = status >= 500 ? 'AI server unavailable' : 'AI request failed';
     return new Response(JSON.stringify({ error: errMsg, fallback: true }), {
