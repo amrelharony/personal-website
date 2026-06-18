@@ -85,10 +85,20 @@ async function verifyUser(authHeader) {
 }
 
 async function checkRateLimit(userToken) {
-  const res = await sbRpc('check_chat_rate_limit', {}, userToken);
+  let res;
+  try {
+    res = await sbRpc('check_chat_rate_limit', {}, userToken);
+  } catch (e) {
+    console.error('[chat] Rate limit RPC unreachable:', e.message);
+    return { error: true };
+  }
   if (!res.ok) {
+    // An RPC error (e.g. function-not-found / DB down) is NOT the user hitting
+    // their limit. Surface it as an error so the caller can degrade gracefully
+    // (fall back to local/KB) instead of returning a false "limit reached" that
+    // also suppresses the client-side fallback.
     console.error('[chat] Rate limit RPC failed:', res.status);
-    return { allowed: false, daily_used: 0, daily_max: 25, weekly_used: 0, weekly_max: 100, monthly_used: 0, monthly_max: 300 };
+    return { error: true };
   }
   return await res.json();
 }
@@ -152,6 +162,14 @@ export default async function handler(req, ctx) {
   const context = sanitize(body.context || '');
 
   const limits = await checkRateLimit(user.token);
+  if (limits.error) {
+    // Rate-limit backend unavailable — degrade gracefully so the client falls
+    // back to local/KB and still answers, rather than blocking with a 429.
+    return new Response(JSON.stringify({ error: 'Rate limit service unavailable', fallback: true }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json', ...corsHeaders(origin) },
+    });
+  }
   if (!limits.allowed) {
     return new Response(JSON.stringify({
       error: 'Rate limit exceeded',
