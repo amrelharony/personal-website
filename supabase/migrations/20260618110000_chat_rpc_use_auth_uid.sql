@@ -113,10 +113,15 @@ ALTER FUNCTION "public"."record_chat_usage"("p_tokens" integer, "p_model" "text"
 -- Grants: only the end user (authenticated; anonymous sign-ins are role
 -- 'authenticated' too) and service_role. No anon grant — there is nothing to
 -- call without a JWT now, and this keeps the DoS-vector overload gone.
+-- NOTE: Supabase default privileges auto-grant EXECUTE to anon/authenticated on
+-- newly created functions, so an explicit REVOKE FROM anon is required (a
+-- REVOKE FROM PUBLIC alone does not remove the per-role anon grant).
 REVOKE ALL ON FUNCTION "public"."check_chat_rate_limit"() FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION "public"."check_chat_rate_limit"() FROM "anon";
 GRANT EXECUTE ON FUNCTION "public"."check_chat_rate_limit"() TO "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."check_chat_rate_limit"() TO "service_role";
 
 REVOKE ALL ON FUNCTION "public"."record_chat_usage"("p_tokens" integer, "p_model" "text") FROM PUBLIC;
+REVOKE EXECUTE ON FUNCTION "public"."record_chat_usage"("p_tokens" integer, "p_model" "text") FROM "anon";
 GRANT EXECUTE ON FUNCTION "public"."record_chat_usage"("p_tokens" integer, "p_model" "text") TO "authenticated";
 GRANT EXECUTE ON FUNCTION "public"."record_chat_usage"("p_tokens" integer, "p_model" "text") TO "service_role";
