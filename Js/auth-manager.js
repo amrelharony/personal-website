@@ -9,6 +9,7 @@
     _sessionPromise: null,
     _hasValidSession: false,
     _anonFailed: false,
+    _anonRetryAt: 0, // cooldown so a transient anon sign-in failure isn't permanent
     _listeners: [],
 
     getSession() {
@@ -36,16 +37,21 @@
       } catch (e) {
         console.warn('[AuthManager] getSession check failed:', e.message);
       }
-      if (this._anonFailed) return null;
+      // Retry anonymous sign-in after a cooldown instead of giving up for the
+      // whole session — a one-off failure (network blip, sign-in rate limit)
+      // must not strand the chat on the keyword KB forever.
+      if (this._anonFailed && Date.now() < this._anonRetryAt) return null;
       try {
         const { data, error } = await window._sb.auth.signInAnonymously();
         if (error) throw error;
+        this._anonFailed = false;
         this._hasValidSession = true;
         this._notifyListeners(data.session);
         return data.session;
       } catch (e) {
         console.warn('[AuthManager] Anonymous sign-in unavailable:', e.message);
         this._anonFailed = true;
+        this._anonRetryAt = Date.now() + 30000;
         this._sessionPromise = null;
         this._hasValidSession = false;
         return null;

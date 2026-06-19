@@ -448,6 +448,18 @@
   // SERVER-SIDE STREAMING (primary path via Vercel Edge)
   // ═══════════════════════════════════════════════════
   let _serverAvailable = true; // assume server is up until proven otherwise
+  // Self-healing: a transient server failure must NOT permanently downgrade the
+  // session to the keyword KB. When the server fails we set a short cooldown,
+  // after which the next message re-attempts the server (and recovers if it's back).
+  var _serverRetryAt = 0;
+  var SERVER_RETRY_COOLDOWN_MS = 30000;
+  function _markServerDown() {
+    _serverAvailable = false;
+    _serverRetryAt = Date.now() + SERVER_RETRY_COOLDOWN_MS;
+  }
+  function _shouldTryServer() {
+    return _serverAvailable || Date.now() >= _serverRetryAt;
+  }
   var _rateLimits = { daily: 0, dailyMax: 25, weekly: 0, weeklyMax: 100, monthly: 0, monthlyMax: 300 };
   var _chatHistory = [];
   var _historyStorageKey = 'elharonyclaw_history';
@@ -555,8 +567,8 @@
       }
 
       if (res.status === 503 || res.status === 502) {
-        // Server unavailable — trigger fallback
-        _serverAvailable = false;
+        // Server unavailable — trigger fallback (with cooldown-based retry)
+        _markServerDown();
         if (onError) onError(new Error('server_unavailable'));
         return;
       }
@@ -616,10 +628,10 @@
     } catch (err) {
       clearTimeout(timeoutId);
       if (err.name === 'AbortError') {
-        _serverAvailable = false;
+        _markServerDown();
         if (onError) onError(new Error('server_timeout'));
       } else {
-        _serverAvailable = false;
+        _markServerDown();
         if (onError) onError(err);
       }
     }
@@ -705,8 +717,9 @@
     clearHistory: _clearHistory,
     // Primary: server streaming → fallback: local LLM → fallback: KB
     streamChat: async function(question, onChunk, onDone, onError) {
-      // Try server first
-      if (_serverAvailable) {
+      // Try server first (retry after the cooldown even if a prior call failed —
+      // never permanently strand the session on the keyword KB)
+      if (_shouldTryServer()) {
         var serverFailed = false;
         await streamServerLLM(question, onChunk,
           function(text, result, stats) {
@@ -726,7 +739,8 @@
         if (!serverFailed) return;
         return;
       }
-      // Server known to be down — go straight to local
+      // Server failed recently and we're still in the cooldown window —
+      // answer from local/KB now; the next message after the cooldown retries the server.
       this._localFallback(question, onChunk, onDone, onError);
     },
     _localFallback: function(question, onChunk, onDone, onError) {
