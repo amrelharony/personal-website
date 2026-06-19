@@ -1354,7 +1354,7 @@ function loadChatbot(){
   if(window._prefetch)window._prefetch.recordHit('Js/chatbot-llm.js');
   if(_chatbotLoaded)return Promise.resolve();
   if(_chatbotPromise)return _chatbotPromise;
-  _chatbotPromise=loadAI3DCore().then(function(){return _loadScript('Js/kb-docs.js').catch(_noop);}).then(function(){return _loadScript('Js/chatbot-llm.js');}).then(function(){_chatbotLoaded=true;}).catch(function(){_chatbotPromise=null;if(window.UniToast)window.UniToast('Failed to load AI chatbot');});
+  _chatbotPromise=loadAI3DCore().then(function(){return _loadScript('Js/chatbot-llm.js');}).then(function(){_chatbotLoaded=true;}).catch(function(){_chatbotPromise=null;if(window.UniToast)window.UniToast('Failed to load AI chatbot');});
   return _chatbotPromise;
 }
 var _book3dLoaded=false,_book3dPromise=null;

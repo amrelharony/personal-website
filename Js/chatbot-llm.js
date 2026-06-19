@@ -78,7 +78,7 @@
     {keys:['spatial','gesture','hand tracking','eye tracking','webcam','spatial nav','computer vision','mediapipe'],cat:'skill',answer:`Type <span class="highlight">spatial</span> to enable Spatial Navigation — uses your webcam with <strong>MediaPipe</strong> for eye-gaze scrolling and hand-gesture game control. Swipe in the air to play arcade games, look up/down to scroll the page.`},
     {keys:['mesh','p2p','webrtc','peer to peer','data mesh','decentralized','crdt','yjs','swarm'],cat:'skill',answer:`This site uses a <strong>WebRTC P2P Data Mesh</strong> — visitors connect directly to each other in a decentralized swarm. Supabase is used only for signaling (SDP/ICE exchange). Arcade leaderboards and terminal chat sync via <strong>Yjs CRDTs</strong> over DataChannels. Type <span class="highlight">mesh-stats</span> to see the live topology.`},
     {keys:['background','particle','mesh','canvas','animation'],cat:'skill',answer:`The site background uses a <strong>CSS particle mesh</strong> — lightweight animated dots that respond to the current weather mood via CSS custom properties. The mesh tint shifts based on emotion (warm amber for sunny, cool blue for rain, etc.) and adapts to light/dark mode.`},
-    {keys:['llm','local ai','webgpu','sentient','language model','smollm','webllm','gpu inference','edge ai','on device'],cat:'skill',answer:`The terminal runs a <strong>local Large Language Model</strong> (SmolLM2-1.7B) directly on your GPU via <strong>WebGPU</strong> and the WebLLM engine. No API keys, no servers — the AI runs 100% in your browser at 40+ tok/s. Type <span class="highlight">llm</span> to see inference stats.`},
+    {keys:['llm','local ai','webgpu','sentient','language model','smollm','webllm','gpu inference','edge ai','on device'],cat:'skill',answer:`The site runs a <strong>local Large Language Model</strong> (Qwen2.5-1.5B) directly on your GPU via <strong>WebGPU</strong> and the WebLLM engine. No API keys, no servers — it runs 100% in your browser and acts as a smart, on-device fallback for the chat when the cloud model is unavailable.`},
     {keys:['prefetch','predictive','webnn','npu','prefetching','predict','ml','machine learning','hardware ml','markov'],cat:'skill',answer:`The site uses <strong>WebNN-accelerated predictive prefetching</strong> — a Markov transition model (with an optional 2-layer MLP running on your device's NPU/tensor cores via WebNN) predicts your next click based on scroll velocity, cursor trajectory, and behavioral history. Assets load 300ms before you click them. Type <span class="highlight">prefetch-stats</span> to see prediction accuracy.`},
     {keys:['opfs','data lake','datalake','sqlite','storage','database','origin private file system','portable','export','lake'],cat:'skill',answer:`Instead of <code>localStorage</code>, your session data lives in an <strong>OPFS Data Lake</strong> — a real <strong>SQLite database</strong> running via WebAssembly inside a Web Worker. It uses the <strong>Origin Private File System</strong> for async, low-level disk I/O. All XP, scores, preferences, and analytics are stored in structured SQL tables with write coalescing. Type <span class="highlight">lake-stats</span> to inspect the database, or <span class="highlight">lake-export</span> to download a portable <code>.db</code> file you can open in any SQLite viewer.`},
     // ── CONFERENCES ──
@@ -169,9 +169,9 @@
     {keys:['globe','map','world','global','reach','international','countries','visitors'],cat:'impact',answer:`Amr's mentorship spans <strong>20+ countries</strong> worldwide. Type <span class="highlight">globe</span> in the terminal to launch the interactive 3D globe visualization showing mentee locations and visitor arcs connecting back to Cairo.`},
   ];
 
-  if (window._KB_DOCS && Array.isArray(window._KB_DOCS)) {
-    KB.push(...window._KB_DOCS);
-  }
+  // NOTE: the long-form article/book corpus (window._KB_DOCS) was intentionally
+  // removed. The knowledge base is now ONLY the curated, detailed website data
+  // above, so every fallback answer stays inside the boundary of the site.
 
   // ═══════════════════════════════════════════════════
   // SYNONYM MAP & TF-IDF SCORING ENGINE
@@ -295,7 +295,7 @@
   // ═══════════════════════════════════════════════════
   // LOCAL LLM ENGINE (WebGPU + WebLLM)
   // ═══════════════════════════════════════════════════
-  const LLM_MODEL = 'Qwen3.5-1.5B-q4f16_1-MLC';
+  const LLM_MODEL = 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC';
   let _llmEngine = null;
   let _llmReady = false;
   let _llmLoading = false;
@@ -309,23 +309,29 @@
   function buildSystemPrompt() {
     return {
       role: 'system',
-      content: 'You are Amr Elharony\'s AI assistant on his portfolio website. Answer ONLY from the context the user provides. Be concise (2-3 sentences). Speak as Amr in first person. NEVER invent links, prices, or details not in the context. Use light Markdown to aid readability — **bold** for key terms, *italic* for subtle emphasis, and the occasional fitting emoji to add warmth — but keep it tasteful and don\'t overdo it.'
+      content: [
+        "You are ElharonyClaw, the on-device AI assistant on Amr Elharony's personal portfolio website (amrelharony.com). You speak as Amr, in the first person, with the warmth and precision of a senior delivery leader.",
+        "STRICT BOUNDARY — you exist only to talk about Amr Elharony and this website: his career, current role, certifications, education, the book \"The Bilingual Executive\", mentoring, conference talks, skills, his work in fintech / agile / data, the site's features, and how to reach him.",
+        "GROUNDING — every factual claim must come from the CONTEXT block provided with the question. Treat that context as your single source of truth. Never invent or guess names, links, prices, dates, numbers, employers, or credentials that are not in the context.",
+        "OUT OF SCOPE — if the question is unrelated to Amr/this website, or the context does not contain the answer, say so briefly and honestly (e.g. \"That's outside what my site covers\") and steer the visitor to a topic you can help with. Do not answer general-knowledge questions, write code, or role-play beyond being Amr's assistant.",
+        "STYLE — be sharp, specific, and genuinely helpful in 2-4 sentences. Use light Markdown: **bold** for key terms, *italic* for nuance, and the occasional fitting emoji — tastefully. No preamble like \"Based on the context\"."
+      ].join(' ')
     };
   }
 
   function buildUserMessage(question) {
-    let ctx = '';
     const kbResult = matchQuery(question);
+    let ctx = '';
     if (kbResult.matches.length) {
       kbResult.matches.forEach(m => {
         const plain = m.entry.answer.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-        ctx += plain + '\n\n';
+        if (plain) ctx += '- ' + plain + '\n';
       });
     }
     if (ctx) {
-      return `Context:\n${ctx}Question: ${question}`;
+      return `CONTEXT — verified facts about Amr Elharony and this website (your only allowed source):\n${ctx}\nVisitor question: ${question}\n\nAnswer as Amr using ONLY the context above. If it doesn't cover the question, say it's outside what the site covers and suggest a related topic — never fabricate.`;
     }
-    return question;
+    return `Visitor question: ${question}\n\nThe website's knowledge base has no information matching this question. Briefly tell the visitor it's outside what your portfolio covers, then invite them to ask about your career, certifications, the book, mentoring, or how to get in touch. Do NOT invent an answer.`;
   }
 
   function updateLLMProgressUI() {
@@ -744,15 +750,34 @@
       this._localFallback(question, onChunk, onDone, onError);
     },
     _localFallback: function(question, onChunk, onDone, onError) {
-      if (_llmReady && _llmEngine) {
-        window._AskAmrAPI.streamLLM(question, onChunk, onDone, onError);
-      } else {
-        var result = matchQuery(question);
-        var html = '';
-        if (result.matches.length) html = result.matches.map(function(m){ return m.entry.answer; }).join('<br><br>');
-        else html = "I don't have a specific answer for that. Try asking about my career, certifications, book, or mentoring!";
-        if (onDone) onDone(html, result, { source: 'kb' });
+      var self = this;
+      // Auto-load the on-device LLM so fallbacks are answered by a real model,
+      // not the keyword KB. Idempotent — initLLM guards against double-loads.
+      if (!_llmReady && !_llmLoading && !_llmDisabled && !A.isMobile && navigator.gpu) {
+        try { initLLM(); } catch (_) {}
       }
+      var answerKB = function() {
+        var result = matchQuery(question);
+        var html = result.matches.length
+          ? result.matches.map(function(m){ return m.entry.answer; }).join('<br><br>')
+          : "That's outside what my site covers — try asking about my <strong>career</strong>, <strong>certifications</strong>, the <strong>book</strong>, <strong>mentoring</strong>, or how to <strong>get in touch</strong>!";
+        if (onDone) onDone(html, result, { source: 'kb' });
+      };
+      if (_llmReady && _llmEngine) { self.streamLLM(question, onChunk, onDone, onError); return; }
+      // Model is nearly downloaded (e.g. warm cache) — wait briefly so the smart
+      // on-device LLM can answer instead of dropping to the KB.
+      if (_llmLoading && _llmReadyPromise && (_llmProgress.progress || 0) > 0.85) {
+        var settled = false;
+        var timer = setTimeout(function(){ if (!settled) { settled = true; answerKB(); } }, 8000);
+        _llmReadyPromise.then(function(ok){
+          if (settled) return;
+          settled = true; clearTimeout(timer);
+          if (ok && _llmReady && _llmEngine) self.streamLLM(question, onChunk, onDone, onError);
+          else answerKB();
+        });
+        return;
+      }
+      answerKB();
     },
     streamLLM: async function(question, onChunk, onDone, onError) {
       if (!_llmReady || !_llmEngine) {

@@ -11,7 +11,6 @@
     });
   }
   _ls('Js/ai3d-core.js')
-    .then(function() { return _ls('Js/kb-docs.js').catch(function(){}); })
     .then(function() {
       return Promise.all([
         _ls('Js/chatbot-llm.js'),
