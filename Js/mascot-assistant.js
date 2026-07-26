@@ -36,7 +36,10 @@
   filter: drop-shadow(0 8px 24px rgba(0,225,255,.18)) drop-shadow(0 20px 40px rgba(0,0,0,.25));
 }
 .mascot-float-label {
-  position: absolute; bottom: -4px; left: 50%; transform: translateX(-50%);
+  /* The camera frames the model so its feet sit at ~70% of the container
+     height, leaving 30% empty below. Anchor to that line, not to the bottom
+     edge, so the label sits just under the feet at every size. */
+  position: absolute; bottom: calc(30% - 17px); left: 50%; transform: translateX(-50%);
   font-family: 'JetBrains Mono', monospace; font-size: 7px;
   letter-spacing: 1.5px; text-transform: uppercase;
   color: rgba(0,225,255,.45); text-shadow: 0 0 8px rgba(0,225,255,.2);
