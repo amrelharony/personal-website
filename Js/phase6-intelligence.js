@@ -1882,7 +1882,9 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
       '<div class="cert-viewer-inner">' +
         '<button class="cert-viewer-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>' +
         '<div class="cert-viewer-img-wrap">' +
-          '<img class="cert-viewer-img" alt="" draggable="false">' +
+          '<img class="cert-viewer-img" alt="" draggable="false" decoding="async">' +
+          '<div class="cert-viewer-spinner" aria-hidden="true"></div>' +
+          '<div class="cert-viewer-error">Image unavailable</div>' +
         '</div>' +
         '<div class="cert-viewer-toolbar">' +
           '<div class="cert-viewer-label"></div>' +
@@ -1946,13 +1948,53 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
 
     function resetZoom() { setZoom(1); }
 
+    // ── Async loading ──
+    // The <img> is reused across opens, so assigning .src directly leaves the
+    // browser painting the PREVIOUS decoded frame until the new file arrives.
+    // Instead: blank the frame, decode off-screen, and only then swap it in.
+    var _loadToken = 0;
+    var _decoded = Object.create(null); // src -> true once fully decoded
+
+    function preload(src) {
+      if (!src) return Promise.reject();
+      if (_decoded[src]) return Promise.resolve();
+      return new Promise(function(resolve, reject) {
+        var pre = new Image();
+        pre.decoding = 'async';
+        pre.onload = function() {
+          var settled = false;
+          function done() {
+            if (settled) return;
+            settled = true;
+            _decoded[src] = true;
+            resolve();
+          }
+          // decode() gives a flash-free swap, but it never settles while the
+          // document is hidden — so it only ever gets a short head start.
+          if (pre.decode) {
+            pre.decode().then(done, done);
+            setTimeout(done, 150);
+          } else done();
+        };
+        pre.onerror = reject;
+        pre.src = src;
+      });
+    }
+
+    function prefetchNeighbours(idx) {
+      if (items.length < 2) return;
+      [idx + 1, idx - 1].forEach(function(i) {
+        var it = items[(i + items.length) % items.length];
+        if (it) preload(it.src).catch(function() {});
+      });
+    }
+
     function showItem(idx) {
       resetZoom();
       currentIdx = idx;
       var item = items[idx];
       if (!item) return;
-      img.src = item.src;
-      img.alt = item.label || 'Image';
+
       var lbl = item.label || '';
       var isMobile = window.innerWidth <= 600;
       label.textContent = isMobile ? shortenLabel(lbl, 22) : lbl;
@@ -1961,6 +2003,33 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
       var single = items.length <= 1;
       prevBtn.style.display = single ? 'none' : '';
       nextBtn.style.display = single ? 'none' : '';
+
+      var token = ++_loadToken;
+      var src = item.src;
+
+      // Drop the stale frame before anything else.
+      img.removeAttribute('src');
+      img.alt = lbl || 'Image';
+      wrap.classList.remove('load-error');
+
+      if (_decoded[src]) { // already decoded — swap with no spinner
+        wrap.classList.remove('loading');
+        img.src = src;
+        prefetchNeighbours(idx);
+        return;
+      }
+
+      wrap.classList.add('loading');
+      preload(src).then(function() {
+        if (token !== _loadToken) return; // a newer image was requested
+        wrap.classList.remove('loading');
+        img.src = src;
+        prefetchNeighbours(idx);
+      }, function() {
+        if (token !== _loadToken) return;
+        wrap.classList.remove('loading');
+        wrap.classList.add('load-error');
+      });
     }
 
     var _isFullscreen = false;
@@ -1971,6 +2040,8 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
       document.body.style.overflow = _savedOverflow;
       document.body.style.overflowX = _savedOverflowX;
       resetZoom();
+      _loadToken++; // abandon any in-flight load so it can't land after close
+      wrap.classList.remove('loading', 'load-error');
     }
 
     function enterFullscreen() {
@@ -2151,7 +2222,8 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
         viewer.classList.add('show');
         document.body.style.overflow = 'hidden';
       },
-      close: close
+      close: close,
+      preload: function(src) { return preload(src).catch(function() {}); }
     };
     return _imgViewer;
   }
@@ -2194,6 +2266,19 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
       });
       getImageViewer().open(list, 0);
     });
+
+    // Warm the first image on hover/touch so the click opens instantly.
+    var warmed = Object.create(null);
+    function warm(e) {
+      var badge = e.target.closest && e.target.closest('.conf-badge[data-conf-imgs]');
+      if (!badge) return;
+      var first = badge.dataset.confImgs.split('|')[0].trim();
+      if (!first || warmed[first]) return;
+      warmed[first] = true;
+      getImageViewer().preload(first);
+    }
+    strip.addEventListener('mouseover', warm);
+    strip.addEventListener('touchstart', warm, { passive: true });
   }
 
   // ═══════════════════════════════════════════════════

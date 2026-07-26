@@ -3301,6 +3301,54 @@ body {
   border-radius: 2px
 }
 
+/* Loading / error state — the frame is blanked while the next image decodes,
+   so the wrap needs its own footprint to hold the spinner. */
+.cert-viewer-img-wrap.loading,
+.cert-viewer-img-wrap.load-error {
+  min-width: 220px;
+  min-height: 220px
+}
+
+.cert-viewer-img-wrap.loading .cert-viewer-img,
+.cert-viewer-img-wrap.load-error .cert-viewer-img {
+  visibility: hidden
+}
+
+.cert-viewer-spinner,
+.cert-viewer-error {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%
+}
+
+.cert-viewer-img-wrap.loading .cert-viewer-spinner {
+  display: block;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
+  border: 2px solid rgba(255, 255, 255, .12);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: cvSpin .7s linear infinite
+}
+
+.cert-viewer-img-wrap.load-error .cert-viewer-error {
+  display: block;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .5px;
+  color: var(--sub)
+}
+
+@keyframes cvSpin {
+  to {
+    transform: rotate(360deg)
+  }
+}
+
 .cert-viewer-img {
   max-width: 100%;
   max-height: 74vh;
