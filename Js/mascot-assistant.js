@@ -466,6 +466,8 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
 .mascot-topics, .mascot-badge, .mascot-confidence { display: none !important; }
 @media (max-width: 600px) {
   .mascot-panel { width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; border-radius: 0 !important; }
+  /* the panel is full-screen on mobile — keep floating HUDs from sitting on top of it */
+  body.mascot-chat-open .challenge-hud { display: none !important; }
 }
 `;
   document.head.appendChild(skin);
@@ -2716,6 +2718,7 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
     A.Haptic.doubleTap();
     playSound('open');
     panel.classList.add('open');
+    document.body.classList.add('mascot-chat-open');
 
     if (!A.RM && window.gsap) {
       window.gsap.fromTo(panel, { scale: 0.85, opacity: 0, y: 20 },
@@ -2741,11 +2744,16 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
     if (!A.RM && window.gsap) {
       window.gsap.to(panel, {
         scale: 0.85, opacity: 0, y: 20, duration: 0.25, ease: 'power2.in',
-        onComplete: function() { panel.classList.remove('open'); isAnimating = false; }
+        onComplete: function() {
+          panel.classList.remove('open');
+          document.body.classList.remove('mascot-chat-open');
+          isAnimating = false;
+        }
       });
       setTimeout(function() { isAnimating = false; }, 1000);
     } else {
       panel.classList.remove('open');
+      document.body.classList.remove('mascot-chat-open');
       isAnimating = false;
     }
   }
