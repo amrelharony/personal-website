@@ -182,6 +182,8 @@
       _bc.postMessage({ t: 'lake:elect', from: _tabId, priority: myPriority });
 
       setTimeout(() => {
+        // Navigation may have closed the channel during the election window.
+        if (destroyed || !_bc) return resolve(false);
         _bc.removeEventListener('message', onElect);
         _bc.addEventListener('message', handleChannelMessage);
         resolve(!dominated);
@@ -226,6 +228,7 @@
     if (_bc) _bc.removeEventListener('message', handleChannelMessage);
 
     runElection().then((won) => {
+      if (destroyed) return;
       if (won) {
         becomeMaster();
         return initWorker().then(() => {
@@ -361,6 +364,7 @@
     }
 
     initPromise = runElection().then((won) => {
+      if (destroyed) return;
       if (won) {
         becomeMaster();
         return initWorker();
