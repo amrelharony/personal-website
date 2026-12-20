@@ -59,7 +59,7 @@ figcaption { font-size: .84rem; margin-top: .8rem; color: var(--muted) }
 .book h2 { font-size: clamp(1.65rem, 2.8vw, 2rem) }
 .book .subtitle { color: var(--ink); line-height: 1.4; margin-top: .65rem; font-size: 1.03rem; font-weight: 575 }
 .book .actions { margin-top: auto; padding-top: 1.45rem; align-items: start; flex-direction: column }
-.art { display: grid; place-items: center; background: radial-gradient(ellipse at 40% 0%,#344f72,#182943); padding-block: 2.4rem }
+.art { display: grid; grid-template-columns: minmax(0,1fr); place-items: center; background: radial-gradient(ellipse at 40% 0%,#344f72,#182943); padding-block: 2.4rem }
 article + article .art { background: radial-gradient(ellipse at 40% 0%,#246361,#102f39) }
 .art img { width: clamp(8rem, 16vw, 10.8rem); transform: rotate(-5deg); box-shadow: 3px 3px #cfceb6, 0 1rem 1.7rem #0009; border-radius: .12rem .3rem .3rem .12rem }
 .rows, .talks { margin-top: 2rem }

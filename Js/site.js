@@ -307,7 +307,7 @@ window._userHasInteracted=false;
 function _lakePref(k,v){if(window._lake&&window._lake.isReady)window._lake.put('prefs',k,v);}
 
 // ═══ THEME ═══
-function applyTheme(m){const i=document.getElementById('ticon'),l=m==='light';document.body.classList.toggle('light-mode',l);i.className=l?'fa-solid fa-moon':'fa-solid fa-sun';pC=l?{r:15,g:23,b:42}:{r:0,g:225,b:255};if(_pOffscreen&&_pWorker)_pWorker.postMessage({type:'color',color:pC});const q=document.getElementById('qri');if(q){const fg=l?'0066ff':'00e1ff',bg=l?'f4f6fb':'06080f';q.src=`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=https://amrelharony.com&color=${fg}&bgcolor=${bg}`;}const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',l?'#f4f6fb':'#06080f');}
+function applyTheme(m){const i=document.getElementById('ticon'),l=m==='light';document.body.classList.toggle('light-mode',l);i.className=l?'fa-solid fa-moon':'fa-solid fa-sun';pC=l?{r:15,g:23,b:42}:{r:0,g:225,b:255};if(_pOffscreen&&_pWorker)_pWorker.postMessage({type:'color',color:pC});const tc=document.querySelector('meta[name="theme-color"]');if(tc)tc.setAttribute('content',l?'#f4f6fb':'#06080f');}
 window._applyTheme=applyTheme;
 const sv=localStorage.getItem('theme'),hr=new Date().getHours();applyTheme(sv||(hr>=6&&hr<18?'light':'dark'));
 document.getElementById('tbtn').addEventListener('click',()=>{const n=document.body.classList.contains('light-mode')?'dark':'light';localStorage.setItem('theme',n);_lakePref('theme',n);applyTheme(n);if(window._haptic)window._haptic.toggle();});
