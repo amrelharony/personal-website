@@ -85,13 +85,7 @@
 
   // ── Badge finder (from wireUp) ──
   function wireUpBadge() {
-    const selectors = ['a.lk[href*="bilingual"]', 'a[href*="bilingual"]', 'a[href*="book"]'];
-    let bookCard = null;
-    for (const sel of selectors) {
-      bookCard = document.querySelector(sel);
-      if (bookCard) break;
-    }
-
+    const bookCard = portfolioBooks.card(portfolioBooks.first);
     const existingBadge = document.getElementById('badge3dPreview');
     if (existingBadge) {
       const freshBadge = existingBadge.cloneNode(true);

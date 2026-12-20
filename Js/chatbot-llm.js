@@ -22,33 +22,35 @@
   // ═══════════════════════════════════════════════════
   // KNOWLEDGE BASE (120+ entries)
   // ═══════════════════════════════════════════════════
+  const bookOne = `<a href="${portfolioBooks.first}" target="_blank" rel="noopener">The Bilingual Executive</a>`;
+  const bookTwo = `<a href="${portfolioBooks.second}" target="_blank" rel="noopener">Leading Human–AI Teams</a>`;
   const KB = [
     // ── IDENTITY / BIO ──
-    {keys:['who','about','introduction','intro','yourself','amr','background','bio'],cat:'identity',answer:`I'm <strong>Amr Elharony</strong> — a Delivery Lead and Scrum Master at <strong>Banque Misr's Data & Analytics Division</strong> in Cairo, Egypt. I have <strong>12+ years</strong> in banking & fintech, a <strong>Doctorate in Digital Transformation</strong>, and I'm the author of <span class="highlight">"The Bilingual Executive"</span>.`},
-    {keys:['role','current','position','job','title','doing'],cat:'career',answer:`I currently serve as <strong>Delivery Lead & Scrum Master</strong> at <strong>Banque Misr's Data & Analytics Division</strong>, leading agile delivery of data products across one of Egypt's oldest and largest banks.`},
+    {keys:['who','about','introduction','intro','yourself','amr','background','bio'],cat:'identity',answer:`I’m <strong>Amr Elharony</strong>, a fintech author, speaker and mentor in Cairo. I work as a Scrum Master at Banque Misr. I wrote ${bookOne} and ${bookTwo}. I’m also the founder and host of Fintech Bilinguals.`},
+    {keys:['role','current','position','job','title','doing'],cat:'career',answer:`I work as a <strong>Scrum Master at Banque Misr</strong>, helping data analytics teams plan work, resolve blockers and review results.`},
     {keys:['location','based','live','city','country','where'],cat:'contact',answer:`I'm based in <strong>Cairo, Egypt</strong>, working at the heart of the MENA fintech ecosystem. I mentor globally through ADPList and speak at conferences across Africa and the Middle East.`},
     {keys:['tagline','motto','philosophy','believe','mission','vision'],cat:'identity',answer:`My philosophy: <strong>"Bridge the gap between business and technology."</strong> The most impactful leaders are those who can speak both languages — strategy and engineering — fluently.`},
-    {keys:['summary','overview','everything','tell me','pitch','elevator'],cat:'identity',answer:`<strong>Amr Elharony</strong>: 12+ year banking & fintech professional, PSM II & SAFe 6 Agilist, Doctorate in Digital Transformation, author of "The Bilingual Executive", Top ADPList Mentor with 2,400+ minutes, speaker at 9+ international stages. Currently leading data delivery at Banque Misr.`},
+    {keys:['summary','overview','everything','tell me','pitch','elevator'],cat:'identity',answer:`I’m <strong>Amr Elharony</strong>, a fintech author, speaker and mentor. I work as a Scrum Master at Banque Misr, host Fintech Bilinguals and write about agile banking and AI leadership.`},
     // ── CAREER TIMELINE ──
-    {keys:['career','journey','path','timeline','history','experience','professional'],cat:'career',answer:`My career spans <strong>12+ years</strong>: IT Officer in the Egyptian Armed Forces, banking roles at leading institutions, PMP, MBA, and a <strong>Doctorate in Digital Transformation</strong>. Today I lead data delivery at <strong>Banque Misr</strong> and author books on bilingual leadership.`},
+    {keys:['career','journey','path','timeline','history','experience','professional'],cat:'career',answer:`I served as an IT officer before moving into banking. My work at <strong>Banque Misr</strong> has included credit analysis, project management and data analytics. Today I’m a Scrum Master and the author of the two books in <strong>The Bilingual Executive</strong> series.`},
     {keys:['military','army','armed forces','national service','2014'],cat:'career',answer:`I served as an <strong>IT Officer in the Egyptian Armed Forces</strong>, building discipline, leadership under pressure, and systems thinking — foundational skills I carry into every role.`},
     {keys:['early career','first job','start','began','beginning'],cat:'career',answer:`I started in <strong>IT operations within banking</strong>, quickly realizing that the intersection of technology and business strategy was where I could create the most impact. That insight shaped my entire career.`},
-    {keys:['banque misr','bank misr','current company','employer'],cat:'org',answer:`<strong>Banque Misr</strong> is one of Egypt's oldest and largest state-owned banks (est. 1920). I work in its <strong>Data & Analytics Division</strong>, leading agile delivery of data products serving millions of customers.`},
+    {keys:['banque misr','bank misr','current company','employer'],cat:'org',answer:`I’m a <strong>Scrum Master at Banque Misr</strong> in Cairo, where I help data analytics teams deliver products.`},
     {keys:['data division','data analytics','data team','data products'],cat:'career',answer:`In Banque Misr's <strong>Data & Analytics Division</strong>, I lead agile delivery of dashboards, ML pipelines, and analytics platforms that drive strategic decisions across the bank.`},
     {keys:['scrum master','sm','scrum role','facilitate'],cat:'career',answer:`As a <strong>PSM II certified Scrum Master</strong>, I facilitate sprint ceremonies, remove impediments, and coach cross-functional teams toward continuous improvement across multiple banking teams.`},
-    {keys:['delivery lead','lead','leadership','manage','manager'],cat:'career',answer:`As <strong>Delivery Lead</strong>, I'm accountable for end-to-end delivery of data products — from backlog refinement to production deployment, aligning technical execution with business outcomes.`},
-    {keys:['author','writer','writing career','thought leader','published'],cat:'book',answer:`I authored <span class="highlight">"The Bilingual Executive"</span>, a book on bridging business and technology leadership — a natural extension of my belief that the best leaders speak both languages fluently.`},
+    {keys:['delivery lead','lead','leadership','manage','manager'],cat:'career',answer:`As a <strong>Scrum Master at Banque Misr</strong>, I help teams decide what to deliver next and identify obstacles that slow down decisions.`},
+    {keys:['author','writer','writing career','thought leader','published'],cat:'book',answer:`I wrote two books in <a href="${portfolioBooks.series}" target="_blank" rel="noopener">The Bilingual Executive series</a>. ${bookOne} explores agile banking. ${bookTwo} examines what teams can delegate to AI and who reviews the results.`},
     {keys:['speaker','speaking','public speaking','keynote','stage','talk'],cat:'conf',answer:`I've spoken on <strong>9+ international stages</strong> including Seamless North Africa, Africa FinTech Forum, DevOpsDays Cairo, and Techne Summit — covering fintech, agile leadership, and digital transformation.`},
-    {keys:['milestone','achievement','accomplishment','proud'],cat:'career',answer:`Key milestones: <strong>12+ years</strong> in banking, <strong>20+ certifications</strong>, a <strong>Doctorate</strong>, a published book, <strong>2,400+ mentoring minutes</strong>, and speaking at <strong>9+ stages</strong>.`},
+    {keys:['milestone','achievement','accomplishment','proud'],cat:'career',answer:`I’ve written two books, founded Fintech Bilinguals, spoken on banking and technology, and mentored professionals through ADPList.`},
     {keys:['transition','pivot','change','shift','move','moved'],cat:'career',answer:`My career pivots: <strong>Military → Banking IT → Project Management → Agile/Scrum → Data & Analytics → Thought Leadership</strong>. Each transition was intentional, building on the previous foundation.`},
     {keys:['2020','covid','pandemic','remote','work from home'],cat:'career',answer:`During COVID-19, I helped lead the <strong>remote work transition</strong> for banking teams — proving that even traditionally in-office financial institutions could maintain velocity with the right agile practices.`},
-    {keys:['2022','book launch','recent year'],cat:'career',answer:`2022 was a landmark year: I launched <span class="highlight">"The Bilingual Executive"</span>, expanded conference speaking internationally, and deepened my impact as a Top ADPList mentor.`},
+    {keys:['2026','recent year'],cat:'career',answer:`In 2026 I founded Fintech Bilinguals, where I host interviews with people working in finance and technology. My books are ${bookOne} and ${bookTwo}.`},
     {keys:['2023','2024','2025','latest','recent work','now'],cat:'career',answer:`Recently I've been <strong>scaling data delivery at Banque Misr</strong>, earning advanced certifications (SAFe 6, PSM II), and growing the Fintech Bilinguals community while mentoring globally and speaking at major events.`},
     {keys:['future','plan','next','goal','aspiration','dream'],cat:'career',answer:`Focus areas ahead: <strong>scaling agile data delivery</strong> in banking, expanding writing and speaking impact, growing the Fintech Bilinguals community, and contributing to Egypt's fintech ecosystem.`},
     // ── CERTIFICATIONS ──
-    {keys:['certifications','certified','certs','credentials','badges','qualifications'],cat:'cert',answer:`I hold <strong>20+ professional certifications</strong> including PMP, SAFe 6 Agilist, CSM, PSM II, PSPO II, PMI-ACP, PSK I, ICAgile ATF, CDMP, CEDF, DataCamp, Jira, and more — spanning project management, agile, data, and fintech.`},
+    {keys:['certifications','certified','certs','credentials','badges','qualifications'],cat:'cert',answer:`I hold <strong>20+ professional certifications</strong> including PMP, SAFe 6 Scrum Master, CSM, PSM II, PSPO II, PMI-ACP, PSK I, ICAgile ATF, CDMP, CEDF, DataCamp, Jira, and more — spanning project management, agile, data, and fintech.`},
     {keys:['pmp','project management professional','pmi'],cat:'cert',answer:`My <strong>PMP (Project Management Professional)</strong> from PMI validates expertise in predictive, agile, and hybrid project management. It was a foundational credential that shaped my delivery mindset.`},
-    {keys:['safe','scaled agile','safe 6','safe agilist','sa'],cat:'cert',answer:`I'm a <strong>SAFe 6 Certified Agilist</strong>, enabling me to lead Lean-Agile transformation at enterprise scale — essential for aligning multiple agile teams in large banking environments.`},
+    {keys:['safe','scaled agile','safe 6','safe scrum master','sa'],cat:'cert',answer:`I'm a <strong>SAFe 6 Scrum Master</strong>, enabling me to lead Lean-Agile transformation at enterprise scale — essential for aligning multiple agile teams in large banking environments.`},
     {keys:['csm','certified scrummaster','scrum alliance'],cat:'cert',answer:`<strong>CSM (Certified ScrumMaster)</strong> from <strong>Scrum Alliance</strong> — earned July 2026. It covers the ScrumMaster's role as a servant leader: facilitating events, coaching the team, and clearing impediments. It complements my PSM II from Scrum.org with the Scrum Alliance track.`},
     {keys:['psm','psm ii','psm2','professional scrum master'],cat:'cert',answer:`<strong>PSM II</strong> from Scrum.org demonstrates advanced mastery of Scrum — coaching stances, facilitation techniques, and organizational design for agility.`},
     {keys:['pspo','pspo ii','pspo2','product owner','professional scrum product owner'],cat:'cert',answer:`<strong>PSPO II</strong> validates my ability to maximize product value, manage complex stakeholder landscapes, and make data-driven product decisions.`},
@@ -60,20 +62,22 @@
     {keys:['datacamp','data science','data cert','analytics cert'],cat:'cert',answer:`I've completed multiple <strong>DataCamp certifications</strong> in data science, Python, and SQL — building technical foundations that complement my delivery leadership in data teams.`},
     {keys:['jira','atlassian','jira cert'],cat:'cert',answer:`My <strong>Jira certification from Atlassian</strong> validates expertise in configuring boards, workflows, reporting, and automation for Scrum and Kanban setups.`},
     {keys:['scrum scale','scrum at scale','s@s'],cat:'cert',answer:`<strong>Scrum@Scale</strong> enables me to coordinate multiple Scrum teams, establish Scrum of Scrums, and scale agile practices across entire business units.`},
-    {keys:['agile certs','agile certifications','agile credentials'],cat:'cert',answer:`Agile certifications: <strong>CSM, PSM II, PSPO II, PMI-ACP, PSK I, SAFe 6 Agilist, ICAgile ATF, Scrum@Scale</strong> — covering Scrum mastery, product ownership, Kanban, facilitation, and enterprise agility.`},
+    {keys:['agile certs','agile certifications','agile credentials'],cat:'cert',answer:`Agile certifications: <strong>CSM, PSM II, PSPO II, PMI-ACP, PSK I, SAFe 6 Scrum Master, ICAgile ATF, Scrum@Scale</strong> — covering Scrum mastery, product ownership, Kanban, facilitation, and enterprise agility.`},
     {keys:['pmi certs','pmi certifications'],cat:'cert',answer:`From PMI: <strong>PMP and PMI-ACP</strong>, covering both traditional project management excellence and agile practitioner competence.`},
     {keys:['data certs','data certifications'],cat:'cert',answer:`Data-related certs: <strong>CDMP (DAMA), DataCamp certifications</strong> in data science and analytics, plus CEDF from Frankfurt School covering digital finance and data-driven banking.`},
-    {keys:['latest cert','newest cert','recent cert','newest certification'],cat:'cert',answer:`Most recent: <strong>CSM (Scrum Alliance, 2026)</strong>, following <strong>CDMP, SAFe 6 Agilist and PSM II</strong> — reflecting commitment to the cutting edge of agile practice and enterprise transformation.`},
+    {keys:['latest cert','newest cert','recent cert','newest certification'],cat:'cert',answer:`Most recent: <strong>CSM (Scrum Alliance, 2026)</strong>, following <strong>CDMP, SAFe 6 Scrum Master and PSM II</strong> — reflecting commitment to the cutting edge of agile practice and enterprise transformation.`},
     {keys:['cert strategy','why certify','certification value','why certifications'],cat:'cert',answer:`I pursue certifications strategically: each fills a gap between where I am and where I want to impact. <strong>Certs validate expertise, open doors, and signal commitment</strong> to continuous growth.`},
     // ── BOOK ──
-    {keys:['book','bilingual executive','bilingual','publication'],cat:'book',answer:`<span class="highlight">"The Bilingual Executive"</span> is my book about bridging <strong>business and technology leadership</strong>. It argues that the most effective digital-age leaders must speak both strategy and engineering fluently.`},
-    {keys:['book theme','book about','book topic','book content','book idea'],cat:'book',answer:`The book explores how leaders can become <strong>"bilingual"</strong> — fluent in both business strategy and technology execution, covering digital transformation, agile leadership, and data-driven decision making.`},
-    {keys:['book available','buy book','purchase','where to buy','book format','get book','order'],cat:'book',answer:`"The Bilingual Executive" is available as a <strong>printed book, ebook, and AI-narrated audiobook</strong> at <span class="highlight">bilingualexecutive.amrelharony.com</span>.`},
-    {keys:['book launch','book event','launch event','book release'],cat:'book',answer:`The book launch brought together <strong>tech leaders, banking professionals, and agile practitioners</strong> — marking the culmination of years of insights from bridging business and technology in Egypt's banking sector.`},
+    {keys:['book','books','series','bilingual executive','publication'],cat:'book',answer:`My two books follow a fictional bank called Meridian Trust. Start with ${bookOne} for agile banking or ${bookTwo} for AI leadership.`},
+    {keys:['book 1','book one','book1','first book','agile bank','fintech tsunami'],cat:'book',volume:1,answer:`In ${bookOne}, I follow a bank changing how it builds and delivers products. The reading guide covers all ten chapters and links to a free 21-page summary, the audiobook and Amazon.`},
+    {keys:['book 2','book two','book2','second book','human ai teams','leading human ai teams','ai leadership','epub','pdf'],cat:'book',volume:2,answer:`${bookTwo} is free. Read all 13 chapters online, download the full PDF or EPUB, and try the tools for assigning work to AI agents and reviewing their results.`},
+    {keys:['book theme','book about','book topic','book content','book idea'],cat:'book',answer:`${bookOne} looks at how bankers and technologists can make decisions together. ${bookTwo} asks what happens when AI agents do part of the work.`},
+    {keys:['book available','buy book','purchase','where to buy','book format','get book','order'],cat:'book',answer:`${bookOne} has a reading guide with purchase and audiobook links. Read ${bookTwo} online or download its free PDF or EPUB.`},
+    {keys:['book launch','book event','launch event','book release'],cat:'book',answer:`The <a href="${portfolioBooks.series}" target="_blank" rel="noopener">series website</a> has trailers for both books and links to their reading guides and tools.`},
     {keys:['book audience','who should read','target reader','reader'],cat:'book',answer:`Written for <strong>mid-to-senior professionals</strong> bridging business and tech — product managers, tech leads, delivery managers, and anyone navigating digital transformation.`},
     {keys:['book takeaway','key lesson','book lesson','book insight','main point'],cat:'book',answer:`Key takeaways: <strong>1)</strong> Leaders must be bilingual across business & tech. <strong>2)</strong> Agile is a mindset, not just methodology. <strong>3)</strong> Data literacy is a leadership skill. <strong>4)</strong> DT starts with people.`},
     {keys:['writing process','how write','book journey','book creation','wrote','how long'],cat:'book',answer:`Writing required disciplined effort alongside a full-time career, drawing from <strong>12+ years of real-world experience</strong> in banking, agile, and digital transformation — turning lessons into actionable frameworks.`},
-    {keys:['audiobook','audio','narrated','listen','audio version'],cat:'book',answer:`The audiobook is <strong>AI-narrated</strong>, accessible for busy professionals who prefer listening during commutes or workouts. Available alongside print and ebook editions. Try typing <span class="highlight">"read book"</span> to hear a TTS preview with a live audio visualizer!`},
+    {keys:['audiobook','audio','narrated','listen','audio version'],cat:'book',answer:`The reading guide for ${bookOne} links to its audiobook on Everand. Type <strong>read book</strong> in the terminal for a browser-generated audio preview.`},
     {keys:['read book','tts','text to speech','read aloud','read excerpt'],cat:'book',answer:`Type <span class="highlight">read book</span> in the terminal to launch the TTS audiobook preview. It reads an excerpt of "The Bilingual Executive" using your browser's best voice, with a live frequency visualizer.`},
     {keys:['ambient light','ambient','light sensor','auto theme','room brightness','lux'],cat:'skill',answer:`This site uses the <strong>Ambient Light Sensor API</strong> to auto-switch between Light, Dark, and Cyberpunk modes based on your room's brightness. Type <span class="highlight">ambient</span> to toggle it.`},
     {keys:['spatial','gesture','hand tracking','eye tracking','webcam','spatial nav','computer vision','mediapipe'],cat:'skill',answer:`Type <span class="highlight">spatial</span> to enable Spatial Navigation — uses your webcam with <strong>MediaPipe</strong> for eye-gaze scrolling and hand-gesture game control. Swipe in the air to play arcade games, look up/down to scroll the page.`},
@@ -104,25 +108,25 @@
     {keys:['coaching','coach','teach','guide','develop people','mentor skill'],cat:'skill',answer:`I coach teams and individuals in <strong>agile practices, career development, and leadership growth</strong> using Socratic questioning, active listening, and practical frameworks.`},
     {keys:['product ownership','product','po','product management','product strategy'],cat:'skill',answer:`With <strong>PSPO II</strong>, I bring advanced product ownership — value maximization, backlog strategy, stakeholder alignment, and evidence-based product management in banking.`},
     {keys:['kanban','flow','wip','work in progress','lean'],cat:'skill',answer:`<strong>PSK I certified</strong> — I apply Kanban within Scrum to optimize flow, reduce cycle times, and limit WIP. Lean-Kanban practices are essential for continuous delivery in data teams.`},
-    {keys:['safe framework','enterprise agile','scaled','scaling agile'],cat:'skill',answer:`As a <strong>SAFe 6 Agilist</strong>, I drive enterprise-level agile — PI Planning, Agile Release Trains, and Lean Portfolio Management to coordinate multiple teams in large banking organizations.`},
+    {keys:['safe framework','enterprise agile','scaled','scaling agile'],cat:'skill',answer:`As a <strong>SAFe 6 Scrum Master</strong>, I drive enterprise-level agile — PI Planning, Agile Release Trains, and Lean Portfolio Management to coordinate multiple teams in large banking organizations.`},
     {keys:['remote','hybrid','distributed','virtual','work remotely'],cat:'skill',answer:`Extensive experience leading <strong>remote and hybrid teams</strong>, having successfully transitioned banking teams to distributed work during COVID-19 while maintaining velocity.`},
     {keys:['mena','middle east','africa','region','emerging market','arab'],cat:'skill',answer:`Deep understanding of the <strong>MENA fintech ecosystem</strong> — regulatory landscapes, cultural dynamics, Arabic-English bilingual environments, and opportunities in Egypt, North Africa, and the Gulf.`},
     {keys:['ai','artificial intelligence','machine learning','ml','ai basics','genai','gpt'],cat:'skill',answer:`I work alongside <strong>AI/ML teams in data delivery</strong>, understanding ML pipelines, model deployment, and integrating AI products into banking workflows. I leverage GenAI for productivity.`},
     // ── MENTORING ──
-    {keys:['mentor','mentoring','adplist','mentorship','coach people'],cat:'mentor',answer:`I'm a <strong>Top Mentor on ADPList</strong> with <strong>2,400+ mentoring minutes</strong>, helping professionals worldwide with career transitions, agile practices, fintech careers, and leadership development.`},
+    {keys:['mentor','mentoring','adplist','mentorship','coach people'],cat:'mentor',answer:`I'm a <strong>Top Mentor on ADPList</strong> with <strong>2,300+ mentoring minutes</strong>, helping professionals worldwide with career transitions, agile practices, fintech careers, and leadership development.`},
     {keys:['mentoring approach','mentoring style','how mentor','method'],cat:'mentor',answer:`My approach is <strong>practical and personalized</strong>: listen first, understand context, then share frameworks and real-world examples. Actionable next steps over generic advice, drawing from 12+ years of experience.`},
     {keys:['mentoring topics','what mentor','mentor about','help with','mentor help'],cat:'mentor',answer:`I mentor on: <strong>career transitions, agile/Scrum adoption, fintech careers, certification strategy, leadership, job search, interview prep, personal branding</strong>, and navigating the MENA tech market.`},
     {keys:['mentee','mentees','who mentor','demographics','students'],cat:'mentor',answer:`Mentees span <strong>20+ countries</strong> — early-career professionals, mid-level managers transitioning to agile, fintech enthusiasts, MBA students, and career changers entering tech.`},
     {keys:['session','session format','mentoring session','how sessions','booking'],cat:'mentor',answer:`Sessions are <strong>30-45 minutes via ADPList</strong> video call, focused on 1-2 specific challenges. I send follow-up resources and action items after each session.`},
     {keys:['mentoring feedback','mentee feedback','reviews','mentoring reviews','rating'],cat:'mentor',answer:`<strong>80+ testimonials</strong> highlight actionable advice, deep industry knowledge, and a supportive coaching style. Feedback consistently praises practical frameworks and genuine care for growth.`},
     {keys:['book session','schedule','calendly','how to book','book mentor','appointment'],cat:'mentor',answer:`Book through my <strong>ADPList profile</strong> or <strong>Calendly</strong>. Sessions are free and available worldwide for guidance in agile, fintech, or career development.`},
-    {keys:['mentoring stats','mentoring numbers','mentoring impact','mentoring data'],cat:'mentor',answer:`Mentoring impact: <strong>2,400+ minutes</strong>, <strong>80+ testimonials</strong>, mentees across <strong>20+ countries</strong>, consistently rated as a Top Mentor on ADPList.`},
+    {keys:['mentoring stats','mentoring numbers','mentoring impact','mentoring data'],cat:'mentor',answer:`Mentoring impact: <strong>2,300+ minutes</strong>, <strong>80+ testimonials</strong>, mentees across <strong>20+ countries</strong>, consistently rated as a Top Mentor on ADPList.`},
     // ── CONTACT / SOCIAL ──
     {keys:['contact','reach','get in touch','connect','reach out','message','email'],cat:'contact',answer:`Reach me via <strong>LinkedIn</strong> (Amr Elharony), <strong>email</strong>, or book on <strong>ADPList/Calendly</strong>. Also on <strong>WhatsApp and Telegram</strong> for professional connections.`},
-    {keys:['linkedin','social media','profile','professional network'],cat:'contact',answer:`Connect on <strong>LinkedIn: Amr Elharony</strong>. I share insights on agile leadership, fintech trends, data analytics, and career development.`},
+    {keys:['linkedin','social media','profile','professional network'],cat:'contact',answer:`Connect with me on <a href="https://www.linkedin.com/in/amrelharony/" target="_blank" rel="noopener">LinkedIn</a> for updates about digital banking and fintech leadership.`},
     {keys:['calendly','book call','schedule call','appointment','meeting'],cat:'contact',answer:`Schedule through <strong>Calendly</strong> or <strong>ADPList</strong>. I offer free mentoring sessions and am open to speaking engagements and collaboration.`},
     {keys:['whatsapp','telegram','chat','instant message','dm'],cat:'contact',answer:`Available on <strong>WhatsApp and Telegram</strong> for professional conversations. Reach out for quick questions or to schedule in-depth discussions.`},
-    {keys:['website','site','portfolio','online','web presence','amrelharony.com'],cat:'contact',answer:`You're on <strong>amrelharony.com</strong>! It features my career timeline, certifications, book, testimonials, and this AI chatbot. Explore the terminal for hidden features.`},
+    {keys:['website','site','portfolio','online','web presence','amrelharony.com'],cat:'contact',answer:`You're on <strong>amrelharony.com</strong>! It features my career timeline, certifications, books, testimonials, and this AI chatbot. Explore the terminal for hidden features.`},
     // ── TESTIMONIALS ──
     {keys:['testimonial','testimonials','review','reviews','feedback','said','people say','recommendation'],cat:'testimonial',answer:`<strong>80+ testimonials</strong> from colleagues, mentees, and collaborators praising strategic thinking, technical depth, mentoring impact, and agile leadership across themes like strategy, technology, and team culture.`},
     {keys:['strategy testimonial','strategic','strategic thinking','strategic leadership'],cat:'testimonial',answer:`On strategy: <em>"Amr brings a rare ability to connect high-level business strategy with ground-level execution. His strategic vision transformed how our team approaches digital products."</em>`},
@@ -148,25 +152,25 @@
     {keys:['frankfurt school','cedf','digital finance program'],cat:'edu',answer:`The <strong>CEDF from Frankfurt School</strong> covered digital banking, blockchain, mobile money, and financial inclusion — providing global perspective on fintech innovation beyond MENA.`},
     {keys:['amideast','exchange','international education','us education'],cat:'edu',answer:`Through <strong>AMIDEAST</strong>, I participated in professional development programs expanding exposure to international best practices in technology management and cross-cultural leadership.`},
     // ── IMPACT METRICS ──
-    {keys:['impact','numbers','metrics','stats','statistics','data points','by the numbers'],cat:'impact',answer:`Impact: <strong>12+ years</strong> in banking, <strong>2,400+ mentoring minutes</strong>, <strong>9+ conference stages</strong>, <strong>80+ testimonials</strong>, <strong>20+ certifications</strong>, <strong>1 published book</strong>. Each number represents real human impact.`},
+    {keys:['impact','numbers','metrics','stats','statistics','data points','by the numbers'],cat:'impact',answer:`Impact: <strong>12+ years</strong> in banking, <strong>2,300+ mentoring minutes</strong>, <strong>9+ conference stages</strong>, <strong>80+ testimonials</strong>, <strong>20+ certifications</strong>, <strong>2 books</strong>. Each number represents real human impact.`},
     {keys:['years experience','years banking','how long','experience years','12 years'],cat:'impact',answer:`<strong>12+ years</strong> in banking and fintech — IT operations, project management, agile delivery, data analytics, and thought leadership. Compound expertise from each year building on the last.`},
-    {keys:['mentoring minutes','2400','mentoring hours','time mentoring'],cat:'impact',answer:`<strong>2,400+ mentoring minutes</strong> on ADPList — equivalent to 40+ hours of one-on-one career guidance for mentees across 20+ countries.`},
+    {keys:['mentoring minutes','2300','mentoring hours','time mentoring'],cat:'impact',answer:`I’ve spent <strong>2,300+ minutes</strong> mentoring professionals in agile delivery, fintech and data through ADPList.`},
     {keys:['stages','speaking count','conferences count','events count','9 stages'],cat:'impact',answer:`<strong>9+ international stages</strong> across Africa and the Middle East — from Seamless North Africa to DevOpsDays Cairo, each reaching hundreds of professionals.`},
     {keys:['testimonials count','80 testimonials','feedback count','reviews count'],cat:'impact',answer:`<strong>80+ testimonials</strong> from colleagues, mentees, and collaborators — consistent impact across strategy, technology, mentoring, agile leadership, and team culture.`},
     // ── ORGANIZATIONS ──
     {keys:['organizations','org','companies','affiliations','associations','member'],cat:'org',answer:`Key affiliations: <strong>Banque Misr</strong>, <strong>Egyptian FinTech Association</strong>, <strong>Fintech Bilinguals</strong> (founder), <strong>ADPList</strong> (Top Mentor), and <strong>Egyptian Armed Forces</strong> (alumni).`},
     {keys:['egyptian fintech','fintech association','efa','fintech egypt'],cat:'org',answer:`Active in the <strong>Egyptian FinTech Association</strong>, contributing to Egypt's fintech ecosystem through knowledge sharing, policy advocacy, and community building.`},
-    {keys:['fintech bilinguals','community','bilinguals','founder','built community'],cat:'org',answer:`I founded <strong>Fintech Bilinguals</strong>, a community for professionals bridging business and technology in fintech — sharing insights, opportunities, and best practices for bilingual leadership.`},
+    {keys:['fintech bilinguals','community','bilinguals','founder','built community'],cat:'org',answer:`I founded and host <strong>Fintech Bilinguals</strong>. I interview people working in finance and technology about how they make decisions together. <a href="https://www.youtube.com/@amrmelharony" target="_blank" rel="noopener">Watch the interviews</a> or <a href="https://blog.amrelharony.com/" target="_blank" rel="noopener">read the publication</a>.`},
     {keys:['adplist org','adplist platform','adplist mentor','mentoring platform'],cat:'org',answer:`On <strong>ADPList</strong>, I'm a <strong>Top Mentor</strong> — one of the platform's most active and highly-rated mentors, providing free career guidance worldwide in agile, fintech, and leadership.`},
     {keys:['armed forces alumni','military alumni','army alumni'],cat:'org',answer:`As an <strong>Egyptian Armed Forces alumni</strong>, I carry forward discipline, structured thinking, and leadership-under-pressure — qualities that translate directly to high-stakes delivery environments.`},
     // ── MISC ──
     {keys:['fun','hobby','hobbies','free time','interests','outside work','personal'],cat:'identity',answer:`Outside work: <strong>continuous learning, writing, and community building</strong>. I enjoy exploring new tech tools, reading about leadership, and mentoring the next generation of fintech professionals.`},
-    {keys:['language','arabic','english','bilingual','speak','languages'],cat:'identity',answer:`Fluently <strong>bilingual in Arabic and English</strong> — which inspired my book title. Operating across both languages shaped my belief that the best leaders are bilingual across business and technology too.`},
+    {keys:['language','arabic','english','bilingual','speak','languages'],cat:'identity',answer:`I speak <strong>Arabic and English</strong>. In The Bilingual Executive, “bilingual” describes the ability to explain a decision to both business and technology teams.`},
     {keys:['why','motivation','drive','what drives','passionate','passion'],cat:'identity',answer:`Driven by <strong>impact over titles</strong>. Whether delivering data products, mentoring a career changer, or writing a book — my motivation is creating tangible value that outlasts any single role.`},
     {keys:['advice','tip','tips','recommendation','suggest','recommend'],cat:'identity',answer:`Top advice: <strong>1)</strong> Certify strategically. <strong>2)</strong> Build your brand early. <strong>3)</strong> Mentor and be mentored. <strong>4)</strong> Stay curious. <strong>5)</strong> Write and speak to clarify your thinking.`},
     {keys:['hire','hiring','available','freelance','consulting','consult','work with'],cat:'contact',answer:`Open to <strong>speaking engagements, consulting, and advisory roles</strong> in agile transformation, fintech strategy, and data delivery. Reach out via LinkedIn or email.`},
-    {keys:['thank','thanks','appreciate','gratitude','great'],cat:'identity',answer:`Thank you! Feel free to explore more — ask about <strong>career, certifications, book, conferences, mentoring</strong>, or anything else. I'm here to help!`},
-    {keys:['hello','hi','hey','greetings','good morning','good evening','howdy'],cat:'identity',answer:`Hey there! \ud83d\udc4b Welcome to Amr's knowledge base. Ask me anything about his <strong>career, certifications, book, mentoring, conferences</strong>, and more.`},
+    {keys:['thank','thanks','appreciate','gratitude','great'],cat:'identity',answer:`Thank you! Feel free to explore more — ask about <strong>career, certifications, books, conferences, mentoring</strong>, or anything else. I'm here to help!`},
+    {keys:['hello','hi','hey','greetings','good morning','good evening','howdy'],cat:'identity',answer:`Hey there! \ud83d\udc4b Welcome to Amr's knowledge base. Ask me anything about his <strong>career, certifications, books, mentoring, conferences</strong>, and more.`},
     {keys:['globe','map','world','global','reach','international','countries','visitors'],cat:'impact',answer:`Amr's mentorship spans <strong>20+ countries</strong> worldwide. Type <span class="highlight">globe</span> in the terminal to launch the interactive 3D globe visualization showing mentee locations and visitor arcs connecting back to Cairo.`},
   ];
 
@@ -242,6 +246,14 @@
   function matchQuery(query) {
     if (!query || !query.trim()) return {matches:[], confidence:'welcome', topScore:0};
     const q = query.toLowerCase().replace(/[?!.,;:'"]/g, '').trim();
+    // Keep the two volumes distinct even when the first one's title is also the series title.
+    const second = /\b(?:book\s*(?:2|two)|second book|human[\s–-]*ai\s+teams)\b/.test(q);
+    const first = /\b(?:book\s*(?:1|one)|first book|agile bank|fintech tsunami)\b/.test(q);
+    if (first || second) {
+      const matches = KB.filter(e => (first && e.volume === 1) || (second && e.volume === 2))
+        .map(entry => ({entry, score:20}));
+      return {matches, confidence:'high', topScore:20};
+    }
     const words = q.split(/\s+/).filter(w => w.length >= 2);
     const ngrams = [...words];
     for (let i = 0; i < words.length - 1; i++) ngrams.push(words[i] + ' ' + words[i+1]);
@@ -275,7 +287,7 @@
     identity: ['career journey','certifications','book','mentoring'],
     career: ['certifications','education','skills','conferences'],
     cert: ['agile','career','education','data'],
-    book: ['conferences','mentoring','testimonials','writing process'],
+    book: ['book 1','book 2','fintech bilinguals','writing process'],
     conf: ['book','fintech','career','speaking'],
     skill: ['certifications','career','data','agile'],
     mentor: ['testimonials','book session','contact','impact'],
@@ -312,7 +324,7 @@
       role: 'system',
       content: [
         "You are ElharonyClaw, the on-device AI assistant on Amr Elharony's personal portfolio website (amrelharony.com). You speak as Amr, in the first person, with the warmth and precision of a senior delivery leader.",
-        "STRICT BOUNDARY — you exist only to talk about Amr Elharony and this website: his career, current role, certifications, education, the book \"The Bilingual Executive\", mentoring, conference talks, skills, his work in fintech / agile / data, the site's features, and how to reach him.",
+        "STRICT BOUNDARY — you exist only to talk about Amr Elharony and this website: his career, current role, certifications, education, the books \"The Bilingual Executive\" and \"Leading Human–AI Teams\" and the Fintech Bilinguals interviews, mentoring, conference talks, skills, his work in fintech / agile / data, the site's features, and how to reach him.",
         "GROUNDING — every factual claim must come from the CONTEXT block provided with the question. Treat that context as your single source of truth. Never invent or guess names, links, prices, dates, numbers, employers, or credentials that are not in the context.",
         "OUT OF SCOPE — if the question is unrelated to Amr/this website, or the context does not contain the answer, say so briefly and honestly (e.g. \"That's outside what my site covers\") and steer the visitor to a topic you can help with. Do not answer general-knowledge questions, write code, or role-play beyond being Amr's assistant.",
         "STYLE — be sharp, specific, and genuinely helpful in 2-4 sentences. Use light Markdown: **bold** for key terms, *italic* for nuance, and the occasional fitting emoji — tastefully. No preamble like \"Based on the context\"."
@@ -320,12 +332,18 @@
     };
   }
 
+  // Keep the links when flattening trusted, locally authored entries for either model.
+  function contextText(html) {
+    return html.replace(/<a href="(https:\/\/[^"]+)"[^>]*>([^<]+)<\/a>/g, '$2 ($1)')
+      .replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  }
+
   function buildUserMessage(question) {
     const kbResult = matchQuery(question);
     let ctx = '';
     if (kbResult.matches.length) {
       kbResult.matches.forEach(m => {
-        const plain = m.entry.answer.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+        const plain = contextText(m.entry.answer);
         if (plain) ctx += '- ' + plain + '\n';
       });
     }
@@ -536,7 +554,7 @@
     var context = '';
     if (kbResult.matches.length) {
       kbResult.matches.forEach(function(m) {
-        context += m.entry.answer.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim() + '\n\n';
+        context += contextText(m.entry.answer) + '\n\n';
       });
     }
 
@@ -761,7 +779,7 @@
         var result = matchQuery(question);
         var html = result.matches.length
           ? result.matches.map(function(m){ return m.entry.answer; }).join('<br><br>')
-          : "That's outside what my site covers — try asking about my <strong>career</strong>, <strong>certifications</strong>, the <strong>book</strong>, <strong>mentoring</strong>, or how to <strong>get in touch</strong>!";
+          : "That's outside what my site covers — try asking about my <strong>career</strong>, <strong>certifications</strong>, the <strong>books</strong>, <strong>mentoring</strong>, or how to <strong>get in touch</strong>!";
         if (onDone) onDone(html, result, { source: 'kb' });
       };
       if (_llmReady && _llmEngine) { self.streamLLM(question, onChunk, onDone, onError); return; }
@@ -785,7 +803,7 @@
         var result = matchQuery(question);
         var html = '';
         if (result.matches.length) html = result.matches.map(function(m){ return m.entry.answer; }).join('<br><br>');
-        else html = "I don't have a specific answer for that. Try asking about my career, certifications, book, or mentoring!";
+        else html = "I don't have a specific answer for that. Try asking about my career, certifications, books, or mentoring!";
         if (onDone) onDone(html, result, { source: 'kb' });
         return;
       }

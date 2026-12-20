@@ -1,0 +1,102 @@
+/* Standalone portfolio pages. No external font or script dependencies. */
+:root {
+  color-scheme: dark;
+  --ink: #f6f9ff;
+  --muted: #b8c7db;
+  --accent: #6ee7f7;
+  --line: #233349;
+  --paper: #0d1828;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  color: var(--ink);
+  font: 1.05rem/1.64 'Segoe UI', system-ui, sans-serif;
+  background: radial-gradient(ellipse 80% 660px at 85% 0%, #10273e, transparent), #060a12;
+  overflow-wrap: anywhere;
+}
+h1, h2, h3, p, figure, ol { margin: 0 }
+img { display: block; max-width: 100%; height: auto }
+h1, h2, h3 { line-height: 1.1; font-weight: 660; letter-spacing: -.04em; text-wrap: balance }
+h1 { font-size: clamp(2.5rem, 6vw, 4.5rem); max-width: 20ch }
+h2 { font-size: clamp(1.8rem, 3vw, 2.5rem) }
+h3 { font-size: clamp(1.24rem, 2vw, 1.48rem); letter-spacing: -.022em; line-height: 1.24 }
+a { color: var(--accent); text-underline-offset: .2em; text-decoration-thickness: 1px }
+a:hover { color: white }
+a:focus-visible { outline: 3px solid #f7cd66; outline-offset: 4px; border-radius: .2rem }
+.skip { position: absolute; left: 10px; top: -200px; background: var(--paper); padding: 10px }
+.skip:focus { top: 10px }
+.wrap { width: min(90%, 71rem); margin-inline: auto }
+.bar, nav, .brand, .actions { display: flex; align-items: center; flex-wrap: wrap }
+.bar { gap: .5rem 2rem; justify-content: space-between; padding-block: 1.15rem; border-bottom: 1px solid var(--line) }
+.bar a { display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; min-height: 44px }
+.brand { font-weight: 700; gap: .75rem; font-size: 1.15rem; letter-spacing: -.04em }
+.brand img { width: 38px; border-radius: 50% }
+nav { gap: 0 clamp(.9rem, 2.7vw, 2rem); font-weight: 550; font-size: .94rem }
+nav a:hover, nav a[aria-current] { color: var(--accent); text-decoration: underline; text-underline-offset: 7px }
+.intro { padding-block: clamp(2.65rem, 6vw, 5.5rem) }
+.label { font: 700 .78rem/1.5 var(--mono); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 1rem; color: var(--accent) }
+p, ol { color: var(--muted); max-width: 64ch }
+.lead { font-size: clamp(1.12rem, 2vw, 1.4rem); line-height: 1.55; margin-top: 1.35rem; max-width: 58ch }
+p + p, h2 + p, h3 + p, ol + p { margin-top: 1rem }
+.actions { margin-top: 1.6rem; gap: .5rem 1.5rem; font-weight: 650; font-size: .98rem }
+.actions a { min-height: 46px; align-items: center; display: inline-flex }
+.cta { justify-content: center; padding: .78rem 1.2rem; line-height: 1.35; text-decoration: none; background: var(--accent); color: #031c23; border-radius: .55rem }
+.cta:hover { color: #052635; background: white }
+section, aside { margin-block: clamp(2.6rem, 6vw, 5.5rem); scroll-margin-top: 2rem }
+.intro + section, .feature + section { margin-top: 0; padding-top: clamp(2.6rem, 5vw, 4rem); border-top: 1px solid var(--line) }
+.feature, .split, .shelf, .talks, .rows article { display: grid; gap: 2rem; align-items: start }
+.feature { align-items: center; gap: 4%; grid-template-columns: 48% 48%; padding-block: 1.6rem }
+.feature h1 { max-width: 12ch }
+figure img, .talks img { border-radius: .9rem; background: var(--paper) }
+figcaption { font-size: .84rem; margin-top: .8rem; color: var(--muted) }
+.shelf { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1.5rem; align-items: stretch }
+.shelf article, aside { border-radius: 1.25rem; background: var(--paper); border: 1px solid var(--line) }
+.shelf article { overflow: hidden; display: flex; flex-direction: column }
+.book { padding: clamp(1.4rem, 3vw, 2.2rem); display: flex; flex: 1; flex-direction: column; align-items: flex-start }
+.book .label { margin-bottom: .65rem }
+.book h2 { font-size: clamp(1.65rem, 2.8vw, 2rem) }
+.book .subtitle { color: var(--ink); line-height: 1.4; margin-top: .65rem; font-size: 1.03rem; font-weight: 575 }
+.book .actions { margin-top: auto; padding-top: 1.45rem; align-items: start; flex-direction: column }
+.art { display: grid; place-items: center; background: radial-gradient(ellipse at 40% 0%,#344f72,#182943); padding-block: 2.4rem }
+article + article .art { background: radial-gradient(ellipse at 40% 0%,#246361,#102f39) }
+.art img { width: clamp(8rem, 16vw, 10.8rem); transform: rotate(-5deg); box-shadow: 3px 3px #cfceb6, 0 1rem 1.7rem #0009; border-radius: .12rem .3rem .3rem .12rem }
+.rows, .talks { margin-top: 2rem }
+.rows article, .split { grid-template-columns: 37% 1fr; gap: 6% }
+.rows article { padding: 1.6rem 0; border-top: 1px solid var(--line) }
+.rows article p { margin: 0 }
+.talks { grid-template-columns: repeat(3,minmax(0,1fr)) }
+.talks h3 { margin-top: 1.35rem }
+.venue { color: var(--accent); margin-top: .45rem; font-size: .96rem }
+.split { border-top: 1px solid var(--line); padding-top: 3.25rem }
+aside { padding: clamp(1.4rem, 4vw, 3rem); background: linear-gradient(120deg,#11263b,#0e1829) }
+ol { padding-left: 1.45rem; margin-top: 1.7rem }
+li { margin: .6rem 0; padding-left: .3rem }
+li::marker { color: var(--accent) }
+footer.bar { border-top: 1px solid var(--line); padding-block: 2rem 3rem }
+@media(max-width: 50rem) {
+  .bar { flex-direction: column; align-items: stretch; gap: .65rem; padding-bottom: .7rem }
+  .bar nav { justify-content: space-between; gap: .25rem .6rem; font-size: clamp(.82rem, 3.5vw, .95rem) }
+  .feature,.split,.shelf,.talks,.rows article { grid-template-columns: 1fr; gap: 1rem }
+  .feature { padding: 0 0 2.75rem }
+  .feature .intro { padding-bottom: 1rem }
+  .talks { gap: 2.5rem }
+  .rows article h3 { max-width: 30ch }
+  .shelf { gap: 2rem }
+  .shelf .art { padding-block: 1.7rem }
+  footer.bar { padding-bottom: 2.5rem }
+}
+@media(max-width: 25rem) {
+  .wrap { width: 89% }
+  .actions { flex-direction: column; align-items: start }
+  .cta { width: 100% }
+  .book .actions { width: 100% }
+  .bar nav { gap: 0 .35rem; font-size: .8rem }
+}
+@media print {
+  :root { color-scheme: light; --ink: #111; --muted: #222; --accent: #155268; --line: #ccc; --paper: #fff }
+  body, aside { background: white }
+  nav,.actions { display: none }
+  article,figure { break-inside: avoid }
+}

@@ -27,6 +27,11 @@
     }
   ],
   "redirects": [
+    { "source": "/index.html", "destination": "/", "permanent": true },
+    { "source": "/_index.html", "destination": "/", "permanent": true },
+    { "source": "/books.html", "destination": "/books", "permanent": true },
+    { "source": "/speaking.html", "destination": "/speaking", "permanent": true },
+    { "source": "/mentoring.html", "destination": "/mentoring", "permanent": true },
     { "source": "/", "has": [{ "type": "query", "key": "post", "value": "(?<slug>.+)" }], "destination": "https://blog.amrelharony.com/p/:slug", "permanent": true },
     { "source": "/", "has": [{ "type": "query", "key": "review", "value": "(?<token>.+)" }], "destination": "https://blog.amrelharony.com/review/:token", "permanent": true },
     { "source": "/", "has": [{ "type": "query", "key": "blog", "value": "^feed$" }], "destination": "https://blog.amrelharony.com/", "permanent": true },
@@ -39,6 +44,9 @@
     }
   ],
   "rewrites": [
+    { "source": "/books", "destination": "/books.html" },
+    { "source": "/speaking", "destination": "/speaking.html" },
+    { "source": "/mentoring", "destination": "/mentoring.html" },
     { "source": "/", "destination": "/_index.html" },
     { "source": "/api/chat", "destination": "/api/chat" }
   ],

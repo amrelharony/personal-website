@@ -1,5 +1,18 @@
 if (location.hostname === 'www.amrelharony.com') { location.replace(location.href.replace('://www.', '://')); }
 
+// The two volume links also drive the terminal, command palette and voice controls.
+const portfolioBooks = Object.freeze({
+    series: 'https://bilingualexecutive.amrelharony.com/',
+    first: 'https://bilingualexecutive.amrelharony.com/the-bilingual-executive/',
+    second: 'https://bilingualexecutive.amrelharony.com/human-ai/',
+    card(url) { return document.querySelector(`a.lk[href="${url}"]`); },
+    open(url) {
+        const card = this.card(url);
+        if (card) card.click();
+        else window.open(url, '_blank', 'noopener');
+    }
+});
+
 // ═══ GLOBAL SUSPEND / REVIVE SYSTEM ═══
 (function() {
   'use strict';
@@ -304,39 +317,29 @@ window.toggleFlip=()=>{document.getElementById('fc').classList.toggle('flipped')
 
 // ═══ STATUS, HOLIDAYS, WEATHER → moved to ui-peripherals.js ═══
 
-// ═══ TEXT SCRAMBLE ═══
-class Scr{constructor(el){this.el=el;this.ch='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';}
-run(text){if(reducedMotion){this.el.innerHTML=`<span class="ng">${text}</span>`;return;}const q=[];for(let i=0;i<text.length;i++)q.push({to:text[i],start:Math.floor(Math.random()*15),end:Math.floor(Math.random()*15)+15+i*2,c:null});let f=0;const u=()=>{if(window._suspended){this.el.innerHTML=`<span class="ng">${text}</span>`;return;}let o='',done=0;for(let i=0;i<q.length;i++){const x=q[i];if(f>=x.end){o+=x.to;done++;}else if(f>=x.start){if(!x.c||Math.random()<.3)x.c=this.ch[Math.floor(Math.random()*this.ch.length)];o+=`<span class="sg">${x.c}</span>`;}else o+='';}this.el.innerHTML=o;if(done<q.length){f++;requestAnimationFrame(u);}else this.el.innerHTML=`<span class="ng">${text}</span>`;};u();}}
-
-// ═══ PRELOADER ═══
-const stages=['RESOLVING DNS','ESTABLISHING TLS','LOADING MODULES','DECRYPTING PAYLOAD','RENDERING INTERFACE','READY'];
-const SPEED=isRepeatVisit?8:4;
+// Keep the public profile readable before any optional integrations arrive.
+// The cinematic intro can still be played from the footer and terminal.
 let _siteReady=false;
-if(window._blogDirect){const pre=document.getElementById('preloader');if(pre)pre.style.display='none';const io=document.getElementById('introOverlay');if(io)io.style.display='none';document.body.style.overflow='auto';document.body.style.overflowX='hidden';_siteReady=true;setTimeout(launch,0);}else{
-gsap.to('#preLine',{opacity:1,duration:.3,delay:.1});gsap.to('#preCtr',{opacity:1,duration:.3,delay:.2});gsap.to('#preBar',{opacity:1,duration:.3,delay:.3});gsap.to('#preStg',{opacity:1,duration:.3,delay:.35});
-let prog=0;const _preCtr=document.getElementById('preCtr'),_preFill=document.getElementById('preFill'),_preStg=document.getElementById('preStg');const li=setInterval(()=>{prog=Math.min(100,prog+Math.random()*SPEED+1.5);const p=Math.round(prog);if(_preCtr)_preCtr.textContent=p;if(_preFill)_preFill.style.width=p+'%';if(_preStg)_preStg.textContent=stages[Math.min(stages.length-1,Math.floor(p/100*stages.length))];if(p>=100){clearInterval(li);setTimeout(_preloaderDone,isRepeatVisit?100:300);}},isRepeatVisit?20:30);
-}
-function _preloaderDone(){const pre=document.getElementById('preloader');gsap.to('#preCtr',{scale:1.3,opacity:0,duration:.3,ease:'power2.in'});gsap.to(['#preLine','#preBar','#preStg'],{opacity:0,duration:.2});pre.style.clipPath='inset(0 0 0% 0)';gsap.to(pre,{clipPath:'inset(0 0 100% 0)',duration:.7,delay:.2,ease:'power4.inOut',onComplete:()=>{pre.style.display='none';}});if(!reducedMotion&&window._dataIntro){var _dcLaunched=false;var _dcLaunch=function(){if(_dcLaunched)return;_dcLaunched=true;launch();};setTimeout(()=>{try{window._dataIntro.init(window._weatherData,_dcLaunch);}catch(e){console.warn('[DataCinema] init failed:',e);_dcLaunch();}},600);setTimeout(_dcLaunch,6000);}else{setTimeout(launch,500);}}
-
-function done(el){
-el.classList.remove('rv');el.style.opacity='';el.style.transform='';gsap.set(el,{clearProps:'all'});el.style.opacity='1';el.style.transform='none';
-}
 window._isSiteReady=()=>_siteReady;
 window._launch=launch;
 function launch(){
-    const app=document.getElementById('app');
-    document.body.style.overflow='auto';document.body.style.overflowX='hidden';_siteReady=true;
-    gsap.to(app,{opacity:1,duration:.5,delay:.1});setTimeout(function(){if(window._updStatus)window._updStatus();_showPeripherals();},1000);
-    document.querySelectorAll('.rv').forEach((el,i)=>{gsap.to(el,{opacity:1,y:0,duration:.9,delay:.8+i*.08,ease:'power3.out',onComplete:()=>done(el)});});
-    setTimeout(()=>{const _hn=document.getElementById('hname');if(_hn)new Scr(_hn).run('Amr Elharony');},1400);
-    document.querySelectorAll('.rt').forEach((t,i)=>{gsap.from(t,{scale:.7,opacity:0,y:10,duration:.5,delay:1.1+i*.1,ease:'back.out(2)',onComplete:()=>{gsap.set(t,{clearProps:'all'});t.style.opacity='1';}});});
-    document.querySelectorAll('.lk').forEach((c,i)=>{gsap.fromTo(c,{opacity:0,y:50,scale:.92,rotateX:10,filter:'blur(6px)'},{opacity:1,y:0,scale:1,rotateX:0,filter:'blur(0px)',duration:.8,delay:1.4+i*.12,ease:'power3.out',onComplete:()=>done(c)});});
-    document.querySelectorAll('.nl').forEach((c,i)=>{gsap.fromTo(c,{opacity:0,x:-20},{opacity:1,x:0,duration:.6,delay:2+i*.1,ease:'power2.out',onComplete:()=>done(c)});});
-
-    // Timeline stagger
-    document.querySelectorAll('.tl-item').forEach((t,i)=>{gsap.fromTo(t,{opacity:0,x:-15},{opacity:1,x:0,duration:.5,delay:2.2+i*.12,ease:'power2.out'});});
+    if (_siteReady) return;
+    _siteReady=true;
     window.dispatchEvent(new CustomEvent('AmrOS:Launched'));
+    _showPeripherals();
+    if(window._updStatus)window._updStatus();
+    const play=document.getElementById('playIntro');
+    if(play && window._dataIntro){
+        play.hidden=false;
+        play.addEventListener('click',()=>{
+            const engine=window._dataIntro;
+            const weather=window._weatherData||{};
+            engine.preview(engine.getPhase(engine.getCairoHour()),engine.getAtmosphere(weather.code),weather.temp,weather.wind);
+        });
+    }
 }
+if(document.readyState==='complete')launch();
+else document.addEventListener('DOMContentLoaded',launch,{once:true});
 
 function _showPeripherals(){
     window._peripheralsShown=true;
@@ -354,76 +357,7 @@ function _showPeripherals(){
 }
 window._showPeripherals=_showPeripherals;
 
-// ═══ FIRST-LOAD SHORTCUTS OVERLAY (Desktop) ═══
-if (D && !localStorage.getItem('shortcuts_seen')) {
-    const GROUPS = [
-        { title: '📍 Navigate Sections', shortcuts: [
-            { key: '1', icon: '👤', label: 'Profile & Intro' },
-            { key: '2', icon: '🚀', label: 'The Journey' },
-            { key: '3', icon: '📜', label: 'Certifications' },
-            { key: '4', icon: '⭐', label: 'Testimonials' },
-            { key: '5', icon: '📧', label: 'Contact & Links' },
-            { key: '6', icon: '📝', label: 'Newsletters' },
-        ]},
-        { title: '✨ Features', shortcuts: [
-            { key: 'S', icon: '🔊', label: 'Sound On/Off' },
-            { key: 'G', icon: '🌍', label: 'Guestbook' },
-            { key: 'A', icon: '🕹️', label: 'Arcade' },
-            { key: 'T', icon: '🏆', label: 'Trophy Case' },
-            { key: 'V', icon: '🎙️', label: 'Voice Nav' },
-            { key: '/', icon: '💬', label: 'Cursor Chat' },
-        ]},
-        { title: '🎨 Vibes', shortcuts: [
-            { key: 'D', icon: '🌗', label: 'Dark / Light' },
-            { key: 'C', icon: '🔓', label: 'Reveal Contacts' },
-            { key: 'Z', icon: '🧘', label: 'Zen Mode' },
-            { key: 'M', icon: '💚', label: 'Matrix Rain' },
-        ]},
-        { title: '🛠️ Tools', shortcuts: [
-            { key: '`', icon: '💻', label: 'Terminal' },
-            { key: '⌘K', icon: '🔍', label: 'Search' },
-            { key: '?', icon: '⌨️', label: 'All Shortcuts' },
-            { key: 'Esc', icon: '✕', label: 'Close Overlay' },
-        ]},
-    ];
-    const overlay = document.createElement('div');
-    overlay.id = 'shortcutsWelcome';
-    overlay.innerHTML = `<div class="sw-panel">
-        <div class="sw-header">
-            <div class="sw-title">⌨️ Keyboard Shortcuts</div>
-            <div class="sw-sub">This site is fully keyboard-navigable. Here are your keys.</div>
-        </div>
-        <div class="sw-groups">${GROUPS.map(g => `
-            <div class="sw-group">
-                <div class="sw-group-title">${g.title}</div>
-                <div class="sw-grid">${g.shortcuts.map(s =>
-                    `<div class="sw-item"><span class="sw-kbd">${s.key}</span><span class="sw-label">${s.icon} ${s.label}</span></div>`
-                ).join('')}</div>
-            </div>`).join('')}
-        </div>
-        <button class="sw-dismiss" id="swDismiss">Got it — Let's go</button>
-    </div>`;
-    document.body.appendChild(overlay);
-
-    function dismissWelcome() {
-        localStorage.setItem('shortcuts_seen', '1'); _lakePref('shortcuts_seen','1');
-        overlay.style.opacity = '0';
-        setTimeout(() => overlay.remove(), 500);
-    }
-
-    function showWelcome(){
-        if(!_siteReady){setTimeout(showWelcome,500);return;}
-        setTimeout(()=>{
-            overlay.classList.add('visible');
-            document.getElementById('swDismiss').addEventListener('click', dismissWelcome);
-            overlay.addEventListener('click', e => { if (e.target === overlay) dismissWelcome(); });
-            document.addEventListener('keydown', function esc(e) {
-                if (e.key === 'Escape') { dismissWelcome(); document.removeEventListener('keydown', esc); }
-            });
-        },800);
-    }
-    setTimeout(showWelcome, 2500);
-}
+// Keyboard help is available via ? and the command palette.
 
 // ═══ PROXIMITY-GATED CONTACT ═══
 let contactRevealed=false,isNearby=false;
@@ -434,7 +368,7 @@ function revealContact(){
     if(window._spatialAudio&&window._spatialAudio.playContactUnlock)window._spatialAudio.playContactUnlock();
     secret.classList.add('revealed');if(hint){hint.classList.remove('shaking');hint.classList.add('unlocked');hint.innerHTML='<i class="fa-solid fa-lock-open" style="margin-right:4px;"></i> UNLOCKED';}if(bar)bar.classList.remove('active');
     secret.querySelectorAll('.si').forEach(el=>{const c=el.dataset.c;el.addEventListener('mouseenter',()=>el.style.color=c);el.addEventListener('mouseleave',()=>el.style.color='');});
-    secret.querySelectorAll('.si').forEach((s,i)=>{gsap.from(s,{scale:0,rotation:90,duration:.5,delay:i*.08,ease:'back.out(3)',onComplete:()=>{gsap.set(s,{clearProps:'all'});s.style.opacity='1';}});});
+    if(window.gsap && !reducedMotion)secret.querySelectorAll('.si').forEach((s,i)=>{gsap.from(s,{scale:0,rotation:90,duration:.5,delay:i*.08,ease:'back.out(3)',onComplete:()=>{gsap.set(s,{clearProps:'all'});s.style.opacity='1';}});});
     if(D&&!reducedMotion){secret.querySelectorAll('.si').forEach(el=>{el.addEventListener('mousemove',e=>{const r=el.getBoundingClientRect();el.style.transform=`translate(${(e.clientX-(r.left+r.width/2))*.35}px,${(e.clientY-(r.top+r.height/2))*.35}px)`;});el.addEventListener('mouseleave',()=>{el.style.transition='transform .5s cubic-bezier(.16,1,.3,1),color .3s';el.style.transform='';setTimeout(()=>el.style.transition='color .3s,transform .3s cubic-bezier(.16,1,.3,1)',.5e3);});});}
     setTimeout(()=>{[hint,deskHint].forEach(h=>{if(h){h.style.opacity='0';setTimeout(()=>h.style.display='none',400);}});},3000);
 }
@@ -563,7 +497,7 @@ document.addEventListener('keydown',e=>{
 });
 
 // ═══ VCARD ═══
-window.downloadVCard=function(){const vcard=['BEGIN:VCARD','VERSION:3.0','N:Elharony;Amr;;;','FN:Amr Elharony','TITLE:Delivery Lead | Mentor | Fintech Author & Speaker','ORG:Banque Misr','TEL;TYPE=CELL:+201114260806','EMAIL;TYPE=INTERNET:a.elharony@gmail.com','URL:https://amrelharony.com','URL:https://bilingualexecutive.amrelharony.com/','URL:https://www.linkedin.com/in/amrmelharony','X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/in/amrmelharony','X-SOCIALPROFILE;TYPE=telegram:https://t.me/Amrmelharony','NOTE:Scrum Master at Banque Misr. Author of The Bilingual Executive. DBA in Digital Transformation.','END:VCARD'].join('\r\n');
+window.downloadVCard=function(){const vcard=['BEGIN:VCARD','VERSION:3.0','N:Elharony;Amr;;;','FN:Amr Elharony','TITLE:Scrum Master','ORG:Banque Misr','TEL;TYPE=CELL:+201114260806','EMAIL;TYPE=INTERNET:a.elharony@gmail.com','URL:https://amrelharony.com/','URL:'+portfolioBooks.series,'URL:'+portfolioBooks.first,'URL:'+portfolioBooks.second,'URL:https://www.linkedin.com/in/amrelharony/','X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/in/amrelharony/','X-SOCIALPROFILE;TYPE=telegram:https://t.me/Amrmelharony','NOTE:Fintech author and speaker. Founder and host of Fintech Bilinguals.', '  Books include The Bilingual Executive and Leading Human–AI Teams.', '  DBA in Digital Transformation. ADPList mentor.','END:VCARD'].join('\r\n');
 const blob=new Blob([vcard],{type:'text/vcard;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Amr_Elharony.vcf';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
 const btn=document.getElementById('vcBtn'),txt=document.getElementById('vcTxt');if(btn&&txt){const icon=btn.querySelector('i');btn.classList.add('vcb-done');if(icon)icon.className='fa-solid fa-check';txt.textContent='SAVED!';if(window._haptic)window._haptic.success();setTimeout(()=>{btn.classList.remove('vcb-done');if(icon)icon.className='fa-solid fa-address-card';txt.textContent='Save Contact';},2500);}};
 
@@ -628,7 +562,7 @@ window.openShare=function(){
     const titleGrd=ctx.createLinearGradient(40,0,400,0);
     titleGrd.addColorStop(0,l?'#0066ff':'#00e1ff');titleGrd.addColorStop(1,l?'#4f46e5':'#6366f1');
     ctx.fillStyle=titleGrd;
-    ctx.fillText('Delivery Lead · Mentor · Fintech Author & Speaker',40,100);
+    ctx.fillText('Fintech Author, Speaker & Mentor',40,100);
 
     // Divider line
     ctx.strokeStyle=l?'rgba(0,0,0,0.06)':'rgba(255,255,255,0.06)';
@@ -652,13 +586,13 @@ window.openShare=function(){
         ctx.fillStyle=l?'#0a0f1a':'#f0f2f5';
     });
 
-    // Testimonial snippet
-    ctx.font='italic 11px Inter,sans-serif';
-    ctx.fillStyle=l?'#5a6578':'#6b7a90';
-    ctx.fillText('"A strategic catalyst for change... masterfully leverages technology"',40,220);
-    ctx.font='9px JetBrains Mono,monospace';
-    ctx.fillStyle=l?'#8a94a6':'#4a5568';
-    ctx.fillText('— Ayman Hassan Soliman, Senior Deputy GM, Banque Misr',40,238);
+    // Use the same book titles on the downloaded card and the live profile.
+    ctx.font='bold 13px Inter,sans-serif';
+    ctx.fillStyle=l?'#334155':'#dbe4f0';
+    ctx.fillText('The Bilingual Executive  ·  Leading Human–AI Teams',40,218,W-80);
+    ctx.font='11px Inter,sans-serif';
+    ctx.fillStyle=l?'#475569':'#b1bfd3';
+    ctx.fillText('Founder and host of Fintech Bilinguals',40,238,W-80);
 
     // Footer
     ctx.fillStyle=l?'rgba(0,0,0,0.03)':'rgba(255,255,255,0.02)';
@@ -670,8 +604,8 @@ window.openShare=function(){
     ctx.fillStyle=l?'#0066ff':'#00e1ff';ctx.fillText('amrelharony.com',40,H-20);
 
     ctx.font='9px JetBrains Mono,monospace';
-    ctx.fillStyle=l?'#8a94a6':'#4a5568';
-    ctx.fillText('linkedin.com/in/amrmelharony',W-220,H-20);
+    ctx.fillStyle=l?'#475569':'#b1bfd3';
+    ctx.fillText('linkedin.com/in/amrelharony/',W-220,H-20);
 
     const _shareOv=document.getElementById('shareOverlay');if(_shareOv)_shareOv.classList.add('show');
     if(window._haptic)window._haptic.menuOpen();
@@ -696,9 +630,9 @@ document.querySelectorAll('.share-tab').forEach(tab=>{
 });
 
 // Platform sharing
-const SHARE_URL='https://amrelharony.com';
-const SHARE_TITLE='Amr Elharony — Delivery Lead · Mentor · Fintech Author';
-const SHARE_TEXT='Check out Amr Elharony\'s portfolio — Delivery Lead, Mentor, and FinTech Author with 20+ certifications and 80+ recommendations.';
+const SHARE_URL='https://amrelharony.com/';
+const SHARE_TITLE='Amr Elharony | Fintech Author, Speaker & Mentor in Egypt';
+const SHARE_TEXT='Explore Amr Elharony’s books The Bilingual Executive and Leading Human–AI Teams, his Fintech Bilinguals interviews and his mentoring work.';
 
 document.querySelectorAll('.share-plat').forEach(btn=>{
     btn.addEventListener('click',()=>{
@@ -1032,10 +966,14 @@ function showRecommendation(){
     if(!container)return;
     const clicked=(p.clickedLinks||[]).join(' ').toLowerCase();
     let rec=null;
-    if(clicked.includes('calendly')||clicked.includes('calendar')){
-    rec={icon:'fa-book',label:'While you wait for our call...',title:'Read The Bilingual Executive',href:'https://bilingualexecutive.amrelharony.com/'};
-} else if(clicked.includes('bilingual')||clicked.includes('book')){
-    rec={icon:'fa-users',label:'Loved the book?',title:'Join Fintech Bilinguals Community',href:'https://www.linkedin.com/company/fintech-bilinguals'};
+    if(clicked.includes(portfolioBooks.first) && !clicked.includes(portfolioBooks.second)){
+    rec={icon:'fa-book',label:'Continue the series',title:'Read Leading Human–AI Teams for free',href:portfolioBooks.second};
+} else if(clicked.includes(portfolioBooks.second) && !clicked.includes(portfolioBooks.first)){
+    rec={icon:'fa-book',label:'Explore Book 1',title:'The Bilingual Executive reading guide',href:portfolioBooks.first};
+} else if(clicked.includes('calendly')||clicked.includes('calendar')){
+    rec={icon:'fa-book',label:'Before our call',title:'Explore both books by Amr Elharony',href:portfolioBooks.series};
+} else if(clicked.includes(portfolioBooks.series)){
+    rec={icon:'fa-users',label:'Interested in the interviews?',title:'Join Fintech Bilinguals Community',href:'https://www.linkedin.com/company/fintech-bilinguals'};
 } else if(clicked.includes('fintech')){
     rec={icon:'fa-calendar-check',label:'Want to go deeper?',title:'Book a Free Strategy Call',href:'https://calendly.com/amrmelharony/30min'};
 } else if(p.visits>1){
@@ -1540,8 +1478,7 @@ function loadLake(){
 
 // Eager 3D Preview badge on book card (loads ai3d.js on click)
 (function(){
-  var sels=['a.lk[href*="bilingual"]','a[href*="bilingual"]','a[href*="book"]'],card=null;
-  for(var i=0;i<sels.length;i++){card=document.querySelector(sels[i]);if(card)break;}
+  var card=portfolioBooks.card(portfolioBooks.first);
   if(!card)return;
   var b=document.createElement('span');
   b.style.cssText='font-family:"JetBrains Mono",monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:4px 8px;border-radius:100px;background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.3);color:#6366f1;margin-top:8px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;position:relative;z-index:10;';

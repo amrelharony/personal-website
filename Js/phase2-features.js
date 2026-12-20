@@ -33,7 +33,7 @@
     if (!subtitle) return;
 
     // Static mentoring minutes (update manually when needed)
-    const TOTAL_MINS = 2400;
+    const TOTAL_MINS = 2300;
 
     // Create inline stats badge
     const statsBadge = document.createElement('span');
@@ -97,6 +97,9 @@
       mentoring:   'adplist',
 
       // LinkedIn — book focused
+      book2:       'book2',
+      'human-ai':  'book2',
+      book1:       'book1',
       book:        'book',
       bilingual:   'book',
       author:      'book',
@@ -180,15 +183,6 @@
         // Highlight mentoring card
         prioritizeCard('a.lk[href*="adplist"]');
 
-        // Update hero text
-        const vpEl = document.getElementById('vpText');
-        if (vpEl) {
-          vpEl.innerHTML =
-            '<strong>3,240+ mentoring minutes</strong> and counting. ' +
-            'I help professionals navigate <strong>agile, data, and fintech careers</strong> ' +
-            'through free 1:1 coaching sessions.';
-        }
-
         // Auto-expand ADPList widget after delay
         setTimeout(() => {
           if (window._adpToggleWidget) window._adpToggleWidget();
@@ -202,41 +196,31 @@
       }
 
       // ── Book / Author Referrals ──
-      case 'book': {
-        insertGreeting('📘', 'Thanks for your interest in The Bilingual Executive!');
-
-        // Highlight book card
-        prioritizeCard('a.lk[href*="bilingual"]');
-
-        // Update hero
-        const vpEl = document.getElementById('vpText');
-        if (vpEl) {
-          vpEl.innerHTML =
-            'Author of <strong>"The Bilingual Executive"</strong> — the definitive guide to ' +
-            '<strong>bridging business and technology leadership</strong>. ' +
-            'Available in print, ebook, and AI-narrated audiobook.';
-        }
-
-        // Add audio pin card
-        const bookCard = document.querySelector('a.lk[href*="bilingual"]');
-        if (bookCard) {
+      case 'book':
+      case 'book1':
+      case 'book2': {
+        // Keep both cards in the author's chosen reading order.
+        const first = portfolioBooks.card(portfolioBooks.first);
+        const second = portfolioBooks.card(portfolioBooks.second);
+        if (first && source !== 'book2') first.classList.add('utm-priority-card');
+        if (second && source !== 'book1') second.classList.add('utm-priority-card');
+        if (first && source !== 'book2') {
+          // Keep the Book 1 audio shortcut below the paired books.
           const audioPin = document.createElement('div');
           audioPin.className = 'utm-audio-pin';
           audioPin.innerHTML = `
-            <div class="utm-audio-icon">🎧</div>
+            <div class="utm-audio-icon" aria-hidden="true">🎧</div>
             <div class="utm-audio-meta">
-              <div class="utm-audio-label">Now available as audiobook</div>
-              <div class="utm-audio-title">The Bilingual Executive — AI Narrated Edition</div>
+              <div class="utm-audio-label">Book 1 audiobook</div>
+              <div class="utm-audio-title">The Bilingual Executive</div>
             </div>
-            <a href="https://bilingualexecutive.amrelharony.com/"
-               target="_blank" rel="noopener"
-               class="utm-audio-link">
-              Listen
-            </a>
-          `;
-          bookCard.insertAdjacentElement('afterend', audioPin);
+            <a href="https://www.everand.com/audiobook/1001782368/The-Bilingual-Executive-How-to-Build-the-Agile-Bank-and-Survive-the-Fintech-Tsunami"
+              target="_blank" rel="noopener" class="utm-audio-link">Listen on Everand</a>`;
+          first.parentElement.insertAdjacentElement('afterend', audioPin);
         }
-
+        insertGreeting('📚', source === 'book2'
+          ? 'Read Leading Human–AI Teams for free online, in PDF or EPUB.'
+          : 'Explore both books in The Bilingual Executive series.');
         break;
       }
 
@@ -254,15 +238,7 @@
 
       // ── Calendly ──
       case 'calendly': {
-        insertGreeting('📅', 'Excited for our upcoming call!');
-
-        const vpEl = document.getElementById('vpText');
-        if (vpEl) {
-          vpEl.innerHTML =
-            "Looking forward to connecting! Here's a quick overview of my background in " +
-            '<strong>agile delivery, data analytics, and fintech</strong> so we can make ' +
-            'the most of our time together.';
-        }
+        insertGreeting('📅', 'Looking forward to our call about agile delivery, data and fintech.');
         break;
       }
 

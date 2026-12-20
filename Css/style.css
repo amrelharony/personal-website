@@ -33,6 +33,19 @@
   --glowS: rgba(0, 102, 255, 0.2)
 }
 
+/* Base styles previously supplied by a blocking third-party script. */
+html { line-height: 1.5; -webkit-text-size-adjust: 100% }
+*, ::before, ::after { border: 0 solid currentColor }
+a { color: inherit; text-decoration: inherit }
+button, input, select, textarea { font: inherit; color: inherit }
+button { background: transparent; cursor: pointer }
+button:disabled { cursor: default }
+h1,h2,h3,h4,h5,h6 { font: inherit }
+img, svg, canvas, video, iframe { display: block; vertical-align: middle }
+img, video { max-width: 100%; height: auto }
+ol,ul { list-style: none }
+[hidden] { display: none !important }
+
 * {
   margin: 0;
   padding: 0;
@@ -43,7 +56,7 @@ body {
   font-family: 'Inter', sans-serif;
   background: var(--bg);
   color: var(--text);
-  overflow: hidden;
+  overflow-x: hidden;
   -webkit-tap-highlight-color: transparent;
   transition: background .6s, color .6s
 }
@@ -465,12 +478,6 @@ body {
   max-width: 480px;
   margin: 0 auto;
   padding: 48px 24px 120px;
-  opacity: 0
-}
-
-.rv {
-  opacity: 0;
-  transform: translateY(30px)
 }
 
 /* STATUS */

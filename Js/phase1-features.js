@@ -150,7 +150,7 @@
 
     // Section detection rules (checked in order, first match wins)
     const SECTION_RULES = [
-      { sel: '.lk[href*="bilingual"]',          section: 'book' },
+      { sel: '.lk[href*="bilingualexecutive.amrelharony.com/"]',          section: 'book' },
       { sel: '.lk[href*="adplist"]',             section: 'mentor' },
       { sel: '.lk[href*="fintech-bilinguals"]',  section: 'community' },
       { sel: '.tl-wrap, .tl-item',               section: 'timeline' },

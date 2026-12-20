@@ -2806,7 +2806,7 @@ body.zen-mode .mascot-float, body.zen-mode .mascot-panel { display: none !import
     else if (API.llmReady) mode = '\u2726 <strong>Ask ElharonyClaw</strong> \u00b7 Local AI';
     else if (API.llmLoading) mode = '\u23f3 AI loading...';
     else mode = '\ud83d\udcda Knowledge Base';
-    var html = mode + '<br>Ask me anything about Amr\'s <strong>career, certifications, book, mentoring</strong>, and more.';
+    var html = mode + '<br>Ask me anything about Amr\'s <strong>career, certifications, books, mentoring</strong>, and more.';
     html += buildTopicChips(API.TOPICS.slice(0, 10));
     appendBotMsg(html);
     queueReaction('wave');

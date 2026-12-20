@@ -18,17 +18,18 @@ var TermCmds = {
     fs: {
         '~': {
             'projects': {
-                'book.txt': 'The Bilingual Executive: Bridging business & tech. Published 2026.',
-                'community.txt': 'Fintech Bilinguals: 500+ members bridging the gap.',
+                'book.txt': 'The Bilingual Executive — agile banking. ' + portfolioBooks.first,
+                'book2.txt': 'Leading Human–AI Teams — free online, PDF and EPUB. ' + portfolioBooks.second,
+                'community.txt': 'Amr founded and hosts Fintech Bilinguals, a series of interviews on finance and technology.',
                 'data_mesh.log': 'Architecture impl at Banque Misr: SUCCESS.'
             },
             'certs': {
                 'pmp.crt': 'PMP® Certified (Project Management Professional)',
                 'cdmp.crt': 'DAMA Certified Data Management Professional',
-                'safe.crt': 'SAFe® 6 Agilist'
+                'safe.crt': 'SAFe® 6 Scrum Master'
             },
-            'about.md': 'Delivery Lead & Scrum Master with 12+ years experience.',
-            'contact.json': '{"email": "a.elharony@gmail.com", "linkedin": "/in/amrmelharony"}'
+            'about.md': 'Amr Elharony, fintech author, speaker and mentor. Scrum Master at Banque Misr.',
+            'contact.json': '{"email": "a.elharony@gmail.com", "linkedin": "https://www.linkedin.com/in/amrelharony/"}'
         }
     },
 
@@ -72,7 +73,9 @@ var TermCmds = {
         intro:    { cat: 'APPS', desc: 'Preview SVG data intro', usage: 'intro [phase] [atmo]' },
         linkedin: { cat: 'LINKS', desc: 'Open LinkedIn profile' },
         calendar: { cat: 'LINKS', desc: 'Book a meeting' },
-        book:     { cat: 'LINKS', desc: 'Open The Bilingual Executive' },
+        book:     { cat: 'LINKS', desc: 'Open the series or a volume', usage: 'book [1|2]' },
+        book1:    { cat: 'LINKS', desc: 'Open The Bilingual Executive' },
+        book2:    { cat: 'LINKS', desc: 'Read Leading Human–AI Teams' },
         mentor:   { cat: 'LINKS', desc: 'Book mentoring session' },
         community:{ cat: 'LINKS', desc: 'Open Fintech Bilinguals' },
         broadcast:{ cat: 'SOCIAL', desc: 'Broadcast to visitors', usage: 'broadcast <msg>' },
@@ -81,7 +84,7 @@ var TermCmds = {
     },
 
     _aliases: {
-        play: 'arcade', guestbook: 'wall', find: 'search',
+        books: 'book', play: 'arcade', guestbook: 'wall', find: 'search',
         admin: 'trophies', stats: 'trophies', progress: 'trophies', achievements: 'trophies',
         sound: 'audio',
         datamesh: 'visualizer', world: 'globe',
@@ -186,9 +189,9 @@ var TermCmds = {
         return Object.entries(TermCmds._aliases).map(function(e) { return '<span class="term-gray">' + e[0] + '</span> → <span class="term-cyan">' + e[1] + '</span>'; }).join('<br>');
     },
 
-    whoami: function() { return '<span class="term-cyan">Amr Elharony</span>\nDelivery Lead · Scrum Master · FinTech Author & Speaker\n12+ years in banking · DBA · MBA · 20+ certifications\n<span class="term-gray">Cairo, Egypt · Banque Misr</span>'; },
+    whoami: function() { return '<span class="term-cyan">Amr Elharony</span>\nFintech Author, Speaker &amp; Mentor\n12+ years in banking · DBA · MBA · 20+ certifications\n<span class="term-gray">Cairo, Egypt · Scrum Master at Banque Misr</span>'; },
 
-    resume: function() { return '<span class="term-cyan">═ Resume Summary ═</span>\n<span class="term-green">Role:</span> Delivery Lead & Scrum Master @ Banque Misr\n<span class="term-green">Experience:</span> 12+ years in banking & fintech\n<span class="term-green">Education:</span> DBA (Digital Transformation) · MBA · BA\n<span class="term-green">Certs:</span> PMP® · CDMP · SAFe® 6 · 20+ more\n<span class="term-green">Book:</span> The Bilingual Executive\n<span class="term-green">Mentoring:</span> 2,300+ mins on ADPList\n<span class="term-gray">Type "linkedin" or "calendar" to connect</span>'; },
+    resume: function() { return '<span class="term-cyan">═ Resume Summary ═</span>\n<span class="term-green">Role:</span> Scrum Master at Banque Misr\n<span class="term-green">Experience:</span> 12+ years in banking & fintech\n<span class="term-green">Education:</span> DBA (Digital Transformation) · MBA · BA\n<span class="term-green">Certs:</span> PMP® · CDMP · SAFe® 6 · 20+ more\n<span class="term-green">Books:</span> The Bilingual Executive · Leading Human–AI Teams\n<span class="term-green">Mentoring:</span> 2,300+ mins on ADPList\n<span class="term-gray">Type "linkedin" or "calendar" to connect</span>'; },
 
     stack: function() { return '<span class="term-cyan">═ Tech Stack ═</span>\n<span class="term-green">Delivery:</span> Scrum · SAFe · Kanban · Jira · Azure DevOps\n<span class="term-green">Data:</span> Data Mesh · SQL · Power BI · Tableau · Python\n<span class="term-green">Banking:</span> Core Banking · Temenos · SWIFT · AML/KYC\n<span class="term-green">Cloud:</span> Azure · AWS · Docker · CI/CD\n<span class="term-green">Web:</span> HTML/CSS/JS · React · Node.js'; },
 
@@ -206,7 +209,7 @@ var TermCmds = {
 
     goto: function(args) {
         var sec = (args || '').trim().toLowerCase();
-        var selMap = { timeline: '.tl-wrap', certs: '#certGrid', testimonials: '.tc-section', conferences: '.conf-strip', articles: '#linkedinFeed', impact: '.imp', hero: '.pf', contact: '#contactSecret' };
+        var selMap = { books: '#books', timeline: '.tl-wrap', certs: '#certGrid', testimonials: '.tc-section', conferences: '.conf-strip', articles: '#linkedinFeed', impact: '.imp', hero: '.pf', contact: '#contactSecret' };
         if (!sec) return '<span class="term-gray">Usage: goto &lt;section&gt;</span>\n<span class="term-gray">Sections: ' + Object.keys(selMap).join(', ') + '</span>';
         var sel = selMap[sec];
         if (!sel) return '<span class="term-red">Unknown section "' + _termEsc(sec) + '"</span>\n<span class="term-gray">Available: ' + Object.keys(selMap).join(', ') + '</span>';
@@ -219,11 +222,26 @@ var TermCmds = {
 
     bottom: function() { setTimeout(function() { window.closeTerm(); window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }); }, 200); return '<span class="term-green">↓ Scrolling to bottom...</span>'; },
 
-    linkedin: function() { window.open('https://www.linkedin.com/in/amrmelharony', '_blank'); return '<span class="term-green">🔗 Opening LinkedIn...</span>'; },
+    linkedin: function() { window.open('https://www.linkedin.com/in/amrelharony/', '_blank', 'noopener'); return '<span class="term-green">🔗 Opening LinkedIn...</span>'; },
 
     calendar: function() { window.open('https://adplist.org/mentors/amr-elharony', '_blank'); return '<span class="term-green">📅 Opening booking page...</span>'; },
 
-    book: function() { window.open('https://bilingualexecutive.amrelharony.com/', '_blank'); return '<span class="term-green">📘 Opening The Bilingual Executive...</span>'; },
+    book: function(args) {
+        const choice = (args || '').trim().toLowerCase();
+        if (choice === '1' || choice === 'one') return TermCmds.book1();
+        if (choice === '2' || choice === 'two') return TermCmds.book2();
+        if (choice) return '<span class="term-gray">Usage: book [1|2]</span>';
+        portfolioBooks.open(portfolioBooks.series);
+        return '<span class="term-green">📚 Opening The Bilingual Executive series…</span>';
+    },
+    book1: function() {
+        portfolioBooks.open(portfolioBooks.first);
+        return '<span class="term-green">📘 Opening The Bilingual Executive…</span>';
+    },
+    book2: function() {
+        portfolioBooks.open(portfolioBooks.second);
+        return '<span class="term-green">📗 Opening Leading Human–AI Teams…</span>';
+    },
 
     mentor: function() { window.open('https://adplist.org/mentors/amr-elharony', '_blank'); return '<span class="term-green">🎓 Opening ADPList mentoring...</span>'; },
 

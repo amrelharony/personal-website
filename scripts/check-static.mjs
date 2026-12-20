@@ -43,7 +43,7 @@ const localRe = /\b(?:href|src)=["'](\/?(?:Assets|Js|Css)\/[^"'?#]+)["']/gi;
 const seen = new Set();
 let m;
 while ((m = localRe.exec(html))) {
-  const ref = m[1].replace(/^\//, '');
+  const ref = decodeURIComponent(m[1].replace(/^\//, ''));
   if (seen.has(ref)) continue;
   seen.add(ref);
   if (!existsSync(join(ROOT, ref))) fail(`_index.html: references missing file "${ref}"`);
@@ -93,6 +93,83 @@ try {
     }
   }
 } catch { /* JSON error already reported above */ }
+
+
+// Author, books and primary destinations are available without script execution.
+const site = 'https://amrelharony.com/';
+const library = 'https://bilingualexecutive.amrelharony.com/';
+const personId = site + '#person';
+const links = [library+'the-bilingual-executive/', library+'human-ai/'];
+const urls = new Set();
+const titles = new Set();
+const descriptions = new Set();
+const vercelRoutes = JSON.parse(read('vercel.json')).rewrites;
+const pages = ['', 'books', 'speaking', 'mentoring'];
+for (const path of pages) {
+  const address = site + path;
+  urls.add(address);
+  const file = (path || '_index')+'.html';
+  if (!existsSync(join(ROOT,file))) { fail(file+' missing'); continue; }
+  const source = read(file);
+  const head = source.split('</head>')[0];
+  function exactlyOne(re) {
+    const all = [...head.matchAll(re)];
+    if (all.length !== 1) fail(file+' expected one '+re);
+    return all[0]?.[1] || '';
+  }
+  if (!vercelRoutes.some(r=>r.source==='/'+path && r.destination==='/'+file)) fail(file+' missing public route');
+  const title = exactlyOne(/<title>([^<]+)<\/title>/g);
+  const desc = exactlyOne(/<meta name="description" content="([^"]+)"/g);
+  if (!title.includes('Amr Elharony') || !desc.includes('Amr Elharony')) fail(file+' missing byline in metadata');
+  titles.add(title);
+  descriptions.add(desc);
+  if (exactlyOne(/<link rel="canonical" href="([^"]+)"/g) !== address ||
+      exactlyOne(/<meta property="og:url" content="([^"]+)"/g) !== address ||
+      /noindex/i.test(head)) fail(file+' canonical or robots mismatch');
+  if (exactlyOne(/<meta property="og:title" content="([^"]+)"/g) !== title ||
+      exactlyOne(/<meta name="twitter:title" content="([^"]+)"/g) !== title ||
+      exactlyOne(/<meta property="og:description" content="([^"]+)"/g) !== desc ||
+      exactlyOne(/<meta name="twitter:description" content="([^"]+)"/g) !== desc) fail(file+' sharing text mismatch');
+  const image = exactlyOne(/<meta property="og:image" content="([^"]+)"/g);
+  if (!image.startsWith(site+'Assets/') || !existsSync(join(ROOT,image.slice(site.length))) ||
+      image !== exactlyOne(/<meta name="twitter:image" content="([^"]+)"/g)) fail(file+' invalid preview');
+  if ((source.match(/<h1\b/g)||[]).length !== 1 || !source.includes('<main ') || !source.includes('<h2')) fail(file+' heading structure');
+  if (/linkedin\.com\/in\/amrmelharony/i.test(source)) fail(file+' obsolete LinkedIn');
+  for (const tab of pages.slice(1)) {
+    if (!source.includes('href="/'+tab+'"')) fail(file+' missing navigation to '+tab);
+  }
+  for (const [,link] of source.matchAll(localRe)) {
+    if (!existsSync(join(ROOT,decodeURIComponent(link.replace(/^\//,''))))) fail(file+' missing asset '+link);
+  }
+  for (const [,fragment] of source.matchAll(/href="#([^"]+)"/g)) {
+    if (!source.includes('id="'+fragment+'"')) fail(file+' missing section '+fragment);
+  }
+  const graph = [...head.matchAll(ldRe)].flatMap(([,json])=>JSON.parse(json)['@graph']||[]);
+  if (!graph.some(g=>g['@id']===personId && g.name==='Amr Elharony')) fail(file+' person ID mismatch');
+  if (!path) {
+    const person = graph.find(g=>g['@id']===personId);
+    if (person?.jobTitle!=='Scrum Master' || person?.worksFor?.name!=='Banque Misr' ||
+        !person?.sameAs?.includes('https://www.linkedin.com/in/amrelharony/') ||
+        !person?.sameAs?.includes(library+'amr-elharony/') ||
+        !graph.some(g=>g['@type']==='ProfilePage' && g.mainEntity?.['@id']===personId)) fail('Profile identity changed. Check résumé and book bylines.');
+  }
+  if (!path || path==='books') {
+    for (const url of links) {
+      const work = graph.find(g=>g['@id']===url+'#book');
+      if (work?.url !== url || work?.author?.['@id']!==personId ||
+          work?.isPartOf?.['@id']!==library+'#series' ||
+          !source.includes('href="'+url+'"')) fail(file+' missing book or author link '+url);
+    }
+  }
+}
+if (titles.size!==pages.length || descriptions.size!==pages.length) fail('Duplicate page title or description');
+if (existsSync(join(ROOT,'sitemap.xml'))) {
+  const locs = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+  if (locs.length!==urls.size || [...urls].some(url=>!locs.includes(url))) fail('Public pages and sitemap differ');
+}
+for (const js of readdirSync(join(ROOT,'Js')).filter(f=>f.endsWith('.js'))) {
+  if (/linkedin\.com\/in\/amrmelharony/i.test(read('Js/'+js))) fail(js+' obsolete LinkedIn');
+}
 
 // ── Report ────────────────────────────────────────────────────────────────
 if (problems.length) {
