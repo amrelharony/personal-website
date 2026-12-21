@@ -53,3 +53,20 @@
 @media print {
   #playIntro,.profile-nav,.profile-note {display:none}
 }
+
+.agile-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:12px }
+.agile-volume, .podcast-feature { display:block; border:1px solid color-mix(in srgb,currentColor 16%, transparent); background:var(--glow); border-radius:18px; padding:clamp(12px,4vw,19px) }
+.agile-volume { display:flex; flex-direction:column; text-decoration:none; color:inherit; text-align:left }
+.agile-volume img { width:100%; height:auto; border-radius:8px; aspect-ratio:1 }
+.agile-volume > span { display:flex; flex-direction:column; align-items:start; flex:1; gap:7px; margin-top:15px }
+.agile-volume strong { font:700 16px/1.25 Inter,system-ui,sans-serif; letter-spacing:-.025em }
+.agile-volume span span:last-child, .podcast-feature a { margin-top:auto; color:var(--accent); font:600 12px/1.5 Inter,system-ui,sans-serif; text-decoration:none }
+.agile-volume:focus-visible,.podcast-feature a:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+.agile-volume:hover, .podcast-channels a:hover { border-color:var(--accent) }
+.podcast-feature { text-align:left; margin-bottom:12px; scroll-margin-top:5rem }
+.podcast-feature h3 { margin:.4rem 0; font:700 21px/1.25 Inter,system-ui,sans-serif; letter-spacing:-.035em }
+.podcast-feature h3+p { font:400 14px/1.55 Inter,system-ui,sans-serif; margin-bottom:12px }
+.podcast-feature a { display:inline-flex; align-items:center; min-height:44px }
+.podcast-channels { display:flex; flex-wrap:wrap; gap:8px }
+.podcast-channels a { flex:1 1 130px; justify-content:center; text-align:center; border:1px solid; border-radius:12px; padding:6px }
+@media (max-width:365px) { .agile-volume strong { font-size:14px } }

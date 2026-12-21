@@ -20,6 +20,8 @@ var TermCmds = {
             'projects': {
                 'book.txt': 'The Bilingual Executive — agile banking. ' + portfolioBooks.first,
                 'book2.txt': 'Leading Human–AI Teams — free online, PDF and EPUB. ' + portfolioBooks.second,
+                'agile.txt': 'Agile at Work — workplace comics and a team exercise. ' + portfolioBooks.agile,
+                'podcast.txt': 'Fintech Bilinguals on Spotify ' + portfolioBooks.podcast + ' and YouTube ' + portfolioBooks.streams,
                 'community.txt': 'Amr founded and hosts Fintech Bilinguals, a series of interviews on finance and technology.',
                 'data_mesh.log': 'Architecture impl at Banque Misr: SUCCESS.'
             },
@@ -73,7 +75,7 @@ var TermCmds = {
         intro:    { cat: 'APPS', desc: 'Preview SVG data intro', usage: 'intro [phase] [atmo]' },
         linkedin: { cat: 'LINKS', desc: 'Open LinkedIn profile' },
         calendar: { cat: 'LINKS', desc: 'Book a meeting' },
-        book:     { cat: 'LINKS', desc: 'Open the series or a volume', usage: 'book [1|2]' },
+        book:     { cat: 'LINKS', desc: 'Open the series or a volume', usage: 'book [1|2|agile]' },
         book1:    { cat: 'LINKS', desc: 'Open The Bilingual Executive' },
         book2:    { cat: 'LINKS', desc: 'Read Leading Human–AI Teams' },
         mentor:   { cat: 'LINKS', desc: 'Book mentoring session' },
@@ -228,9 +230,13 @@ var TermCmds = {
 
     book: function(args) {
         const choice = (args || '').trim().toLowerCase();
+        if (choice === 'agile') {
+            portfolioBooks.open(portfolioBooks.agile);
+            return '<span class="term-green">Opening Agile at Work…</span>';
+        }
         if (choice === '1' || choice === 'one') return TermCmds.book1();
         if (choice === '2' || choice === 'two') return TermCmds.book2();
-        if (choice) return '<span class="term-gray">Usage: book [1|2]</span>';
+        if (choice) return '<span class="term-gray">Usage: book [1|2|agile]</span>';
         portfolioBooks.open(portfolioBooks.series);
         return '<span class="term-green">📚 Opening The Bilingual Executive series…</span>';
     },

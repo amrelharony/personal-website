@@ -1,7 +1,14 @@
 # Internal sources that must not be served as static assets in production.
 # F28 in the audit: scripts/*.sql leaks the admin UUID and the full schema; .bak
 # files may contain pre-refactor secrets or removed code paths.
-scripts/
+# Include only the build checks in Vercel's source upload. The public
+# output is produced separately in dist and contains no build scripts.
+scripts/*
+!scripts/check-static.mjs
+!scripts/check-navigation.mjs
+!scripts/check-analytics.mjs
+!scripts/stage-public.mjs
+dist/
 *.bak
 *.sql
 .cursor/

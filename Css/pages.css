@@ -56,7 +56,7 @@ figcaption { font-size: .84rem; margin-top: .8rem; color: var(--muted) }
 .shelf article { overflow: hidden; display: flex; flex-direction: column }
 .book { padding: clamp(1.4rem, 3vw, 2.2rem); display: flex; flex: 1; flex-direction: column; align-items: flex-start }
 .book .label { margin-bottom: .65rem }
-.book h2 { font-size: clamp(1.65rem, 2.8vw, 2rem) }
+.book h3 { font-size: clamp(1.65rem, 2.8vw, 2rem) }
 .book .subtitle { color: var(--ink); line-height: 1.4; margin-top: .65rem; font-size: 1.03rem; font-weight: 575 }
 .book .actions { margin-top: auto; padding-top: 1.45rem; align-items: start; flex-direction: column }
 .art { display: grid; grid-template-columns: minmax(0,1fr); place-items: center; background: radial-gradient(ellipse at 40% 0%,#344f72,#182943); padding-block: 2.4rem }
@@ -100,3 +100,14 @@ footer.bar { border-top: 1px solid var(--line); padding-block: 2rem 3rem }
   nav,.actions { display: none }
   article,figure { break-inside: avoid }
 }
+
+.collection .shelf { margin-top: 2rem }
+.comics { border-top: 1px solid var(--line); padding-top: clamp(2.6rem, 5vw, 4rem) }
+.comics .art { background: radial-gradient(ellipse at 50% 5%,#6c4f37,#291f26) }
+.comics article + article .art { background: radial-gradient(ellipse at 50% 5%,#3d537b,#17223e) }
+.comics .art img { width: min(68%, 16rem) }
+.comics aside { margin-block: 2rem 0 }
+.comics ol { max-width: 76ch }
+.comics li { padding-left: .45rem; margin-top: 1rem }
+.comics strong { color: var(--ink) }
+#agile-volume-2 { scroll-margin-top: 1.5rem }

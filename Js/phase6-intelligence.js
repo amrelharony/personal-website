@@ -41,7 +41,7 @@
 
     const REGISTRY = [
       // Sections
-      { name:'Books by Amr Elharony', icon:'📚', action:()=>scrollTo('#books'), cat:'Section', desc:'See both books', keys:'' },
+      { name:'Books by Amr Elharony', icon:'📚', action:()=>scrollTo('#books'), cat:'Section', desc:'Explore four books in two series', keys:'' },
       { name:'Impact Numbers',         icon:'📊', action:()=>scrollTo('.imp'),              cat:'Section', desc:'Scroll to key metrics', keys:'' },
       { name:'Journey / Timeline',     icon:'🚀', action:()=>scrollTo('.tl-wrap'),          cat:'Section', desc:'Interactive career timeline', keys:'' },
       { name:'Certifications',         icon:'📜', action:()=>scrollTo('#certGrid'),          cat:'Section', desc:'20+ professional badges', keys:'' },
@@ -50,6 +50,8 @@
       { name:'LinkedIn Articles',      icon:'📝', action:()=>scrollTo('#linkedinFeed'),      cat:'Section', desc:'Published articles feed', keys:'' },
       { name:'Contact Info',           icon:'📧', action:()=>{ const s=document.getElementById('contactSecret'); if(s) s.classList.add('revealed'); scrollTo('.sr'); }, cat:'Section', desc:'Reveal contact details', keys:'C' },
       // Links
+      { name:'Agile at Work', icon:'📖', action:()=>portfolioBooks.open(portfolioBooks.agile), cat:'Link', desc:'Workplace comics and a retrospective exercise', keys:'' },
+      { name:'Fintech Bilinguals podcast', icon:'🎙', action:()=>scrollTo('#podcast'), cat:'Section', desc:'Listen on Spotify or watch on YouTube', keys:'' },
       { name:'The Bilingual Executive', icon:'📘', action:()=>portfolioBooks.open(portfolioBooks.first), cat:'Link', desc:'Book 1 · Agile banking, reading guide and tools', keys:'' },
       { name:'Leading Human–AI Teams', icon:'📗', action:()=>portfolioBooks.open(portfolioBooks.second), cat:'Link', desc:'Book 2 · Free chapters, EPUB and PDF', keys:'' },
       { name:'The Bilingual Executive series', icon:'📚', action:()=>portfolioBooks.open(portfolioBooks.series), cat:'Link', desc:'Visit the book series website', keys:'' },
@@ -513,7 +515,7 @@
       data:     '<strong>Data & Analytics</strong> — BI dashboards, data governance, analytics platforms. DataCamp certified, CDMP qualified. <span class="tl-expand-metric">📊 BI Leadership</span>',
       speaking: '<strong>Conference Speaker</strong> — 9+ stages including Seamless North Africa (4 panels), DevOpsDays Cairo, Africa FinTech Forum, Techne Summit, TechUp Women. <span class="tl-expand-metric">🎤 9+ Stages</span>',
       learning: '<strong>Continuous Learning</strong> — DBA, MBA, BA from Helwan University. Frankfurt School Digital Finance. 20+ certifications. Best Learner Award. <span class="tl-expand-metric">🏆 Best Learner</span>',
-      author:   '<strong>Fintech author, speaker and mentor.</strong> Amr writes The Bilingual Executive series and hosts Fintech Bilinguals. <span class="tl-expand-metric">📚 Author</span>',
+      author:   '<strong>Fintech author, speaker and mentor.</strong> Amr writes The Bilingual Executive and Agile at Work and hosts Fintech Bilinguals. <span class="tl-expand-metric">📚 Author</span>',
       mentor:   '<strong>Mentorship</strong> — Top 50 ADPList Mentor in Project Management. 2,300+ minutes coaching FinTech, data, and digital transformation professionals. <span class="tl-expand-metric">🏅 Top 50</span>',
       military: '<strong>Military Service</strong> — Technology Officer at Egyptian Armed Forces. 100% uptime for mission-critical systems. Leadership commendation. <span class="tl-expand-metric">🛡️ 100% Uptime</span>',
       fintech:  '<strong>FinTech Ecosystem</strong> — 6+ years pro bono consulting for Egyptian FinTech Association. Startup advisory, ecosystem development. <span class="tl-expand-metric">🚀 6+ Years</span>',
@@ -908,8 +910,10 @@
       { match:/calendar|schedule|book.*call|meeting/i, action:()=>{window.open('https://calendly.com/amrmelharony/30min','_blank','noopener');return'📅 Opening Calendar';} },
       { match:/(?:three\s*d|3d).*book|book.*viewer/i, action:()=>{if(window.TermCmds?.book3d)window.TermCmds.book3d();return'📦 Opening 3D Book';} },
       { match:/fintech\s+bilinguals/i, action:()=>{clickLink('fintech-bilinguals');return'🎙️ Opening Fintech Bilinguals';} },
+      { match:/agile at work|who invited ai|workplace comics/i, action:()=>{portfolioBooks.open(portfolioBooks.agile);return'📖 Opening Agile at Work';} },
+      { match:/podcast|spotify|youtube|fintech bilinguals/i, action:()=>{scrollTo('#podcast');return'🎙 Showing Fintech Bilinguals';} },
       { match:/\bbook\s*(?:two|2)\b|\bsecond book\b|human[\s–-]*a\.?\s*i\.?\s*teams/i, action:()=>{portfolioBooks.open(portfolioBooks.second);return'📗 Opening Leading Human–AI Teams';} },
-      { match:/\bbooks\b|\bbook series\b|bilingual executive series/i, action:()=>{scrollTo('#books');return'📚 Showing both books';} },
+      { match:/\bbooks\b|\bbook series\b|bilingual executive series/i, action:()=>{scrollTo('#books');return'📚 Showing both book series';} },
       { match:/\bbook\s*(?:one|1)\b|\bfirst book\b|bilingual\s*exec|amazon/i, action:()=>{portfolioBooks.open(portfolioBooks.first);return'📘 Opening The Bilingual Executive';} },
       { match:/contact|email|phone|reach\s*out|connect/i,    action:()=>{const s=document.getElementById('contactSecret');if(s)s.classList.add('revealed');scrollTo('.sr');if(window._game)window._game.unlock('explorer_contact');return'📧 Revealing Contact Info';} },
       { match:/read\s*(?:the\s*)?book|audiobook|tts/i,          action:()=>{if(window._openTTSReader)window._openTTSReader();return'📘 Opening Audiobook Preview';} },
@@ -1279,6 +1283,7 @@
 
     // ── Navigation ──────────────────────────────
     const NAV_MAP = {
+      podcast: '#podcast',
       books: '#books',
       timeline: '.tl-wrap', certs: '#certGrid', certifications: '#certGrid',
       impact: '.imp', numbers: '.imp', testimonials: '.tc-section',

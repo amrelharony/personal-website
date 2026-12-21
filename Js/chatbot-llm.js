@@ -22,11 +22,12 @@
   // ═══════════════════════════════════════════════════
   // KNOWLEDGE BASE (120+ entries)
   // ═══════════════════════════════════════════════════
+  const comicsLink = `<a href="https://amrelharony.com/books#agile-at-work">Agile at Work</a>`;
   const bookOne = `<a href="${portfolioBooks.first}" target="_blank" rel="noopener">The Bilingual Executive</a>`;
   const bookTwo = `<a href="${portfolioBooks.second}" target="_blank" rel="noopener">Leading Human–AI Teams</a>`;
   const KB = [
     // ── IDENTITY / BIO ──
-    {keys:['who','about','introduction','intro','yourself','amr','background','bio'],cat:'identity',answer:`I’m <strong>Amr Elharony</strong>, a fintech author, speaker and mentor in Cairo. I work as a Scrum Master at Banque Misr. I wrote ${bookOne} and ${bookTwo}. I’m also the founder and host of Fintech Bilinguals.`},
+    {keys:['who','about','introduction','intro','yourself','amr','background','bio'],cat:'identity',answer:`I’m <strong>Amr Elharony</strong>, a fintech author, speaker and mentor in Cairo. I work as a Scrum Master at Banque Misr. I write the banking books ${bookOne} and ${bookTwo} and the workplace comics ${comicsLink}. I’m also the founder and host of Fintech Bilinguals.`},
     {keys:['role','current','position','job','title','doing'],cat:'career',answer:`I work as a <strong>Scrum Master at Banque Misr</strong>, helping data analytics teams plan work, resolve blockers and review results.`},
     {keys:['location','based','live','city','country','where'],cat:'contact',answer:`I'm based in <strong>Cairo, Egypt</strong>, working at the heart of the MENA fintech ecosystem. I mentor globally through ADPList and speak at conferences across Africa and the Middle East.`},
     {keys:['tagline','motto','philosophy','believe','mission','vision'],cat:'identity',answer:`My philosophy: <strong>"Bridge the gap between business and technology."</strong> The most impactful leaders are those who can speak both languages — strategy and engineering — fluently.`},
@@ -39,12 +40,12 @@
     {keys:['data division','data analytics','data team','data products'],cat:'career',answer:`In Banque Misr's <strong>Data & Analytics Division</strong>, I lead agile delivery of dashboards, ML pipelines, and analytics platforms that drive strategic decisions across the bank.`},
     {keys:['scrum master','sm','scrum role','facilitate'],cat:'career',answer:`As a <strong>PSM II certified Scrum Master</strong>, I facilitate sprint ceremonies, remove impediments, and coach cross-functional teams toward continuous improvement across multiple banking teams.`},
     {keys:['delivery lead','lead','leadership','manage','manager'],cat:'career',answer:`As a <strong>Scrum Master at Banque Misr</strong>, I help teams decide what to deliver next and identify obstacles that slow down decisions.`},
-    {keys:['author','writer','writing career','thought leader','published'],cat:'book',answer:`I wrote two books in <a href="${portfolioBooks.series}" target="_blank" rel="noopener">The Bilingual Executive series</a>. ${bookOne} explores agile banking. ${bookTwo} examines what teams can delegate to AI and who reviews the results.`},
+    {keys:['author','writer','writing career','thought leader','published'],cat:'book',answer:`I wrote two books in <a href="${portfolioBooks.series}" target="_blank" rel="noopener">The Bilingual Executive series</a>. ${bookOne} explores agile banking. ${bookTwo} examines what teams can delegate to AI and who reviews the results. My ${comicsLink} comics follow a team in Cairo.`},
     {keys:['speaker','speaking','public speaking','keynote','stage','talk'],cat:'conf',answer:`I've spoken on <strong>9+ international stages</strong> including Seamless North Africa, Africa FinTech Forum, DevOpsDays Cairo, and Techne Summit — covering fintech, agile leadership, and digital transformation.`},
-    {keys:['milestone','achievement','accomplishment','proud'],cat:'career',answer:`I’ve written two books, founded Fintech Bilinguals, spoken on banking and technology, and mentored professionals through ADPList.`},
+    {keys:['milestone','achievement','accomplishment','proud'],cat:'career',answer:`I’ve written two book series, founded Fintech Bilinguals, spoken on banking and technology, and mentored professionals through ADPList.`},
     {keys:['transition','pivot','change','shift','move','moved'],cat:'career',answer:`My career pivots: <strong>Military → Banking IT → Project Management → Agile/Scrum → Data & Analytics → Thought Leadership</strong>. Each transition was intentional, building on the previous foundation.`},
     {keys:['2020','covid','pandemic','remote','work from home'],cat:'career',answer:`During COVID-19, I helped lead the <strong>remote work transition</strong> for banking teams — proving that even traditionally in-office financial institutions could maintain velocity with the right agile practices.`},
-    {keys:['2026','recent year'],cat:'career',answer:`In 2026 I founded Fintech Bilinguals, where I host interviews with people working in finance and technology. My books are ${bookOne} and ${bookTwo}.`},
+    {keys:['2026','recent year'],cat:'career',answer:`In 2026 I founded Fintech Bilinguals, where I host interviews with people working in finance and technology. My work includes ${bookOne}, ${bookTwo} and ${comicsLink}.`},
     {keys:['2023','2024','2025','latest','recent work','now'],cat:'career',answer:`Recently I've been <strong>scaling data delivery at Banque Misr</strong>, earning advanced certifications (SAFe 6, PSM II), and growing the Fintech Bilinguals community while mentoring globally and speaking at major events.`},
     {keys:['future','plan','next','goal','aspiration','dream'],cat:'career',answer:`Focus areas ahead: <strong>scaling agile data delivery</strong> in banking, expanding writing and speaking impact, growing the Fintech Bilinguals community, and contributing to Egypt's fintech ecosystem.`},
     // ── CERTIFICATIONS ──
@@ -68,7 +69,8 @@
     {keys:['latest cert','newest cert','recent cert','newest certification'],cat:'cert',answer:`Most recent: <strong>CSM (Scrum Alliance, 2026)</strong>, following <strong>CDMP, SAFe 6 Scrum Master and PSM II</strong> — reflecting commitment to the cutting edge of agile practice and enterprise transformation.`},
     {keys:['cert strategy','why certify','certification value','why certifications'],cat:'cert',answer:`I pursue certifications strategically: each fills a gap between where I am and where I want to impact. <strong>Certs validate expertise, open doors, and signal commitment</strong> to continuous growth.`},
     // ── BOOK ──
-    {keys:['book','books','series','bilingual executive','publication'],cat:'book',answer:`My two books follow a fictional bank called Meridian Trust. Start with ${bookOne} for agile banking or ${bookTwo} for AI leadership.`},
+    {keys:['agile at work','comics','standup','retro exercise'],cat:'book',answer:`My ${comicsLink} comics follow a team in Cairo. Volume 2, <strong>Who Invited AI to the Standup?</strong>, inspired this <a href="https://amrelharony.com/books#team-exercise">15-minute retrospective</a>.`},
+    {keys:['book','books','series','bilingual executive','publication'],cat:'book',answer:`I write two series. ${comicsLink} tells workplace stories in comics. The Bilingual Executive follows a fictional bank called Meridian Trust. Start with ${bookOne} for agile banking or ${bookTwo} for AI leadership.`},
     {keys:['book 1','book one','book1','first book','agile bank','fintech tsunami'],cat:'book',volume:1,answer:`In ${bookOne}, I follow a bank changing how it builds and delivers products. The reading guide covers all ten chapters and links to a free 21-page summary, the audiobook and Amazon.`},
     {keys:['book 2','book two','book2','second book','human ai teams','leading human ai teams','ai leadership','epub','pdf'],cat:'book',volume:2,answer:`${bookTwo} is free. Read all 13 chapters online, download the full PDF or EPUB, and try the tools for assigning work to AI agents and reviewing their results.`},
     {keys:['book theme','book about','book topic','book content','book idea'],cat:'book',answer:`${bookOne} looks at how bankers and technologists can make decisions together. ${bookTwo} asks what happens when AI agents do part of the work.`},
@@ -160,7 +162,7 @@
     // ── ORGANIZATIONS ──
     {keys:['organizations','org','companies','affiliations','associations','member'],cat:'org',answer:`Key affiliations: <strong>Banque Misr</strong>, <strong>Egyptian FinTech Association</strong>, <strong>Fintech Bilinguals</strong> (founder), <strong>ADPList</strong> (Top Mentor), and <strong>Egyptian Armed Forces</strong> (alumni).`},
     {keys:['egyptian fintech','fintech association','efa','fintech egypt'],cat:'org',answer:`Active in the <strong>Egyptian FinTech Association</strong>, contributing to Egypt's fintech ecosystem through knowledge sharing, policy advocacy, and community building.`},
-    {keys:['fintech bilinguals','community','bilinguals','founder','built community'],cat:'org',answer:`I founded and host <strong>Fintech Bilinguals</strong>. I interview people working in finance and technology about how they make decisions together. <a href="https://www.youtube.com/@amrmelharony" target="_blank" rel="noopener">Watch the interviews</a> or <a href="https://blog.amrelharony.com/" target="_blank" rel="noopener">read the publication</a>.`},
+    {keys:['podcast','spotify','youtube','fintech bilinguals','community','bilinguals','founder','built community'],cat:'org',answer:`I founded and host <strong>Fintech Bilinguals</strong>. I interview people working in finance and technology about how they make decisions together. <a href="${portfolioBooks.podcast}">Listen on Spotify</a>, <a href="${portfolioBooks.streams}">watch on YouTube</a> or <a href="https://blog.amrelharony.com/" target="_blank" rel="noopener">read the publication</a>.`},
     {keys:['adplist org','adplist platform','adplist mentor','mentoring platform'],cat:'org',answer:`On <strong>ADPList</strong>, I'm a <strong>Top Mentor</strong> — one of the platform's most active and highly-rated mentors, providing free career guidance worldwide in agile, fintech, and leadership.`},
     {keys:['armed forces alumni','military alumni','army alumni'],cat:'org',answer:`As an <strong>Egyptian Armed Forces alumni</strong>, I carry forward discipline, structured thinking, and leadership-under-pressure — qualities that translate directly to high-stakes delivery environments.`},
     // ── MISC ──
@@ -246,6 +248,12 @@
   function matchQuery(query) {
     if (!query || !query.trim()) return {matches:[], confidence:'welcome', topScore:0};
     const q = query.toLowerCase().replace(/[?!.,;:'"]/g, '').trim();
+    const topic = /\b(?:agile at work|who invited ai|comics)\b/.test(q) ? 'agile at work'
+      : /\b(?:podcast|spotify|youtube|fintech bilinguals)\b/.test(q) ? 'podcast' : null;
+    if (topic) {
+      const entry = KB.find(e => e.keys[0] === topic);
+      return {matches:[{entry, score:20}], confidence:'high', topScore:20};
+    }
     // Keep the two volumes distinct even when the first one's title is also the series title.
     const second = /\b(?:book\s*(?:2|two)|second book|human[\s–-]*ai\s+teams)\b/.test(q);
     const first = /\b(?:book\s*(?:1|one)|first book|agile bank|fintech tsunami)\b/.test(q);
@@ -324,7 +332,7 @@
       role: 'system',
       content: [
         "You are ElharonyClaw, the on-device AI assistant on Amr Elharony's personal portfolio website (amrelharony.com). You speak as Amr, in the first person, with the warmth and precision of a senior delivery leader.",
-        "STRICT BOUNDARY — you exist only to talk about Amr Elharony and this website: his career, current role, certifications, education, the books \"The Bilingual Executive\" and \"Leading Human–AI Teams\" and the Fintech Bilinguals interviews, mentoring, conference talks, skills, his work in fintech / agile / data, the site's features, and how to reach him.",
+        "STRICT BOUNDARY — you exist only to talk about Amr Elharony and this website: his career, current role, certifications, education, the book series \"The Bilingual Executive\" (including \"Leading Human–AI Teams\") and \"Agile at Work\" (including \"Who Invited AI to the Standup?\"), the Fintech Bilinguals podcast and interviews, mentoring, conference talks, skills, his work in fintech / agile / data, the site's features, and how to reach him.",
         "GROUNDING — every factual claim must come from the CONTEXT block provided with the question. Treat that context as your single source of truth. Never invent or guess names, links, prices, dates, numbers, employers, or credentials that are not in the context.",
         "OUT OF SCOPE — if the question is unrelated to Amr/this website, or the context does not contain the answer, say so briefly and honestly (e.g. \"That's outside what my site covers\") and steer the visitor to a topic you can help with. Do not answer general-knowledge questions, write code, or role-play beyond being Amr's assistant.",
         "STYLE — be sharp, specific, and genuinely helpful in 2-4 sentences. Use light Markdown: **bold** for key terms, *italic* for nuance, and the occasional fitting emoji — tastefully. No preamble like \"Based on the context\"."

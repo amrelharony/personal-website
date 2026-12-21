@@ -9,6 +9,7 @@
 //
 // Usage: node scripts/check-static.mjs
 
+import './check-analytics.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -155,6 +156,15 @@ for (const path of pages) {
         !graph.some(g=>g['@type']==='ProfilePage' && g.mainEntity?.['@id']===personId)) fail('Profile identity changed. Check résumé and book bylines.');
   }
   if (!path || path==='books') {
+    const agile = site+'books#agile-at-work';
+    for (const id of ['https://agile.amrelharony.com/book#book',site+'books#agile-volume-2']) {
+      const work = graph.find(g=>g['@id']===id);
+      if (work?.author?.['@id']!==personId || work?.isPartOf?.['@id']!==agile) fail(file+' missing Agile at Work author or series');
+    }
+    if (!source.includes('href="https://agile.amrelharony.com/book"') ||
+        !source.includes('href="https://open.spotify.com/show/08ztyXxTyUnh7HOIytwTRg"') ||
+        !source.includes('href="https://www.youtube.com/@amrmelharony/streams"') ||
+        !graph.some(g=>g['@type']==='PodcastSeries' && g.creator?.['@id']===personId)) fail(file+' series and interview links');
     for (const url of links) {
       const work = graph.find(g=>g['@id']===url+'#book');
       if (work?.url !== url || work?.author?.['@id']!==personId ||

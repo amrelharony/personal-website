@@ -1,7 +1,11 @@
 if (location.hostname === 'www.amrelharony.com') { location.replace(location.href.replace('://www.', '://')); }
 
-// The two volume links also drive the terminal, command palette and voice controls.
+// These destination links also drive the terminal, command palette and voice controls.
 const portfolioBooks = Object.freeze({
+    library: 'https://amrelharony.com/books',
+    agile: 'https://amrelharony.com/books#agile-at-work',
+    podcast: 'https://open.spotify.com/show/08ztyXxTyUnh7HOIytwTRg',
+    streams: 'https://www.youtube.com/@amrmelharony/streams',
     series: 'https://bilingualexecutive.amrelharony.com/',
     first: 'https://bilingualexecutive.amrelharony.com/the-bilingual-executive/',
     second: 'https://bilingualexecutive.amrelharony.com/human-ai/',
@@ -497,7 +501,7 @@ document.addEventListener('keydown',e=>{
 });
 
 // ═══ VCARD ═══
-window.downloadVCard=function(){const vcard=['BEGIN:VCARD','VERSION:3.0','N:Elharony;Amr;;;','FN:Amr Elharony','TITLE:Scrum Master','ORG:Banque Misr','TEL;TYPE=CELL:+201114260806','EMAIL;TYPE=INTERNET:a.elharony@gmail.com','URL:https://amrelharony.com/','URL:'+portfolioBooks.series,'URL:'+portfolioBooks.first,'URL:'+portfolioBooks.second,'URL:https://www.linkedin.com/in/amrelharony/','X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/in/amrelharony/','X-SOCIALPROFILE;TYPE=telegram:https://t.me/Amrmelharony','NOTE:Fintech author and speaker. Founder and host of Fintech Bilinguals.', '  Books include The Bilingual Executive and Leading Human–AI Teams.', '  DBA in Digital Transformation. ADPList mentor.','END:VCARD'].join('\r\n');
+window.downloadVCard=function(){const vcard=['BEGIN:VCARD','VERSION:3.0','N:Elharony;Amr;;;','FN:Amr Elharony','TITLE:Scrum Master','ORG:Banque Misr','TEL;TYPE=CELL:+201114260806','EMAIL;TYPE=INTERNET:a.elharony@gmail.com','URL:https://amrelharony.com/','URL:'+portfolioBooks.library,'URL:'+portfolioBooks.podcast,'URL:'+portfolioBooks.series,'URL:'+portfolioBooks.first,'URL:'+portfolioBooks.second,'URL:https://www.linkedin.com/in/amrelharony/','X-SOCIALPROFILE;TYPE=linkedin:https://www.linkedin.com/in/amrelharony/','X-SOCIALPROFILE;TYPE=telegram:https://t.me/Amrmelharony','NOTE:Fintech author and speaker. Founder and host of Fintech Bilinguals.', '  Author of The Bilingual Executive and Agile at Work series.', '  DBA in Digital Transformation. ADPList mentor.','END:VCARD'].join('\r\n');
 const blob=new Blob([vcard],{type:'text/vcard;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Amr_Elharony.vcf';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);
 const btn=document.getElementById('vcBtn'),txt=document.getElementById('vcTxt');if(btn&&txt){const icon=btn.querySelector('i');btn.classList.add('vcb-done');if(icon)icon.className='fa-solid fa-check';txt.textContent='SAVED!';if(window._haptic)window._haptic.success();setTimeout(()=>{btn.classList.remove('vcb-done');if(icon)icon.className='fa-solid fa-address-card';txt.textContent='Save Contact';},2500);}};
 
@@ -632,7 +636,7 @@ document.querySelectorAll('.share-tab').forEach(tab=>{
 // Platform sharing
 const SHARE_URL='https://amrelharony.com/';
 const SHARE_TITLE='Amr Elharony | Fintech Author, Speaker & Mentor in Egypt';
-const SHARE_TEXT='Explore Amr Elharony’s books The Bilingual Executive and Leading Human–AI Teams, his Fintech Bilinguals interviews and his mentoring work.';
+const SHARE_TEXT='Meet Amr Elharony, author of The Bilingual Executive and Agile at Work, host of Fintech Bilinguals and a mentor in banking and technology.';
 
 document.querySelectorAll('.share-plat').forEach(btn=>{
     btn.addEventListener('click',()=>{
@@ -971,7 +975,7 @@ function showRecommendation(){
 } else if(clicked.includes(portfolioBooks.second) && !clicked.includes(portfolioBooks.first)){
     rec={icon:'fa-book',label:'Explore Book 1',title:'The Bilingual Executive reading guide',href:portfolioBooks.first};
 } else if(clicked.includes('calendly')||clicked.includes('calendar')){
-    rec={icon:'fa-book',label:'Before our call',title:'Explore both books by Amr Elharony',href:portfolioBooks.series};
+    rec={icon:'fa-book',label:'Before our call',title:'Explore both book series by Amr Elharony',href:portfolioBooks.library};
 } else if(clicked.includes(portfolioBooks.series)){
     rec={icon:'fa-users',label:'Interested in the interviews?',title:'Join Fintech Bilinguals Community',href:'https://www.linkedin.com/company/fintech-bilinguals'};
 } else if(clicked.includes('fintech')){
