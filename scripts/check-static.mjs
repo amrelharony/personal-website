@@ -14,11 +14,21 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './check-navigation.mjs';
+import { canSkip } from './deployment.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const problems = [];
 const fail = (msg) => problems.push(msg);
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
+
+if (!canSkip(['README.md', 'Assets/mascot-hq/material.mtl', '.github/workflows/static-checks.yml'])) {
+  fail('Documentation and authoring-only changes should skip deployment');
+}
+if (canSkip([])) fail('Explicit redeploys must build');
+for (const path of ['_index.html', 'Assets/mascot.glb', 'Assets/new.svg', 'Js/site.js',
+                    'api/chat.js', 'vercel.json', 'scripts/stage-public.mjs', 'unknown']) {
+  if (canSkip(['README.md', path])) fail('Cannot skip deployments touching ' + path);
+}
 
 // ── 1. JSON config files parse ────────────────────────────────────────────
 for (const f of ['package.json', 'vercel.json']) {

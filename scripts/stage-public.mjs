@@ -1,8 +1,9 @@
 // Vercel builds /api separately. Publish only browser files, never the
 // validation scripts, database migrations, configuration or source notes.
 import { copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sourceAsset } from './deployment.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const config = JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8'));
@@ -19,7 +20,21 @@ for (const dir of ['Assets', 'Css', 'Js']) {
   for (const file of readdirSync(join(root, dir), { recursive: true })) {
     if (/(^|[\\/])\.|\.(?:sql|bak)$/i.test(file)) continue;
     const relative = join(dir, file);
+    if (sourceAsset.test(relative.replaceAll(sep, '/'))) continue;
     if (lstatSync(join(root, relative)).isFile()) files.add(relative);
+  }
+}
+
+// A file can exist on disk but be excluded from dist. Check literal runtime
+// references against the actual deployment, including images loaded from JS.
+for (const file of files) {
+  if (!/\.(?:html|css|js)$/.test(file)) continue;
+  const text = readFileSync(join(root, file), 'utf8');
+  const local = /(?:^|["'\s(|])(?:https:\/\/amrelharony\.com\/|\/|(?:\.{1,2}\/)+)?(Assets\/[\w ./%-]+?\.[a-z0-9]{2,5}\b)/gi;
+  for (const [, url] of text.matchAll(local)) {
+    if (!files.has(decodeURIComponent(url).replaceAll('/', sep))) {
+      throw new Error(file + ' references an unstaged asset: ' + url);
+    }
   }
 }
 
@@ -32,9 +47,11 @@ for (const file of readdirSync(out, { recursive: true })) {
     throw new Error('Unexpected file in dist, use a clean output directory: ' + file);
   }
 }
+let bytes = 0;
 for (const file of files) {
   const target = join(out, file);
   mkdirSync(dirname(target), { recursive: true });
   copyFileSync(join(root, file), target);
+  bytes += lstatSync(target).size;
 }
-console.log('Staged ' + files.size + ' public portfolio files.');
+console.log('Staged ' + files.size + ' public portfolio files (' + bytes + ' bytes).');

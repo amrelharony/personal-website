@@ -8,6 +8,10 @@ scripts/*
 !scripts/check-navigation.mjs
 !scripts/check-analytics.mjs
 !scripts/stage-public.mjs
+!scripts/deployment.mjs
+Assets/mascot-hq/
+Assets/fb.svg
+design-system/
 dist/
 *.bak
 *.sql
