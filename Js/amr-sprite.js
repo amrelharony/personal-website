@@ -401,7 +401,7 @@
       for (const type of ['pointerup','pointercancel']) window.addEventListener(type,e=>{
         if (e.pointerId===event.pointerId) endHold(type==='pointercancel');
       },options);
-      window.addEventListener('blur',()=>endHold(true),options);
+      window.addEventListener('blur',e=>{if(e.target===window)endHold(true);},options);
     }
     function cue(name,delay=12500) {
       if (calm() && available() && performance.now()>=nextAmbient) {
