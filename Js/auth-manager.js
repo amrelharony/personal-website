@@ -13,6 +13,7 @@
     _listeners: [],
 
     getSession() {
+      if (!window._sb) return Promise.resolve(null);
       if (this._sessionPromise) return this._sessionPromise;
       this._sessionPromise = this._resolve();
       this._sessionPromise.catch(() => {
@@ -64,7 +65,7 @@
     },
 
     currentUidSync() {
-      if (!window._sb) return null;
+      if (!window._SB_URL) return null;
       try {
         const stored = JSON.parse(localStorage.getItem(
           'sb-' + new URL(window._SB_URL).hostname.split('.')[0] + '-auth-token'
@@ -125,7 +126,10 @@
     }
   });
 
-  if (window._sb) {
+  if (window._sb) watchSession();
+  else window.addEventListener('portfolio-auth-ready', watchSession, { once: true });
+
+  function watchSession() {
     window._sb.auth.onAuthStateChange((event, session) => {
       if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
         AuthManager._sessionPromise = Promise.resolve(session);

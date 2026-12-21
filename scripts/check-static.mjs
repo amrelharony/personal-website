@@ -21,11 +21,11 @@ const problems = [];
 const fail = (msg) => problems.push(msg);
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 
-if (!canSkip(['README.md', 'Assets/mascot-hq/material.mtl', '.github/workflows/static-checks.yml'])) {
+if (!canSkip(['README.md', 'Assets/mascot-hq/material.mtl', 'Assets/mascot.glb', '.github/workflows/static-checks.yml'])) {
   fail('Documentation and authoring-only changes should skip deployment');
 }
 if (canSkip([])) fail('Explicit redeploys must build');
-for (const path of ['_index.html', 'Assets/mascot.glb', 'Assets/new.svg', 'Js/site.js',
+for (const path of ['_index.html', 'Assets/amr/amr-character.webp', 'Js/amr-sprite.js', 'Assets/new.svg', 'Js/site.js',
                     'api/chat.js', 'vercel.json', 'scripts/stage-public.mjs', 'unknown']) {
   if (canSkip(['README.md', path])) fail('Cannot skip deployments touching ' + path);
 }
@@ -124,6 +124,18 @@ for (const path of pages) {
   if (!existsSync(join(ROOT,file))) { fail(file+' missing'); continue; }
   const source = read(file);
   const head = source.split('</head>')[0];
+  // The standalone pages use the same 2D companion as the homepage. Keep
+  // startup order deterministic even when the terminal and 3D tools are absent.
+  const entrypoints = ['Css/ask-amr.css', 'Js/portfolio-context.js', 'Js/auth-manager.js',
+    'Js/amr-sprite.js', 'Js/chatbot-llm.js', 'Js/mascot-assistant.js'];
+  let previous = -1;
+  for (const asset of entrypoints) {
+    const index = source.indexOf(asset);
+    if (index <= previous || index !== source.lastIndexOf(asset) || !existsSync(join(ROOT, asset))) {
+      fail(file + ': missing, duplicated or out of order ' + asset);
+    }
+    previous = index;
+  }
   function exactlyOne(re) {
     const all = [...head.matchAll(re)];
     if (all.length !== 1) fail(file+' expected one '+re);

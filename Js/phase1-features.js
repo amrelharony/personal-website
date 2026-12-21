@@ -45,9 +45,10 @@
     window._syncAudioBtn = function(on) {
       const ai = document.getElementById('audioIcon');
       if (ai) ai.className = on ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
-      if (audioBtn) { audioBtn.title = on ? 'Sound on (S)' : 'Sound off (S)'; audioBtn.classList.toggle('active', on); }
+      if (audioBtn) { audioBtn.setAttribute('aria-pressed', String(on)); audioBtn.title = on ? 'Sound on (S)' : 'Sound off (S)'; audioBtn.classList.toggle('active', on); }
     };
     if (audioBtn) {
+      window._syncAudioBtn(!!window._spatialAudio?.isEnabled());
       audioBtn.addEventListener('click', () => { if (window._spatialAudio) { const on = window._spatialAudio.toggle(); window._syncAudioBtn(on); if(window._haptic)window._haptic.toggle(); } });
       setTimeout(() => { audioBtn.style.display = 'flex'; }, 4000);
     }

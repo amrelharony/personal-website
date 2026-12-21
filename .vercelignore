@@ -10,6 +10,7 @@ scripts/*
 !scripts/stage-public.mjs
 !scripts/deployment.mjs
 Assets/mascot-hq/
+Assets/mascot.glb
 Assets/fb.svg
 design-system/
 dist/

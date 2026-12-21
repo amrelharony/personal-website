@@ -78,7 +78,7 @@
       { name:'Voice Navigation',       icon:'🎙️', action:()=>{if(window._toggleVoice)window._toggleVoice();},                  cat:'Feature', desc:'Speak commands hands-free', keys:'V' },
       // System
       { name:'Open Terminal',           icon:'💻', action:()=>{ if(window.openTerm) window.openTerm(); }, cat:'System', desc:'Full terminal interface', keys:'' },
-      { name:'Ask ElharonyClaw (AI Chat)',       icon:'🧠', action:()=>{ if(window.TermCmds?.mascot) window.TermCmds.mascot(); }, cat:'System', desc:'Chat with AI assistant', keys:'' },
+      { name:'Ask Amr',       icon:'🧠', action:()=>{ if(window.TermCmds?.mascot) window.TermCmds.mascot(); }, cat:'System', desc:'Ask about books, mentoring and speaking', keys:'' },
       { name:'Keyboard Shortcuts',      icon:'⌨️', action:()=>{ const o=document.getElementById('shortcutOverlay'); if(o) o.classList.add('show'); }, cat:'System', desc:'View all shortcuts', keys:'?' },
       { name:'Trophy Case',             icon:'🏆', action:()=>{ if(window._openTrophies) window._openTrophies(); }, cat:'System', desc:'View achievements & progress', keys:'' },
       { name:'Biometric Passkey',        icon:'🔐', action:()=>{ if(window._openPasskey) window._openPasskey(); }, cat:'Security', desc:'WebAuthn passwordless authentication', keys:'P' },

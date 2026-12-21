@@ -64,7 +64,7 @@ var TermCmds = {
         book3d:   { cat: 'APPS', desc: '3D book viewer' },
         globe:    { cat: 'APPS', desc: 'Global visitor globe' },
         visualizer:{cat: 'APPS', desc: 'FinTech trade visualizer' },
-        mascot:   { cat: 'APPS', desc: '3D mascot assistant' },
+        mascot:   { cat: 'APPS', desc: 'Ask Amr about the portfolio' },
         llm:      { cat: 'AI', desc: 'Local LLM status' },
         'llm-load':{ cat: 'AI', desc: 'Download local AI model' },
         'llm-off': { cat: 'AI', desc: 'Disable local LLM' },
@@ -295,16 +295,6 @@ TermCmds.datamesh=TermCmds.visualizer;
 var _stubGlobe=function(){loadGlobe().then(function(){if(window.TermCmds.globe!==_stubGlobe)window.TermCmds.globe();}).catch(_noop);return '<span class="term-green">Loading Globe...</span>';};
 TermCmds.globe=_stubGlobe;
 TermCmds.world=TermCmds.globe;
-var _stubLlm=function(args){loadChatbot().then(function(){if(window.TermCmds.llm!==_stubLlm){var o=window.TermCmds.llm(args);_termAppend(o);}}).catch(_noop);return '<span class="term-green">Loading AI...</span>';};
-TermCmds.llm=_stubLlm;
-var _stubLlmLoad=function(args){loadChatbot().then(function(){if(window.TermCmds['llm-load']!==_stubLlmLoad){var o=window.TermCmds['llm-load'](args);_termAppend(o);}}).catch(_noop);return '<span class="term-green">Loading AI...</span>';};
-TermCmds['llm-load']=_stubLlmLoad;
-var _stubLlmOff=function(args){loadChatbot().then(function(){if(window.TermCmds['llm-off']!==_stubLlmOff){var o=window.TermCmds['llm-off'](args);_termAppend(o);}}).catch(_noop);return '<span class="term-green">Loading AI...</span>';};
-TermCmds['llm-off']=_stubLlmOff;
-var _stubLlmOn=function(args){loadChatbot().then(function(){if(window.TermCmds['llm-on']!==_stubLlmOn){var o=window.TermCmds['llm-on'](args);_termAppend(o);}}).catch(_noop);return '<span class="term-green">Loading AI...</span>';};
-TermCmds['llm-on']=_stubLlmOn;
-var _stubMascot=function(){loadMascot().then(function(){if(window.TermCmds.mascot!==_stubMascot)window.TermCmds.mascot();}).catch(_noop);return '<span class="term-green">\ud83e\udd16 Loading mascot...</span>';};
-TermCmds.mascot=_stubMascot;
 
 // — VoIP —
 TermCmds['voice-call']=function(args){

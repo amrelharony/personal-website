@@ -1,8 +1,7 @@
 import { execFileSync } from 'node:child_process';
 
-// The runtime uses the self-contained mascot.glb and an HTML initials mark.
-// Leave the OBJ, its source textures and the old logo in the repository.
-export const sourceAsset = /^Assets\/(?:mascot-hq\/|fb\.svg$)/;
+// Retain the old 3D mascot and source textures only in the repository.
+export const sourceAsset = /^Assets\/(?:mascot-hq\/|mascot\.glb$|fb\.svg$)/;
 
 // Be conservative: a new or unrecognized path, including a new build script,
 // should always deploy. Git reports both sides of renames with --no-renames.

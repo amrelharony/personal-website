@@ -1,0 +1,306 @@
+/* Ask Amr is shared by the interactive homepage and the three standalone pages. */
+.amr-launcher, #amr-chat {
+  --amr-surface: #0c1625;
+  --amr-card: #132235;
+  --amr-hover: #192e43;
+  --amr-text: #f5f8ff;
+  --amr-muted: #afc0d5;
+  --amr-accent: #74e8f3;
+  --amr-inverse: #072337;
+  --amr-border: #293c51;
+  --amr-warning: #ff9e96;
+  --amr-font: Inter, 'Segoe UI', system-ui, sans-serif;
+  box-sizing: border-box;
+  color: var(--amr-text);
+  font: 400 16px/1.5 var(--amr-font);
+  -webkit-tap-highlight-color: transparent;
+}
+.light-mode :is(.amr-launcher, #amr-chat) {
+  --amr-surface: #f8fbff;
+  --amr-card: #fff;
+  --amr-hover: #e9f4ff;
+  --amr-text: #0b1d32;
+  --amr-muted: #485d76;
+  --amr-accent: #075eb6;
+  --amr-inverse: #fff;
+  --amr-border: #d3dfed;
+  --amr-warning: #bc251a;
+}
+.amr-launcher {
+  position: fixed;
+  right: max(22px, env(safe-area-inset-right));
+  bottom: calc(48px + env(safe-area-inset-bottom));
+  z-index: 96;
+  width: 78px;
+  height: 132px;
+  background: transparent;
+  border: 0;
+  border-radius: 18px;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+.amr-caption {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  padding: 5px 12px;
+  border: 1px solid color-mix(in srgb, var(--amr-accent) 32%, var(--amr-card));
+  color: var(--amr-accent);
+  background: var(--amr-surface);
+  box-shadow: 0 3px 12px #0002;
+  font: 650 12px/16px var(--amr-font);
+  white-space: nowrap;
+}
+.amr-launcher:is(:hover, :focus-visible) .amr-caption {
+  color: var(--amr-inverse);
+  background: var(--amr-accent);
+}
+.amr-launcher[hidden], #amr-chat [hidden], #amr-chat:not([open]),
+.amr-chat-open .amr-launcher, .zen-mode .amr-launcher { display: none !important }
+.amr-chat-open, .amr-chat-open body { overflow: hidden !important; overscroll-behavior: none }
+#amr-chat {
+  position: fixed;
+  inset: calc(var(--amr-top, 0px) + var(--amr-height, 100dvh) - 20px) max(20px, env(safe-area-inset-right)) auto auto;
+  transform: translateY(-100%);
+  width: min(420px, 100vw - 40px);
+  height: min(634px, var(--amr-height, 100dvh) - 40px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--amr-border);
+  border-radius: 26px;
+  background: var(--amr-surface);
+  box-shadow: 0 30px 80px #02071055, 0 2px 15px #02071020;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  text-align: left;
+  isolation: isolate;
+  color-scheme: dark;
+  container-type: size;
+}
+.light-mode #amr-chat { color-scheme: light }
+#amr-chat::backdrop { background: #02081063; backdrop-filter: blur(3px) }
+#amr-chat *, #amr-chat *::before, #amr-chat *::after { box-sizing: border-box }
+#amr-chat button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  font: 550 14px/1.4 var(--amr-font);
+  color: inherit;
+  background: none;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#amr-chat svg { flex: none; display: block }
+#amr-chat button:disabled { opacity: .52; cursor: default }
+#amr-chat button:enabled:hover { background: var(--amr-hover) }
+.amr-launcher:focus-visible, #amr-chat :is(button, a):focus-visible {
+  outline: 2px solid var(--amr-accent);
+  outline-offset: 2px;
+}
+#amr-chat .amr-top {
+  display: flex;
+  align-items: center;
+  padding: 12px 12px 12px 22px;
+  border-bottom: 1px solid var(--amr-border);
+}
+#amr-chat .amr-title { flex: 1; min-width: 0 }
+#amr-chat .amr-title strong { display: block; font-size: 18px; line-height: 1.25; letter-spacing: -.03em }
+#amr-chat .amr-title span { display: flex; gap: 7px; align-items: center; font-size: 12px; color: var(--amr-muted) }
+#amr-chat .amr-title span::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #38ce98 }
+#amr-chat .amr-more[aria-expanded=true] { background: var(--amr-hover) }
+#amr-options {
+  position: absolute;
+  z-index: 3;
+  top: calc(64px + env(safe-area-inset-top));
+  right: 14px;
+  max-width: min(292px, 100% - 28px);
+  max-height: calc(100% - 82px - env(safe-area-inset-top));
+  overflow-y: auto;
+  padding: 8px;
+  border-radius: 18px;
+  border: 1px solid var(--amr-border);
+  background: var(--amr-card);
+  box-shadow: 0 12px 44px #0004;
+}
+#amr-chat #amr-options > button { justify-content: flex-start; gap: 10px; padding: 4px 10px; width: 100% }
+#amr-chat .amr-confirm { padding: 8px 10px; font-size: 14px }
+#amr-chat .amr-confirm span { display: block }
+#amr-chat .amr-erase { color: var(--amr-warning); margin-left: 16px }
+#amr-options small { display: block; font-size: 12px; padding: 8px 10px 6px; color: var(--amr-muted) }
+#amr-chat .amr-feed {
+  flex: 1;
+  overflow-y: auto;
+  min-height: 0;
+  padding: 16px 20px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--amr-border) transparent;
+}
+#amr-chat .amr-feed:focus-visible { outline: 1px solid var(--amr-accent); outline-offset: -2px }
+#amr-chat .amr-hello {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100%;
+  gap: clamp(20px, 5cqh, 34px);
+  padding-bottom: 10px;
+}
+#amr-chat .amr-intro { display: flex; align-items: center; gap: 16px }
+#amr-chat .amr-host { width: 78px; height: 124px; flex: none; position: relative }
+#amr-chat .amr-intro h2 {
+  color: var(--amr-text);
+  font: 700 clamp(25px, 8cqw, 32px)/1.17 var(--amr-font);
+  margin: 0;
+  letter-spacing: -.045em;
+}
+#amr-chat .amr-intro p { margin: 7px 0 0; color: var(--amr-muted); font-size: 16px; line-height: 1.45; text-wrap: balance }
+#amr-chat .amr-starters { display: grid; gap: 10px }
+#amr-chat .amr-starters button {
+  display: grid;
+  grid-template-columns: 20px 1fr 18px;
+  align-items: center;
+  gap: 13px;
+  padding: 15px;
+  min-height: 58px;
+  border-radius: 16px;
+  border: 1px solid var(--amr-border);
+  background: var(--amr-card);
+  font-size: 14.5px;
+}
+#amr-chat .amr-starters button:hover { background: var(--amr-hover); border-color: var(--amr-accent) }
+#amr-chat .amr-starters svg:first-child { color: var(--amr-accent) }
+#amr-chat .amr-starters svg:last-child { color: var(--amr-muted); width: 17px }
+#amr-chat .amr-message { margin: 0 0 12px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; user-select: text }
+#amr-chat .amr-answer { white-space: pre-wrap }
+#amr-chat .amr-user {
+  background: var(--amr-accent);
+  color: var(--amr-inverse);
+  border-radius: 17px 17px 4px 17px;
+  width: fit-content;
+  max-width: 87%;
+  padding: 9px 14px;
+  margin: 4px 0 18px auto;
+}
+#amr-chat .amr-answer a { color: var(--amr-accent); text-decoration: underline; text-underline-offset: 3px }
+#amr-chat .amr-waiting, #amr-chat .amr-status { color: var(--amr-muted); display: block; font-size: 14px }
+#amr-chat .amr-tools { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--amr-muted) }
+#amr-chat .amr-tools svg { width: 16px }
+#amr-chat .amr-related { display: flex; gap: 7px; flex-wrap: wrap }
+#amr-chat .amr-related button { border: 1px solid var(--amr-border); padding: 6px 14px; border-radius: 30px; font-size: 13px; color: var(--amr-accent) }
+#amr-chat .amr-compose { margin: 0; padding: 8px 16px 12px }
+#amr-chat .amr-field {
+  display: flex;
+  gap: 2px;
+  align-items: flex-end;
+  border-radius: 19px;
+  border: 1px solid var(--amr-border);
+  background: var(--amr-card);
+  padding: 6px;
+}
+#amr-chat .amr-field:focus-within { border-color: var(--amr-accent) }
+#amr-chat textarea {
+  display: block;
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: max(44px, min(150px, 24cqh));
+  padding: 11px 4px 11px 10px;
+  border: 0;
+  background: none;
+  outline: 0;
+  color: var(--amr-text);
+  font: 400 16px/22px var(--amr-font);
+  resize: none;
+  user-select: text;
+}
+#amr-chat textarea::placeholder { color: var(--amr-muted); opacity: 1 }
+#amr-chat .amr-send, #amr-chat .amr-send:enabled:hover { background: var(--amr-accent); color: var(--amr-inverse); border-radius: 14px }
+#amr-chat .amr-send:enabled:hover { filter: brightness(1.08) }
+#amr-chat .amr-voice { color: var(--amr-muted) }
+#amr-chat .amr-recording { color: var(--amr-warning) }
+#amr-chat .amr-note, #amr-chat .amr-hint { display: flex; justify-content: center; gap: 6px; color: var(--amr-muted); font-size: 11.5px; margin-top: 9px; text-align: center }
+#amr-chat .amr-hint { font-size: 13px; padding: 0 6px; margin: 0 0 6px }
+#amr-chat .amr-hint:empty { display: none }
+#amr-chat .amr-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+@media (max-width: 760px), (max-height: 520px) {
+  .amr-launcher {
+    height: 102px;
+    width: 62px;
+    right: max(13px, env(safe-area-inset-right));
+    bottom: calc(40px + env(safe-area-inset-bottom));
+  }
+  .amr-caption { padding: 4px 9px; font-size: 11.5px }
+}
+@media (max-width: 560px), (max-height: 500px) and (pointer: coarse) {
+  #amr-chat {
+    width: 100%;
+    height: var(--amr-height, 100dvh);
+    inset: var(--amr-top, 0px) 0 auto;
+    transform: none;
+    border: 0;
+    border-radius: 0;
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  #amr-chat .amr-top { padding-top: calc(10px + env(safe-area-inset-top)) }
+  #amr-chat .amr-compose { padding-bottom: calc(10px + env(safe-area-inset-bottom)) }
+}
+@container (max-width: 355px) {
+  #amr-chat .amr-feed { padding: 14px }
+  #amr-chat .amr-compose { padding-inline: 10px }
+  #amr-chat .amr-starters button { padding: 11px; gap: 10px; font-size: 14px }
+  #amr-chat .amr-note { font-size: 10.5px }
+  #amr-chat .amr-intro { gap: 10px }
+}
+@container (max-height: 550px) {
+  #amr-chat .amr-top { padding-block: 4px }
+  #amr-chat .amr-hello { gap: 12px }
+  #amr-chat .amr-host { width: 60px; height: 98px }
+  #amr-chat .amr-starters { gap: 7px }
+  #amr-chat .amr-starters button { min-height: 46px; padding-block: 10px }
+  #amr-chat .amr-note span { display: none }
+  #amr-chat .amr-note:has(output[hidden]) { margin: 0 }
+}
+@media print { .amr-launcher, #amr-chat { display: none !important } }
+
+#amr-chat .amr-top .amr-host { width: 34px; height: 50px; margin: -4px 12px -4px -6px }
+
+/* Reserve a separate lane for the daily challenge and achievement toasts. */
+body:has(.amr-launcher) :is(.challenge-hud, .trophy-toast) {
+  right: calc(max(22px, env(safe-area-inset-right)) + 94px);
+  max-width: calc(100vw - 142px);
+  bottom: calc(14px + env(safe-area-inset-bottom));
+}
+body:has(.amr-launcher) .trophy-toast { bottom: calc(54px + env(safe-area-inset-bottom)) }
+@media (max-width: 760px), (max-height: 520px) {
+  body:has(.amr-launcher) :is(.challenge-hud, .trophy-toast) {
+    right: calc(max(13px, env(safe-area-inset-right)) + 78px);
+    max-width: calc(100vw - 112px);
+  }
+}
+@container (min-width: 570px) and (max-height: 490px) {
+  #amr-chat .amr-hello { flex-direction: row; align-items: center; gap: 20px; padding: 0 }
+  #amr-chat .amr-intro { width: 37%; flex-direction: column; gap: 4px; text-align: center }
+  #amr-chat .amr-intro h2 { font-size: 22px }
+  #amr-chat .amr-intro p { font-size: 14px; margin-top: 2px }
+  #amr-chat .amr-starters { flex: 1 }
+}
+
+@media screen and (max-width: 760px) {
+  body:has(.amr-launcher) footer.bar { padding-bottom: calc(154px + env(safe-area-inset-bottom)) }
+  body:has(.amr-launcher) .feature .actions .cta { max-width: calc(100vw - 114px) }
+}

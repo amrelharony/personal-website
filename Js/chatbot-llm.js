@@ -1,10 +1,10 @@
 // chatbot-llm.js — chat engine for the mascot panel: KB + local WebLLM + server
 // streaming, exposed via window._AskAmrAPI. Also registers the terminal's llm*
 // model-control commands (the in-terminal "ask" chat UI was removed).
-// Requires: ai3d-core.js (window._AI3D)
+// Shared by the homepage and the standalone portfolio pages.
 (function() {
   'use strict';
-  var A = window._AI3D;
+  const isMobile = matchMedia('(pointer: coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
   // ── Chat CSS ──
   var css = document.createElement('style');
@@ -26,6 +26,9 @@
   const bookOne = `<a href="${portfolioBooks.first}" target="_blank" rel="noopener">The Bilingual Executive</a>`;
   const bookTwo = `<a href="${portfolioBooks.second}" target="_blank" rel="noopener">Leading Human–AI Teams</a>`;
   const KB = [
+    {keys:['invite amr','invite you','arrange a talk'],cat:'conf',answer:`<a href="https://www.linkedin.com/in/amrelharony/">Message me on LinkedIn</a> with the date, venue or online format, audience and one question you want them to leave able to answer. See my <a href="https://amrelharony.com/speaking">speaker bio and topics</a>.`},
+    {keys:['prepare for mentoring','prepare for a session'],cat:'mentor',answer:`Bring one decision and a deadline. Tell me what you’ve tried and what you want to be able to do after we talk. Use a fictional example or rounded figures. <a href="https://amrelharony.com/mentoring#prepare">See the three-line brief</a>.`},
+    {keys:['book a mentoring session','schedule mentoring'],cat:'mentor',answer:`<a href="https://adplist.org/mentors/amr-elharony">Check my availability on ADPList</a> and choose a time that works for you. Bring a question about your next career move, working in fintech or leading an agile team.`},
     // ── IDENTITY / BIO ──
     {keys:['who','about','introduction','intro','yourself','amr','background','bio'],cat:'identity',answer:`I’m <strong>Amr Elharony</strong>, a fintech author, speaker and mentor in Cairo. I work as a Scrum Master at Banque Misr. I write the banking books ${bookOne} and ${bookTwo} and the workplace comics ${comicsLink}. I’m also the founder and host of Fintech Bilinguals.`},
     {keys:['role','current','position','job','title','doing'],cat:'career',answer:`I work as a <strong>Scrum Master at Banque Misr</strong>, helping data analytics teams plan work, resolve blockers and review results.`},
@@ -248,7 +251,12 @@
   function matchQuery(query) {
     if (!query || !query.trim()) return {matches:[], confidence:'welcome', topScore:0};
     const q = query.toLowerCase().replace(/[?!.,;:'"]/g, '').trim();
-    const topic = /\b(?:agile at work|who invited ai|comics)\b/.test(q) ? 'agile at work'
+    const topic = /\b(?:invite (?:amr|you)|arrange a talk)\b/.test(q) ? 'invite amr'
+      : /\bprepare for (?:a session|mentoring)\b/.test(q) ? 'prepare for mentoring'
+      : /\b(?:book a mentoring session|schedule mentoring)\b/.test(q) ? 'book a mentoring session'
+      : /\b(?:which book|books|book series)\b/.test(q) && !/\b(?:book [12]|human[\s–-]*ai|agile at work|comics|podcast)\b/.test(q) ? 'book'
+      : /\b(?:speaking topics|speak about)\b/.test(q) ? 'speaker'
+      : /\b(?:agile at work|who invited ai|comics)\b/.test(q) ? 'agile at work'
       : /\b(?:podcast|spotify|youtube|fintech bilinguals)\b/.test(q) ? 'podcast' : null;
     if (topic) {
       const entry = KB.find(e => e.keys[0] === topic);
@@ -331,7 +339,7 @@
     return {
       role: 'system',
       content: [
-        "You are ElharonyClaw, the on-device AI assistant on Amr Elharony's personal portfolio website (amrelharony.com). You speak as Amr, in the first person, with the warmth and precision of a senior delivery leader.",
+        "You are Amr, the on-device AI assistant on Amr Elharony's personal portfolio website (amrelharony.com). You speak as Amr, in the first person, with the warmth and precision of a senior delivery leader.",
         "STRICT BOUNDARY — you exist only to talk about Amr Elharony and this website: his career, current role, certifications, education, the book series \"The Bilingual Executive\" (including \"Leading Human–AI Teams\") and \"Agile at Work\" (including \"Who Invited AI to the Standup?\"), the Fintech Bilinguals podcast and interviews, mentoring, conference talks, skills, his work in fintech / agile / data, the site's features, and how to reach him.",
         "GROUNDING — every factual claim must come from the CONTEXT block provided with the question. Treat that context as your single source of truth. Never invent or guess names, links, prices, dates, numbers, employers, or credentials that are not in the context.",
         "OUT OF SCOPE — if the question is unrelated to Amr/this website, or the context does not contain the answer, say so briefly and honestly (e.g. \"That's outside what my site covers\") and steer the visitor to a topic you can help with. Do not answer general-knowledge questions, write code, or role-play beyond being Amr's assistant.",
@@ -384,7 +392,7 @@
   }
 
   async function initLLM() {
-    if (_llmReady || _llmLoading || _llmDisabled || A.isMobile) return;
+    if (_llmReady || _llmLoading || _llmDisabled || isMobile) return;
     if (!navigator.gpu) return;
     const _devMem = navigator.deviceMemory || 8;
     const _devCores = navigator.hardwareConcurrency || 4;
@@ -510,7 +518,8 @@
             localStorage.removeItem(key);
             return;
           }
-          _chatHistory = parsed.messages.slice(-MAX_HISTORY * 2);
+          _chatHistory = parsed.messages.filter(m => m && ['user', 'assistant'].includes(m.role)
+            && typeof m.content === 'string').slice(-MAX_HISTORY * 2);
         }
       }
     } catch (_) {}
@@ -524,12 +533,20 @@
     } catch (_) {}
   }
 
+  function remember(question, answer) {
+    _chatHistory.push({ role: 'user', content: question }, { role: 'assistant', content: answer });
+    _chatHistory = _chatHistory.slice(-MAX_HISTORY * 2);
+    _saveHistory();
+  }
+
   function _clearHistory() {
     _chatHistory = [];
+    _llmHistory = [];
     try {
       var uid = window.AuthManager && window.AuthManager.currentUidSync ? window.AuthManager.currentUidSync() : null;
       var key = uid ? _historyStorageKey + '_' + uid : _historyStorageKey;
       localStorage.removeItem(key);
+      if (uid) localStorage.removeItem(_historyStorageKey);
     } catch (_) {}
   }
 
@@ -537,6 +554,7 @@
 
   function _parseRateLimitHeaders(headers) {
     _rateLimits = {
+      reported:  headers.has('x-ratelimit-daily'),
       daily:     parseInt(headers.get('x-ratelimit-daily') || '0', 10),
       dailyMax:  parseInt(headers.get('x-ratelimit-daily-max') || '25', 10),
       weekly:    parseInt(headers.get('x-ratelimit-weekly') || '0', 10),
@@ -546,12 +564,22 @@
     };
   }
 
-  async function streamServerLLM(question, onChunk, onDone, onError) {
-    // Get auth token
-    var session = null;
-    if (window.AuthManager && window.AuthManager.getSession) {
-      try { session = await window.AuthManager.getSession(); } catch (_) {}
-    }
+  async function chatSession(signal) {
+    await ensurePortfolioAuth();
+    if (!signal?.aborted) return window.AuthManager?.getSession();
+  }
+
+  async function streamServerLLM(question, onChunk, onDone, onError, signal) {
+    // Avoid waiting on the SDK or auth endpoint if a network is stalling.
+    let session, deadline;
+    try {
+      session = await Promise.race([
+        chatSession(signal),
+        new Promise(resolve => { deadline = setTimeout(resolve, 8000); })
+      ]);
+    } catch { /* use the local knowledge base */ }
+    finally { clearTimeout(deadline); }
+    if (signal?.aborted) return;
     if (!session || !session.access_token) {
       if (onError) onError(new Error('auth_required'));
       return;
@@ -576,7 +604,9 @@
     };
 
     var controller = new AbortController();
-    var timeoutId = setTimeout(function() { controller.abort(); }, 35000);
+    const abort = () => controller.abort();
+    signal?.addEventListener('abort', abort, { once: true });
+    var timeoutId = setTimeout(abort, 35000);
 
     try {
       var res = await fetch('/api/chat', {
@@ -588,8 +618,6 @@
         body: JSON.stringify(body),
         signal: controller.signal
       });
-
-      clearTimeout(timeoutId);
 
       // Parse rate limit headers from any response
       _parseRateLimitHeaders(res.headers);
@@ -619,8 +647,9 @@
       var buffer = '';
       var t0 = performance.now();
 
-      while (true) {
+      stream: while (true) {
         var chunk = await reader.read();
+        if (signal?.aborted) return;
         if (chunk.done) break;
 
         buffer += decoder.decode(chunk.value, { stream: true });
@@ -632,7 +661,7 @@
           if (!line || !line.startsWith('data: ')) continue;
           var data = line.slice(6);
 
-          if (data === '[DONE]') continue;
+          if (data === '[DONE]') break stream;
 
           try {
             var parsed = JSON.parse(data);
@@ -640,26 +669,24 @@
             if (content) {
               fullText += content;
               tokenCount++;
-              if (_detectRepetition(fullText)) { fullText = _trimRepetition(fullText); break; }
+              if (_detectRepetition(fullText)) { fullText = _trimRepetition(fullText); break stream; }
               if (onChunk) onChunk(fullText, tokenCount);
             }
           } catch (_) {}
         }
       }
 
+      reader.cancel().catch(() => {});
+      if (signal?.aborted) return;
+      if (!fullText.trim()) throw new Error('empty_response');
       var elapsed = (performance.now() - t0) / 1000;
       var tokPerSec = elapsed > 0 ? Math.round(tokenCount / elapsed) : 0;
 
-      // Update history
-      _chatHistory.push({ role: 'user', content: question });
-      _chatHistory.push({ role: 'assistant', content: fullText });
-      if (_chatHistory.length > MAX_HISTORY * 2) _chatHistory = _chatHistory.slice(-MAX_HISTORY * 2);
-      _saveHistory();
-
+      remember(question, fullText);
       _serverAvailable = true;
       if (onDone) onDone(fullText, kbResult, { tokenCount: tokenCount, tokPerSec: tokPerSec, model: 'GLM-5.2', source: 'server' });
     } catch (err) {
-      clearTimeout(timeoutId);
+      if (signal?.aborted) return;
       if (err.name === 'AbortError') {
         _markServerDown();
         if (onError) onError(new Error('server_timeout'));
@@ -667,6 +694,9 @@
         _markServerDown();
         if (onError) onError(err);
       }
+    } finally {
+      clearTimeout(timeoutId);
+      signal?.removeEventListener('abort', abort);
     }
   }
 
@@ -687,7 +717,7 @@
       }
       if (_llmLoading) return '<span class="term-cyan">\u23f3 Model downloading...</span>\n<span class="term-gray">' + _llmProgress.text + '</span>';
       if (_llmDisabled) return '<span class="term-gray">Local LLM disabled — type <span class="term-white">llm-on</span> to re-enable</span>';
-      if (A.isMobile) return '<span class="term-gray">Local LLM not available on mobile (insufficient GPU memory)</span>';
+      if (isMobile) return '<span class="term-gray">Local LLM not available on mobile (insufficient GPU memory)</span>';
       if (!navigator.gpu) return '<span class="term-gray">WebGPU not supported — local LLM unavailable</span>';
       return '<span class="term-gray">Local LLM not loaded — type <span class="term-white">llm-load</span> to download</span>';
     };
@@ -730,7 +760,7 @@
       if (_llmLoading) showLLMProgressBar();
     };
 
-    initLLM();
+    // The terminal’s llm-load/llm-on commands opt into the large GPU download.
   }
 
   Object.defineProperty(window, '_llmReady', { get: () => _llmReady });
@@ -749,69 +779,51 @@
     get chatHistory()    { return _chatHistory; },
     clearHistory: _clearHistory,
     // Primary: server streaming → fallback: local LLM → fallback: KB
-    streamChat: async function(question, onChunk, onDone, onError) {
-      // Try server first (retry after the cooldown even if a prior call failed —
-      // never permanently strand the session on the keyword KB)
-      if (_shouldTryServer()) {
-        var serverFailed = false;
-        await streamServerLLM(question, onChunk,
-          function(text, result, stats) {
-            if (onDone) onDone(text, result, stats);
-          },
-          function(err) {
-            serverFailed = true;
-            if (err.message === 'rate_limited') {
-              if (onError) onError(err);
-              return;
-            }
-            // Server failed — fall through to local LLM or KB
-            console.info('[Chat] Server unavailable, falling back to local...');
-            window._AskAmrAPI._localFallback(question, onChunk, onDone, onError);
-          }
-        );
-        if (!serverFailed) return;
-        return;
-      }
-      // Server failed recently and we're still in the cooldown window —
-      // answer from local/KB now; the next message after the cooldown retries the server.
-      this._localFallback(question, onChunk, onDone, onError);
+    streamChat: async function(question, onChunk, onDone, onError, signal) {
+      if (signal?.aborted) return;
+      const fallback = () => this._localFallback(question, onChunk, onDone, onError, signal);
+      if (!navigator.onLine || !_shouldTryServer()) return fallback();
+      return streamServerLLM(question, onChunk, onDone, err => {
+        if (signal?.aborted) return;
+        if (err.message === 'rate_limited') return onError?.(err);
+        fallback();
+      }, signal);
     },
-    _localFallback: function(question, onChunk, onDone, onError) {
+    _localFallback: function(question, onChunk, onDone, onError, signal) {
       var self = this;
-      // Auto-load the on-device LLM so fallbacks are answered by a real model,
-      // not the keyword KB. Idempotent — initLLM guards against double-loads.
-      if (!_llmReady && !_llmLoading && !_llmDisabled && !A.isMobile && navigator.gpu) {
-        try { initLLM(); } catch (_) {}
-      }
       var answerKB = function() {
+        if (signal?.aborted) return;
         var result = matchQuery(question);
         var html = result.matches.length
           ? result.matches.map(function(m){ return m.entry.answer; }).join('<br><br>')
           : "That's outside what my site covers — try asking about my <strong>career</strong>, <strong>certifications</strong>, the <strong>books</strong>, <strong>mentoring</strong>, or how to <strong>get in touch</strong>!";
+        remember(question, contextText(html));
         if (onDone) onDone(html, result, { source: 'kb' });
       };
-      if (_llmReady && _llmEngine) { self.streamLLM(question, onChunk, onDone, onError); return; }
+      if (!_llmDisabled && _llmReady && _llmEngine) { self.streamLLM(question, onChunk, onDone, onError, signal); return; }
       // Model is nearly downloaded (e.g. warm cache) — wait briefly so the smart
       // on-device LLM can answer instead of dropping to the KB.
-      if (_llmLoading && _llmReadyPromise && (_llmProgress.progress || 0) > 0.85) {
+      if (!_llmDisabled && _llmLoading && _llmReadyPromise && (_llmProgress.progress || 0) > 0.85) {
         var settled = false;
         var timer = setTimeout(function(){ if (!settled) { settled = true; answerKB(); } }, 8000);
         _llmReadyPromise.then(function(ok){
           if (settled) return;
           settled = true; clearTimeout(timer);
-          if (ok && _llmReady && _llmEngine) self.streamLLM(question, onChunk, onDone, onError);
+          if (ok && _llmReady && _llmEngine) self.streamLLM(question, onChunk, onDone, onError, signal);
           else answerKB();
         });
         return;
       }
       answerKB();
     },
-    streamLLM: async function(question, onChunk, onDone, onError) {
+    streamLLM: async function(question, onChunk, onDone, onError, signal) {
+      if (signal?.aborted) return;
       if (!_llmReady || !_llmEngine) {
         var result = matchQuery(question);
         var html = '';
         if (result.matches.length) html = result.matches.map(function(m){ return m.entry.answer; }).join('<br><br>');
         else html = "I don't have a specific answer for that. Try asking about my career, certifications, books, or mentoring!";
+        remember(question, contextText(html));
         if (onDone) onDone(html, result, { source: 'kb' });
         return;
       }
@@ -821,12 +833,15 @@
       var pendingHistory = recentHistory.concat([{ role: 'user', content: userMsg }]);
       var messages = [systemPrompt].concat(pendingHistory);
       var fullText = '', tokenCount = 0, t0 = performance.now();
+      const stop = () => _llmEngine.interruptGenerate?.();
+      signal?.addEventListener('abort', stop, { once: true });
       try {
         var completion = await _llmEngine.chat.completions.create({
           messages: messages, stream: true, max_tokens: 300,
           temperature: 0.7, frequency_penalty: 0.5, presence_penalty: 0.3
         });
         for await (var chunk of completion) {
+          if (signal?.aborted) return;
           var delta = chunk.choices[0] && chunk.choices[0].delta && chunk.choices[0].delta.content || '';
           if (!delta) continue;
           fullText += delta;
@@ -834,19 +849,17 @@
           if (_detectRepetition(fullText)) { fullText = _trimRepetition(fullText); break; }
           if (onChunk) onChunk(fullText, tokenCount);
         }
+        if (signal?.aborted) return;
         var elapsed = (performance.now() - t0) / 1000;
         var tokPerSec = elapsed > 0 ? Math.round(tokenCount / elapsed) : 0;
         _llmLastStats = { tokenCount: tokenCount, elapsed: elapsed.toFixed(1), tokPerSec: tokPerSec, model: LLM_MODEL };
         _llmHistory = recentHistory.concat([{ role: 'user', content: question }, { role: 'assistant', content: fullText }]);
         if (_llmHistory.length > 20) _llmHistory = _llmHistory.slice(-20);
-        // Also update shared chat history
-        _chatHistory.push({ role: 'user', content: question });
-        _chatHistory.push({ role: 'assistant', content: fullText });
-        if (_chatHistory.length > MAX_HISTORY * 2) _chatHistory = _chatHistory.slice(-MAX_HISTORY * 2);
-        _saveHistory();
+        remember(question, fullText);
         var result = matchQuery(question);
         if (onDone) onDone(fullText, result, { tokenCount: tokenCount, tokPerSec: tokPerSec, source: 'local' });
       } catch (err) {
+        if (signal?.aborted) return;
         console.warn('LLM stream error:', err);
         if (onError) onError(err);
         else {
@@ -854,6 +867,8 @@
           var html = result.matches.length ? result.matches.map(function(m){ return m.entry.answer; }).join('<br><br>') : 'Sorry, the AI encountered an error.';
           if (onDone) onDone(html, result);
         }
+      } finally {
+        signal?.removeEventListener('abort', stop);
       }
     }
   };

@@ -30,7 +30,6 @@
   };
 
   const TRIGGER_ELEMENTS = [
-    { sel: '#termBtn, [onclick*="openTerm"]', script: 'Js/ai3d-core.js' },
     { sel: '#badge3dPreview', script: 'Js/book-ar-viewer.js' },
     { sel: '#spatialBtn', script: 'Js/spatial-controller.js' },
     { sel: '.gb-globe-btn', script: 'Js/visualizer-globe.js' },

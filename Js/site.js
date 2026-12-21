@@ -1,22 +1,5 @@
 if (location.hostname === 'www.amrelharony.com') { location.replace(location.href.replace('://www.', '://')); }
 
-// These destination links also drive the terminal, command palette and voice controls.
-const portfolioBooks = Object.freeze({
-    library: 'https://amrelharony.com/books',
-    agile: 'https://amrelharony.com/books#agile-at-work',
-    podcast: 'https://open.spotify.com/show/08ztyXxTyUnh7HOIytwTRg',
-    streams: 'https://www.youtube.com/@amrmelharony/streams',
-    series: 'https://bilingualexecutive.amrelharony.com/',
-    first: 'https://bilingualexecutive.amrelharony.com/the-bilingual-executive/',
-    second: 'https://bilingualexecutive.amrelharony.com/human-ai/',
-    card(url) { return document.querySelector(`a.lk[href="${url}"]`); },
-    open(url) {
-        const card = this.card(url);
-        if (card) card.click();
-        else window.open(url, '_blank', 'noopener');
-    }
-});
-
 // ═══ GLOBAL SUSPEND / REVIVE SYSTEM ═══
 (function() {
   'use strict';
@@ -78,12 +61,6 @@ const portfolioBooks = Object.freeze({
     }).catch(function() {});
   }
 })();
-
-const _SB_URL = 'https://ninughddcomniliqimlu.supabase.co';
-const _SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5pbnVnaGRkY29tbmlsaXFpbWx1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE4MjI5MzEsImV4cCI6MjA4NzM5ODkzMX0.50OkvD0C7AtQBhbUVd-RItVDpegUcDLyGT0kFIPhNyE';
-const _sb = window.supabase ? window.supabase.createClient(_SB_URL, _SB_KEY) : null;
-window._sb = _sb;
-window._SB_URL = _SB_URL;
 
 function _fetchT(url,opts,ms){ms=ms||8000;var c=new AbortController();var t=setTimeout(function(){c.abort();},ms);opts=opts||{};opts.signal=c.signal;return fetch(url,opts).finally(function(){clearTimeout(t);});}
 window._fetchT=_fetchT;
@@ -256,7 +233,6 @@ else{setTimeout(()=>{initP();window._registerLoop('particles-fb',drawP);},100);}
 
 loadLake().then(()=>{if(window._lake&&window._lake.waitReady){window._lake.waitReady().then(()=>{const s=localStorage.getItem('streak'),l=localStorage.getItem('lastVisit');if(s)window._lake.put('meta','streak',s);if(l)window._lake.put('meta','lastVisit',l);}).catch(e=>{console.warn('[lake] Ready failed:',e.message);});}}).catch(e=>{console.warn('[lake] Load failed:',e.message);});
 setTimeout(()=>{loadPrefetch().catch(e=>{console.warn('[prefetch] Load failed:',e.message);});},5000);
-if('requestIdleCallback' in window){requestIdleCallback(()=>{loadMascot();},{timeout:6000});}else{setTimeout(()=>{loadMascot();},5000);}
 loadPressure().catch(e=>{console.warn('[pressure] Load failed:',e.message);});
 loadBiometric().catch(e=>{console.warn('[biometric] Load failed:',e.message);});
 loadSonification().catch(e=>{console.warn('[sonification] Load failed:',e.message);});
@@ -264,7 +240,9 @@ loadCrossWindow().catch(e=>{console.warn('[crossWindow] Load failed:',e.message)
 addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;},{passive:true});
 addEventListener('touchmove',e=>{if(e.touches[0]){mouse.x=e.touches[0].clientX;mouse.y=e.touches[0].clientY;}},{passive:true});
 addEventListener('touchend',()=>{mouse.x=-9999;mouse.y=-9999;});
-if(typeof DeviceOrientationEvent!=='undefined'){if(typeof DeviceOrientationEvent.requestPermission==='function'){document.body.addEventListener('touchstart',function g(){DeviceOrientationEvent.requestPermission().then(r=>{if(r==='granted')addEventListener('deviceorientation',oG);}).catch(()=>{});document.body.removeEventListener('touchstart',g);},{once:true});}else addEventListener('deviceorientation',oG);}
+// Amr's explicit tilt control requests motion permission on iOS. Keep the
+// particle effect passive so a first tap on the site never opens a prompt.
+if (window.DeviceOrientationEvent) addEventListener('deviceorientation',oG);
 function oG(e){if(e.gamma!=null)gy.x=e.gamma;if(e.beta!=null)gy.y=e.beta;}
 
 // ═══ CURSOR ═══
@@ -475,16 +453,7 @@ function initShake() {
         }
     }
 
-    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
-        document.body.addEventListener('touchstart', function rp() {
-            DeviceMotionEvent.requestPermission().then(r => {
-                if (r === 'granted') window.addEventListener('devicemotion', handleMotion);
-            }).catch(() => {});
-            document.body.removeEventListener('touchstart', rp);
-        }, { once: true });
-    } else if (typeof DeviceMotionEvent !== 'undefined') {
-        window.addEventListener('devicemotion', handleMotion);
-    }
+    if (window.DeviceMotionEvent) window.addEventListener('devicemotion', handleMotion);
 }
 function flashSection(){}
 document.addEventListener('keydown',e=>{
@@ -1291,14 +1260,6 @@ function loadAI3DCore(){
   _ai3dCorePromise=_loadScript('Js/ai3d-core.js').then(function(){_ai3dCoreLoaded=true;}).catch(function(){_ai3dCorePromise=null;throw new Error('ai3d-core load failed');});
   return _ai3dCorePromise;
 }
-var _chatbotLoaded=false,_chatbotPromise=null;
-function loadChatbot(){
-  if(window._prefetch)window._prefetch.recordHit('Js/chatbot-llm.js');
-  if(_chatbotLoaded)return Promise.resolve();
-  if(_chatbotPromise)return _chatbotPromise;
-  _chatbotPromise=loadAI3DCore().then(function(){return _loadScript('Js/chatbot-llm.js');}).then(function(){_chatbotLoaded=true;}).catch(function(){_chatbotPromise=null;if(window.UniToast)window.UniToast('Failed to load AI chatbot');});
-  return _chatbotPromise;
-}
 var _book3dLoaded=false,_book3dPromise=null;
 function loadBook3D(){
   if(window._prefetch)window._prefetch.recordHit('Js/book-ar-viewer.js');
@@ -1323,14 +1284,7 @@ function loadGlobe(){
   _globePromise=loadAI3DCore().then(function(){return _loadScript('Js/visualizer-globe.js');}).then(function(){_globeLoaded=true;}).catch(function(){_globePromise=null;if(window.UniToast)window.UniToast('Failed to load globe');});
   return _globePromise;
 }
-var _mascotLoaded=false,_mascotPromise=null;
-function loadMascot(){
-  if(_mascotLoaded)return Promise.resolve();
-  if(_mascotPromise)return _mascotPromise;
-  _mascotPromise=loadChatbot().then(function(){return _loadScript('Js/mascot-assistant.js');}).then(function(){_mascotLoaded=true;}).catch(function(){_mascotPromise=null;});
-  return _mascotPromise;
-}
-function loadAI3D(){return Promise.all([loadChatbot(),loadBook3D(),loadDataMesh(),loadGlobe()]);}
+function loadAI3D(){return Promise.all([loadBook3D(),loadDataMesh(),loadGlobe()]);}
 window._close3D=function(){};
 // AI/3D TermCmds stubs → moved to terminal-commands.js
 

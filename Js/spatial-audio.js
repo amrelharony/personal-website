@@ -1,7 +1,7 @@
 
 // ═══════════════════════════════════════════════════════════════
 // SPATIAL UI AUDIO — Web Audio API synthesized sounds
-// Unmuted by default. Toggle via terminal: > audio on / audio off
+// Silent until opted in. Toggle via terminal: > audio on / audio off
 // ═══════════════════════════════════════════════════════════════
 (function SpatialAudioModule() {
   'use strict';
@@ -10,7 +10,9 @@
 
   let ctx = null;
   let masterGain = null;
-  let enabled = true;
+  let enabled = false;
+  try { enabled = localStorage.getItem('audio_enabled') === '1'; } catch {}
+  window._syncAudioBtn?.(enabled);
   let hadUserGesture = false;
 
   function markGesture() {
@@ -24,7 +26,7 @@
   document.addEventListener('keydown', markGesture, { capture: true, once: true });
 
   function getCtx() {
-    if (!hadUserGesture) return null;
+    if (!enabled || !hadUserGesture) return null;
     if (!ctx) {
       try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
       catch(e) { return null; }
@@ -158,7 +160,9 @@
     },
     toggle: (on) => {
       enabled = typeof on === 'boolean' ? on : !enabled;
-      localStorage.setItem('audio_enabled', enabled ? '1' : '0'); _lakePref('audio_enabled',enabled?'1':'0');
+      const value = enabled ? '1' : '0';
+      try { localStorage.setItem('audio_enabled', value); } catch {}
+      _lakePref?.('audio_enabled', value);
       if (enabled) blip(800, 0.05, 0, 'sine', 0.06);
       return enabled;
     }
