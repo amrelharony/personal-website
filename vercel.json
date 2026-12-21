@@ -30,6 +30,7 @@
     }
   ],
   "redirects": [
+    { "source": "/feed.xml", "destination": "https://fintechbilinguals.amrelharony.com/feed.xml", "permanent": true },
     { "source": "/index.html", "destination": "/", "permanent": true },
     { "source": "/_index.html", "destination": "/", "permanent": true },
     { "source": "/books.html", "destination": "/books", "permanent": true },

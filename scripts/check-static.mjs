@@ -145,6 +145,11 @@ if (!/^\s*Sitemap:\s*https?:\/\/\S+/im.test(robots)) {
 // ── 7. vercel.json "/" rewrite target exists ──────────────────────────────
 try {
   const vercel = JSON.parse(read('vercel.json'));
+  const rss = vercel.redirects?.find(r => r.source === '/feed.xml');
+  if (!rss?.permanent || rss.destination !== 'https://fintechbilinguals.amrelharony.com/feed.xml' ||
+      !read('_index.html').includes('href="' + rss.destination + '"')) {
+    fail('The original RSS URL must redirect permanently to the feed advertised by the homepage');
+  }
   for (const rw of vercel.rewrites || []) {
     const dest = (rw.destination || '').replace(/^\//, '');
     // only check rewrites to a static html file in the repo
