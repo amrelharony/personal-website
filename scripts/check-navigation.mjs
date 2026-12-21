@@ -46,7 +46,7 @@ console.log('Navigation during startup and secondary tab cleanup passed.');
 
 // A failed OPFS capability probe must release the tab's ownership. Other
 // tabs can then read and write directly, even if one had a request in flight.
-for (const role of ['owner', 'secondary']) {
+for (const role of ['owner', 'secondary', 'private']) {
   const window = new EventTarget();
   const storage = new Map();
   let channel;
@@ -58,13 +58,20 @@ for (const role of ['owner', 'secondary']) {
     receive(t) { this.dispatchEvent(new MessageEvent('message', {data: {t}})); }
     close() { this.closed = true; }
   }
+  let workerStarted = false;
   class UnsupportedWorker {
+    constructor() { workerStarted = true; }
     postMessage({id}) { this.onmessage({data: {id, result: {ok: false}}}); }
     terminate() {}
   }
   runInNewContext(source, {
     window, Worker: UnsupportedWorker, BroadcastChannel: Channel,
-    navigator: {storage: {getDirectory() {}, persist: async () => false}},
+    navigator: {storage: {
+      async getDirectory() {
+        if (role === 'private') throw new DOMException('Storage unavailable', 'SecurityError');
+      },
+      persist: async () => false
+    }},
     localStorage: {getItem: key => storage.get(key), setItem: (key, val) => storage.set(key, val)},
     setTimeout: (fn, ms) => { if (ms === 200) queueMicrotask(fn); },
     clearTimeout() {}, setInterval() { return 1; }, clearInterval() {}
@@ -79,6 +86,7 @@ for (const role of ['owner', 'secondary']) {
     assert.equal(await lake.get('prefs', 'test'), 'pending');
   }
   assert.equal(lake.mode, 'fallback');
+  assert.equal(workerStarted, role === 'owner');
   assert.equal(lake.isMaster, false);
   assert.equal(channel.closed, true);
   lake.put('prefs', 'test', 'saved');

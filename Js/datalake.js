@@ -336,7 +336,16 @@
   // ═══════════════════════════════════════════════════
   // WORKER INITIALIZATION (master only)
   // ═══════════════════════════════════════════════════
-  function initWorker() {
+  async function initWorker() {
+    // Some private browsing contexts advertise OPFS but deny access. Check
+    // before downloading SQLite, so the fallback also works on a slow link.
+    try {
+      await navigator.storage.getDirectory();
+    } catch {
+      useFallback();
+      return;
+    }
+    if (destroyed || mode === 'fallback') return;
     return new Promise((resolve) => {
       try {
         worker = new Worker('Js/datalake-worker.js', { type: 'module' });

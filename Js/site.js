@@ -1363,7 +1363,7 @@ function loadPrefetch(){
   prefetchLoadPromise=new Promise((resolve,reject)=>{
     const s=document.createElement('script');s.src='Js/prefetch.js';
     s.onload=()=>{prefetchLoaded=true;resolve();};
-    s.onerror=()=>{prefetchLoadPromise=null;reject();};
+    s.onerror=()=>{prefetchLoadPromise=null;reject(new Error('Could not load '+s.getAttribute('src')));};
     document.head.appendChild(s);
   });
   return prefetchLoadPromise;
@@ -1376,7 +1376,7 @@ function loadPressure(){
   pressureLoadPromise=new Promise((resolve,reject)=>{
     const s=document.createElement('script');s.src='Js/compute-pressure.js';
     s.onload=()=>{pressureLoaded=true;resolve();};
-    s.onerror=()=>{pressureLoadPromise=null;reject();};
+    s.onerror=()=>{pressureLoadPromise=null;reject(new Error('Could not load '+s.getAttribute('src')));};
     document.head.appendChild(s);
   });
   return pressureLoadPromise;
@@ -1389,7 +1389,7 @@ function loadBiometric(){
   biometricLoadPromise=new Promise((resolve,reject)=>{
     const s=document.createElement('script');s.src='Js/biometric-risk.js';
     s.onload=()=>{biometricLoaded=true;resolve();};
-    s.onerror=()=>{biometricLoadPromise=null;reject();};
+    s.onerror=()=>{biometricLoadPromise=null;reject(new Error('Could not load '+s.getAttribute('src')));};
     document.head.appendChild(s);
   });
   return biometricLoadPromise;
@@ -1402,7 +1402,7 @@ function loadSonification(){
   sonoLoadPromise=new Promise((resolve,reject)=>{
     const s=document.createElement('script');s.src='Js/sonification.js';
     s.onload=()=>{sonoLoaded=true;resolve();};
-    s.onerror=()=>{sonoLoadPromise=null;reject();};
+    s.onerror=()=>{sonoLoadPromise=null;reject(new Error('Could not load '+s.getAttribute('src')));};
     document.head.appendChild(s);
   });
   return sonoLoadPromise;
@@ -1415,7 +1415,7 @@ function loadCrossWindow(){
   cwLoadPromise=new Promise((resolve,reject)=>{
     const s=document.createElement('script');s.src='Js/crosswindow.js';
     s.onload=()=>{cwLoaded=true;resolve();};
-    s.onerror=()=>{cwLoadPromise=null;reject();};
+    s.onerror=()=>{cwLoadPromise=null;reject(new Error('Could not load '+s.getAttribute('src')));};
     document.head.appendChild(s);
   });
   return cwLoadPromise;
@@ -1428,7 +1428,7 @@ function loadLake(){
   lakeLoadPromise=new Promise((resolve,reject)=>{
     const s=document.createElement('script');s.src='Js/datalake.js';
     s.onload=()=>{lakeLoaded=true;resolve();};
-    s.onerror=()=>{lakeLoadPromise=null;reject();};
+    s.onerror=()=>{lakeLoadPromise=null;reject(new Error('Could not load '+s.getAttribute('src')));};
     document.head.appendChild(s);
   });
   return lakeLoadPromise;
