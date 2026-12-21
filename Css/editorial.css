@@ -67,6 +67,8 @@
   .portfolio-bar nav a {
     display: flex;
     align-items: center;
+    justify-content: center;
+    min-width: 44px;
     min-height: 44px;
     color: var(--sub);
     font: 550 14px/1.25 var(--ui);
@@ -494,7 +496,7 @@
     .author-hero .imp-label { font-size: 11px }
     #app .author-hero .imp { margin-top: 19px }
     #app #books { align-items: center }
-    .shelf-link { margin-inline-end: 70px; padding-block: 8px }
+    .shelf-link { margin-inline-end: 70px; min-height: 44px; display:inline-flex; align-items:center; padding-block: 8px }
   }
 }
 @media print {
