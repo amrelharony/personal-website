@@ -220,6 +220,12 @@
     cursor:pointer; touch-action:manipulation;
   }
   #app .book-cell .book-action { margin:0 clamp(10px,1.5vw,20px) clamp(10px,1.5vw,20px); font-size:13px; padding:8px 4px }
+  #app .book-cell .book-store {
+    display:flex; align-items:center; min-height:44px; font:600 14px var(--ui);
+    padding:0 clamp(10px,1.5vw,20px); margin:-4px 0 8px; color:var(--accent);
+  }
+  #app .book-cell .book-store:hover { text-decoration:underline; text-underline-offset:3px }
+  #app .agile-volume:has(+ .book-store) > span { padding-bottom:4px }
   #app .book-cell .book-action:hover, .wrap .book .actions .book-action:hover { border-color:var(--accent) }
   #app .book-action[hidden], .wrap .book .book-action[hidden] { display:none !important }
   #app .book-shelf :is(.book-link, .agile-volume) {

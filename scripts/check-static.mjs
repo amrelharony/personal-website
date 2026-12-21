@@ -10,6 +10,7 @@
 // Usage: node scripts/check-static.mjs
 
 import './check-analytics.mjs';
+import './check-voip.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -183,10 +184,13 @@ for (const path of pages) {
     if (!community?.sameAs?.includes(company) || community?.founder?.['@id']!==personId ||
         (!path && !source.includes('href="'+company+'"'))) fail(file+' missing company LinkedIn or founder');
     const agile = site+'books#agile-at-work';
-    // Guard against swapping ASINs or attaching the 3D preview to the second volume.
+    // The Amazon series currently lists Volume 1. Keep each ASIN on its own card.
+    if (graph.find(g=>g['@id']===site+'books#agile-volume-2')?.sameAs === 'https://www.amazon.com/dp/B0HWR9FNDK') {
+      fail(file+' Volume 2 must not point to Volume 1');
+    }
     const cards = Array.from(source.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g), match => match[0]);
     for (const [bookId, title, asin] of [
-      [site+'books#agile-volume-2','Who Invited AI to the Standup?', 'B0HWR9FNDK'],
+      ['https://agile.amrelharony.com/book#book','https://agile.amrelharony.com/book', 'B0HWR9FNDK'],
       [library+'human-ai/#book','Leading Human–AI Teams', 'B0HX13K5TC'],
     ]) {
       const amazon = 'https://www.amazon.com/dp/'+asin;

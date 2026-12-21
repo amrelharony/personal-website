@@ -1,7 +1,6 @@
 // voip.js — Spatial VoIP Engine (Resilient)
 // Attaches audio MediaStream tracks to existing WebRTC RTCPeerConnections
-// from mesh.js. Routes incoming audio through Web Audio API with HRTF
-// PannerNode (cursor x/y) + GainNode (scroll distance) for 3D spatial voice.
+// from mesh.js. Only accepted peers can send or receive audio.
 
 (function SpatialVoIP() {
   'use strict';
@@ -14,46 +13,41 @@
   var activeCalls = new Map();
   var peerPipelines = new Map();
   var senders = new Map();
-  var ctx = null;
-  var masterGain = null;
   var callUI = null;
-  var pendingReconnects = new Set();
-  var _micAcquiring = false;
+  var invitation = null;
+  var connecting = new Map();
+  var waitingTracks = new Map();
+  var micRequest = null;
   var _destroyed = false;
 
-  // ═══════════════════════════════════════════════════
-  // PRE-WARMED AUDIO POOL (Safari autoplay workaround)
-  // ═══════════════════════════════════════════════════
-
-  var _audioPool = [];
-  var _poolWarmed = false;
-
-  function warmAudioPool() {
-    if (_poolWarmed) return;
-    _poolWarmed = true;
-    for (var i = 0; i < 4; i++) {
+  // Prepare one playback element on Call or Accept to support Safari autoplay.
+  // Reading, scrolling, opening previews and receiving rings never run this.
+  function preparePlayback() {
+    var Audio = window.AudioContext || window.webkitAudioContext;
+    if (typeof Audio !== 'function') return null;
+    var context;
+    function release() {
+      if (!context || typeof context.close !== 'function') return;
+      Promise.resolve().then(function() { return context.close(); }).catch(function() {});
+    }
+    try {
+      context = new Audio();
       var el = document.createElement('audio');
-      el.style.display = 'none';
-      document.body.appendChild(el);
-      var silentCtx = new (window.AudioContext || window.webkitAudioContext)();
-      var osc = silentCtx.createOscillator();
-      var silentGain = silentCtx.createGain();
-      silentGain.gain.value = 0;
-      osc.connect(silentGain);
-      silentGain.connect(silentCtx.destination);
-      var dest = silentCtx.createMediaStreamDestination();
-      silentGain.connect(dest);
-      el.srcObject = dest.stream;
-      el.play().catch(function() {});
-      osc.start();
-      setTimeout(function(o, c) { o.stop(); c.close(); }.bind(null, osc, silentCtx), 200);
-      _audioPool.push(el);
+      // An unconnected destination produces silence. The element stays detached
+      // until the accepted peer has a track to play.
+      var stream = context.createMediaStreamDestination().stream;
+      el.srcObject = stream;
+      Promise.resolve(el.play()).catch(function() {});
+      setTimeout(function() {
+        if (el.srcObject === stream) el.srcObject = null;
+        release();
+      }, 200);
+      return el;
+    } catch (_) {
+      release();
+      return null; // Fall back to plain media playback without Web Audio.
     }
   }
-
-  ['click', 'touchstart'].forEach(function(evt) {
-    document.addEventListener(evt, warmAudioPool, { once: true, passive: true });
-  });
 
   // ═══════════════════════════════════════════════════
   // RETRY UTILITIES
@@ -69,8 +63,9 @@
   function retrySend(peerId, msg, maxRetries) {
     maxRetries = maxRetries || 3;
     var attempt = 0;
+    var session = activeCalls.get(peerId);
     function tryOnce() {
-      if (_destroyed) return;
+      if (_destroyed || session !== activeCalls.get(peerId)) return;
       try {
         if (mesh.isConnected(peerId)) {
           mesh.sendTo(peerId, msg);
@@ -96,36 +91,32 @@
       localStream.getTracks().forEach(function(t) { t.stop(); });
       localStream = null;
     }
-    if (_micAcquiring) {
-      return new Promise(function(resolve, reject) {
-        var waited = 0;
-        var iv = setInterval(function() {
-          waited += 100;
-          if (localStream) { clearInterval(iv); resolve(localStream); }
-          else if (waited > 8000 || !_micAcquiring) { clearInterval(iv); reject(new Error('mic-timeout')); }
-        }, 100);
-      });
+    if (micRequest) return micRequest;
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      return Promise.reject(new Error('mic-unavailable'));
     }
-    _micAcquiring = true;
-    return navigator.mediaDevices.getUserMedia({
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
-        sampleRate: 48000
-      }
+    micRequest = Promise.resolve().then(function() {
+      return navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          sampleRate: 48000
+        }
+      });
     }).then(function(stream) {
-      _micAcquiring = false;
-      if (_destroyed) { stream.getTracks().forEach(function(t) { t.stop(); }); return null; }
+      if (_destroyed || (!connecting.size && !activeCalls.size)) {
+        stream.getTracks().forEach(function(t) { t.stop(); });
+        return null;
+      }
       localStream = stream;
       localStream.getAudioTracks().forEach(function(t) {
+        t.enabled = !muted;
         t.addEventListener('ended', onMicTrackEnded, { once: true });
       });
       return localStream;
-    }).catch(function(e) {
-      _micAcquiring = false;
-      throw e;
-    });
+    }).finally(function() { micRequest = null; });
+    return micRequest;
   }
 
   function onMicTrackEnded() {
@@ -165,72 +156,12 @@
   }
 
   // ═══════════════════════════════════════════════════
-  // AUDIO CONTEXT (resilient acquisition + recovery)
-  // ═══════════════════════════════════════════════════
-
-  function ensureAudioCtx() {
-    if (ctx && ctx.state !== 'closed') {
-      if (ctx.state === 'suspended') ctx.resume().catch(function() {});
-      return true;
-    }
-    var sa = window._spatialAudio;
-    if (sa) {
-      ctx = sa.getCtx();
-      masterGain = sa.getMaster();
-    }
-    if (!ctx || ctx.state === 'closed') {
-      try { ctx = new (window.AudioContext || window.webkitAudioContext)(); }
-      catch (_) { console.warn('[VoIP] Cannot create AudioContext'); return false; }
-    }
-    if (!masterGain) {
-      masterGain = ctx.createGain();
-      masterGain.connect(ctx.destination);
-    }
-    if (ctx.state === 'suspended') ctx.resume().catch(function() {});
-
-    ctx.addEventListener('statechange', onCtxStateChange);
-
-    if (ctx.listener.positionX) {
-      ctx.listener.positionX.value = 0;
-      ctx.listener.positionY.value = 0;
-      ctx.listener.positionZ.value = 0;
-    } else {
-      ctx.listener.setPosition(0, 0, 0);
-    }
-    return true;
-  }
-
-  function onCtxStateChange() {
-    if (!ctx) return;
-    if (ctx.state === 'suspended' && activeCalls.size > 0) {
-      ctx.resume().catch(function() {});
-    }
-    if (ctx.state === 'closed' && activeCalls.size > 0) {
-      ctx = null;
-      masterGain = null;
-      if (ensureAudioCtx()) {
-        rebuildAllPipelines();
-      }
-    }
-  }
-
-  function rebuildAllPipelines() {
-    peerPipelines.forEach(function(pipeline, peerId) {
-      if (pipeline.stream) {
-        destroyPipeline(peerId);
-        var newPipeline = createSpatialPipeline(pipeline.stream);
-        if (newPipeline) peerPipelines.set(peerId, newPipeline);
-      }
-    });
-  }
-
-  // ═══════════════════════════════════════════════════
   // SPATIAL AUDIO PIPELINE (per-peer)
   // ═══════════════════════════════════════════════════
 
-  function createSpatialPipeline(remoteStream) {
+  function createSpatialPipeline(remoteStream, prepared) {
     try {
-      var audioEl = _audioPool.length > 0 ? _audioPool.pop() : document.createElement('audio');
+      var audioEl = prepared || document.createElement('audio');
       audioEl.srcObject = remoteStream;
       audioEl.autoplay = true;
       audioEl.playsInline = true;
@@ -292,12 +223,21 @@
   // ═══════════════════════════════════════════════════
 
   function onRemoteTrack(peerId, stream, track) {
-    if (track.kind !== 'audio') return;
-    if (!activeCalls.has(peerId)) {
-      activeCalls.set(peerId, { direction: 'incoming', startTime: Date.now() });
+    if (_destroyed || track.kind !== 'audio') return;
+    // WebRTC may deliver a track before the ring or microphone response.
+    // Never attach it to a player or mark the peer active without consent.
+    var current = activeCalls.get(peerId);
+    if (!current) {
+      clearWaitingTrack(peerId);
+      waitingTracks.set(peerId, {
+        stream: stream, track: track,
+        timer: setTimeout(function() { clearWaitingTrack(peerId); }, 60000)
+      });
+      return;
     }
     destroyPipeline(peerId);
-    var pipeline = createSpatialPipeline(stream);
+    var pipeline = createSpatialPipeline(stream, current.prepared);
+    current.prepared = null;
     if (pipeline) {
       peerPipelines.set(peerId, pipeline);
       monitorRemoteTrack(peerId, track);
@@ -307,7 +247,7 @@
     } else {
       console.warn('[VoIP] Failed to create spatial pipeline — retrying');
       setTimeout(function() {
-        if (activeCalls.has(peerId)) onRemoteTrack(peerId, stream, track);
+        if (activeCalls.get(peerId) === current) onRemoteTrack(peerId, stream, track);
       }, 1500);
     }
   }
@@ -334,59 +274,120 @@
   // CALL MANAGEMENT (exponential backoff)
   // ═══════════════════════════════════════════════════
 
-  function call(peerId, _attempt) {
-    _attempt = _attempt || 0;
-    if (_destroyed || activeCalls.has(peerId)) return;
-    if (window.AmrOS && window.AmrOS.offlineMode) { showCallToast(peerId, 'no-mesh'); return; }
-
-    if (!mesh.isConnected(peerId)) {
-      if (_attempt < 5) {
-        setTimeout(function() { if (!activeCalls.has(peerId)) call(peerId, _attempt + 1); }, backoffDelay(_attempt));
-        if (_attempt === 0) showCallToast(peerId, 'reconnecting');
-        return;
-      }
-      showCallToast(peerId, 'no-mesh');
-      return;
-    }
-
-    startMic().then(function(stream) {
-      if (!stream) { showCallToast(peerId, 'failed'); return; }
-      var track = stream.getAudioTracks()[0];
-      if (!track) { showCallToast(peerId, 'failed'); return; }
-      var sender = mesh.addTrack(peerId, track, stream);
-      if (!sender) {
-        if (_attempt < 5) {
-          setTimeout(function() { if (!activeCalls.has(peerId)) call(peerId, _attempt + 1); }, backoffDelay(_attempt));
-          return;
-        }
-        showCallToast(peerId, 'failed');
-        return;
-      }
-      senders.set(peerId, sender);
-      activeCalls.set(peerId, { direction: 'outgoing', startTime: Date.now() });
-
-      retrySend(peerId, { type: 'voip_ring', from: window._mpMyId });
-
-      updateCallUI();
-      if (window._haptic) window._haptic.success();
-      showCallToast(peerId, 'calling');
-
-      if (window._game) window._game.unlock('voice_used');
-    }).catch(function(e) {
-      if (e.name === 'NotAllowedError' || e.name === 'NotFoundError') {
-        showCallToast(peerId, 'mic-denied');
-        return;
-      }
-      if (_attempt < 5) {
-        setTimeout(function() { if (!activeCalls.has(peerId)) call(peerId, _attempt + 1); }, backoffDelay(_attempt));
-        return;
-      }
-      showCallToast(peerId, 'failed');
-    });
+  function clearWaitingTrack(peerId) {
+    var pending = waitingTracks.get(peerId);
+    if (pending) clearTimeout(pending.timer);
+    waitingTracks.delete(peerId);
   }
 
-  function hangup(peerId) {
-    pendingReconnects.delete(peerId);
+  function dismissInvitation(peerId) {
+    if (!invitation || invitation.peerId !== peerId) return;
+    clearTimeout(invitation.timer);
+    invitation.panel.remove();
+    invitation = null;
+  }
+
+  // Keep the legacy autoAnswer entry point for the presence engine. A ring
+  // offers a call. Only the Answer button authorizes this individual peer.
+  function offerCall(peerId) {
+    if (_destroyed || activeCalls.has(peerId) || connecting.has(peerId)) return;
+    if (invitation) {
+      if (invitation.peerId !== peerId) retrySend(peerId, { type: 'voip_hangup' });
+      return;
+    }
+    var panel = document.createElement('div');
+    panel.className = 'voip-indicator active';
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-live', 'polite');
+    panel.style.cssText = 'bottom:auto;top:calc(74px + env(safe-area-inset-top));right:12px;max-width:calc(100vw - 24px);flex-wrap:wrap;border-radius:14px;padding:12px;font:500 15px/1.4 system-ui;letter-spacing:normal';
+    var label = document.createElement('span');
+    var peers = window._presenceEngine && window._presenceEngine.peers;
+    var peer = peers && peers[peerId] && peers[peerId][0];
+    label.textContent = 'Voice call from ' + String((peer && peer.nickname) || peerId).slice(0, 36);
+    label.style.cssText = 'width:100%;overflow-wrap:anywhere';
+    panel.setAttribute('aria-label', label.textContent);
+    panel.appendChild(label);
+    var invite = { peerId: peerId, panel: panel };
+    invitation = invite;
+    function respond(answer) {
+      if (invitation !== invite) return;
+      dismissInvitation(peerId);
+      if (answer) beginCall(peerId, 'incoming');
+      else {
+        clearWaitingTrack(peerId);
+        retrySend(peerId, { type: 'voip_hangup' });
+      }
+    }
+    ['Decline', 'Answer with mic'].forEach(function(text, index) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      button.style.cssText = 'padding:8px 12px;min-height:44px;border-radius:8px;border:1px solid currentColor;font:inherit;cursor:pointer;background:transparent;color:inherit';
+      if (index) { button.style.background = '#006b61'; button.style.color = '#fff'; }
+      button.addEventListener('click', function() { respond(index === 1); });
+      panel.appendChild(button);
+    });
+    document.body.appendChild(panel);
+    invite.timer = setTimeout(function() { respond(false); }, 30000);
+  }
+
+  function call(peerId) {
+    dismissInvitation(peerId);
+    beginCall(peerId, 'outgoing');
+  }
+
+  function beginCall(peerId, direction) {
+    if (_destroyed || activeCalls.has(peerId) || connecting.has(peerId)) return;
+    if (window.AmrOS && window.AmrOS.offlineMode) { showCallToast(peerId, 'no-mesh'); return; }
+    var incoming = direction === 'incoming';
+    var request = { direction: direction, prepared: preparePlayback() };
+    connecting.set(peerId, request);
+    function fail(reason) {
+      if (connecting.get(peerId) !== request) return;
+      finishCall(peerId);
+      if (incoming) retrySend(peerId, { type: 'voip_hangup' });
+      showCallToast(peerId, reason);
+    }
+    function retry(attempt, reason) {
+      if (attempt >= 5) { fail(reason); return; }
+      if (attempt === 0) showCallToast(peerId, 'reconnecting');
+      request.timer = setTimeout(function() { connect(attempt + 1); }, backoffDelay(attempt));
+    }
+    function connect(attempt) {
+      if (connecting.get(peerId) !== request) return;
+      if (!mesh.isConnected(peerId)) { retry(attempt, 'no-mesh'); return; }
+      startMic().then(function(stream) {
+        if (connecting.get(peerId) !== request) return;
+        var track = stream && stream.getAudioTracks()[0];
+        if (!track) { fail('mic-unavailable'); return; }
+        var sender = mesh.addTrack(peerId, track, stream);
+        if (!sender) { retry(attempt, 'failed'); return; }
+        connecting.delete(peerId);
+        senders.set(peerId, sender);
+        request.startTime = Date.now();
+        activeCalls.set(peerId, request);
+        retrySend(peerId, { type: incoming ? 'voip_answer' : 'voip_ring', from: window._mpMyId });
+        updateCallUI();
+        if (window._haptic) window._haptic.success();
+        showCallToast(peerId, incoming ? 'connected' : 'calling');
+        if (!incoming && window._game) window._game.unlock('voice_used');
+        var waiting = waitingTracks.get(peerId);
+        clearWaitingTrack(peerId);
+        if (waiting && waiting.track.readyState !== 'ended') onRemoteTrack(peerId, waiting.stream, waiting.track);
+      }).catch(function(e) {
+        // Never repeat a permission request on a timer.
+        fail(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? 'mic-denied' : 'mic-unavailable');
+      });
+    }
+    connect(0);
+  }
+
+  function finishCall(peerId) {
+    dismissInvitation(peerId);
+    clearWaitingTrack(peerId);
+    var request = connecting.get(peerId);
+    if (request) clearTimeout(request.timer);
+    connecting.delete(peerId);
     var sender = senders.get(peerId);
     if (sender) {
       try { mesh.removeTrack(peerId, sender); } catch (e) { if(window.AmrOS)window.AmrOS.logError('VoIP','removeTrack hangup: '+((e&&e.message)||e)); }
@@ -394,19 +395,21 @@
     }
     destroyPipeline(peerId);
     activeCalls.delete(peerId);
+    if (!activeCalls.size && !connecting.size) stopMic();
+    if (callUI) updateCallUI();
+  }
 
+  function hangup(peerId) {
+    finishCall(peerId);
     retrySend(peerId, { type: 'voip_hangup', from: window._mpMyId });
-
-    if (activeCalls.size === 0 && pendingReconnects.size === 0) stopMic();
-    updateCallUI();
     showCallToast(peerId, 'ended');
   }
 
   function hangupAll() {
-    pendingReconnects.clear();
-    var pids = [];
-    activeCalls.forEach(function(_, pid) { pids.push(pid); });
-    pids.forEach(function(pid) { hangup(pid); });
+    if (invitation) hangup(invitation.peerId);
+    connecting.forEach(function(_, pid) { hangup(pid); });
+    activeCalls.forEach(function(_, pid) { hangup(pid); });
+    waitingTracks.forEach(function(_, pid) { clearWaitingTrack(pid); });
   }
 
   function setMuted(m) {
@@ -417,65 +420,15 @@
     updateCallUI();
   }
 
-  function autoAnswer(peerId, _attempt) {
-    _attempt = _attempt || 0;
-    if (_destroyed || activeCalls.has(peerId)) return;
-    if (!mesh.isConnected(peerId)) {
-      if (_attempt < 5) {
-        setTimeout(function() { if (!activeCalls.has(peerId)) autoAnswer(peerId, _attempt + 1); }, backoffDelay(_attempt));
-        return;
-      }
-      return;
-    }
-    startMic().then(function(stream) {
-      if (!stream) return;
-      var track = stream.getAudioTracks()[0];
-      if (!track) return;
-      var sender = mesh.addTrack(peerId, track, stream);
-      if (!sender) {
-        if (_attempt < 4) {
-          setTimeout(function() { if (!activeCalls.has(peerId)) autoAnswer(peerId, _attempt + 1); }, backoffDelay(_attempt));
-          return;
-        }
-        return;
-      }
-      senders.set(peerId, sender);
-      activeCalls.set(peerId, { direction: 'incoming', startTime: Date.now() });
-      retrySend(peerId, { type: 'voip_answer', from: window._mpMyId });
-      updateCallUI();
-      if (window._haptic) window._haptic.success();
-      showCallToast(peerId, 'connected');
-    }).catch(function(e) {
-      if (e.name === 'NotAllowedError' || e.name === 'NotFoundError') {
-        showCallToast(peerId, 'mic-denied');
-        return;
-      }
-      if (_attempt < 4) {
-        setTimeout(function() { if (!activeCalls.has(peerId)) autoAnswer(peerId, _attempt + 1); }, backoffDelay(_attempt));
-        return;
-      }
-    });
-  }
-
   function handleMeshMessage(peerId, msg) {
     if (!msg || !msg.type) return;
     if (msg.type === 'voip_hangup') {
-      pendingReconnects.delete(peerId);
-      destroyPipeline(peerId);
-      activeCalls.delete(peerId);
-      var sender = senders.get(peerId);
-      if (sender) { try { mesh.removeTrack(peerId, sender); } catch (e) { if(window.AmrOS)window.AmrOS.logError('VoIP','removeTrack msg: '+((e&&e.message)||e)); } senders.delete(peerId); }
-      if (activeCalls.size === 0 && pendingReconnects.size === 0) stopMic();
-      updateCallUI();
-      showCallToast(peerId, 'ended');
+      var wasCalling = activeCalls.has(peerId) || connecting.has(peerId);
+      finishCall(peerId);
+      if (wasCalling) showCallToast(peerId, 'ended');
     }
-    if (msg.type === 'voip_ring') {
-      showCallToast(peerId, 'incoming');
-      autoAnswer(peerId);
-    }
-    if (msg.type === 'voip_answer') {
-      showCallToast(peerId, 'connected');
-    }
+    if (msg.type === 'voip_ring') offerCall(peerId);
+    if (msg.type === 'voip_answer' && activeCalls.has(peerId)) showCallToast(peerId, 'connected');
   }
 
   // ═══════════════════════════════════════════════════
@@ -538,6 +491,7 @@
       'connected':    '🎧 Voice connected — spatial audio active',
       'ended':        '📴 Voice chat ended',
       'failed':       '❌ Voice connection failed — mesh not ready',
+      'mic-unavailable': 'Microphone unavailable in this browser',
       'mic-denied':   '🎤 Microphone access denied',
       'no-mesh':      '⚠️ No mesh connection to this peer',
       'incoming':     '📞 Incoming voice chat request',
@@ -565,8 +519,6 @@
         });
       }
     } else {
-      if (ctx && ctx.state === 'suspended') ctx.resume().catch(function() {});
-
       if (localStream) {
         var track = localStream.getAudioTracks()[0];
         if (!track || track.readyState !== 'live') {
@@ -623,7 +575,7 @@
         var sender = senders.get(peerId);
         if (!sender) {
           startMic().then(function(stream) {
-            if (!stream) return;
+            if (!stream || activeCalls.get(peerId) !== callInfo) return;
             var track = stream.getAudioTracks()[0];
             if (!track) return;
             var ns = mesh.addTrack(peerId, track, stream);
@@ -632,7 +584,7 @@
               showCallToast(peerId, 'connected');
             }
           }).catch(function() {
-            showCallToast(peerId, 'reconnecting');
+            if (activeCalls.get(peerId) === callInfo) hangup(peerId);
           });
         } else {
           showCallToast(peerId, 'reconnected');
@@ -651,17 +603,7 @@
       }
     });
 
-    timedOut.forEach(function(pid) {
-      hangup(pid);
-      pendingReconnects.add(pid);
-    });
-
-    pendingReconnects.forEach(function(peerId) {
-      if (mesh.isConnected(peerId)) {
-        pendingReconnects.delete(peerId);
-        call(peerId);
-      }
-    });
+    timedOut.forEach(hangup);
   }, 3000);
 
   window.addEventListener('beforeunload', function() {
@@ -696,7 +638,7 @@
     call: call,
     hangup: hangup,
     hangupAll: hangupAll,
-    autoAnswer: autoAnswer,
+    autoAnswer: offerCall,
     isCalling: function(peerId) { return activeCalls.has(peerId); },
     getActiveCalls: function() { return new Set(activeCalls.keys()); },
     setMuted: setMuted,

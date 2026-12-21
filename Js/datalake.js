@@ -74,7 +74,11 @@
       if (!_bc) return reject(new Error('No channel'));
       const id = _tabId + ':' + (++msgId);
       const timer = setTimeout(() => { _pendingRemote.delete(id); reject(new Error('Proxy timeout')); }, 30000);
-      _pendingRemote.set(id, { resolve(v) { clearTimeout(timer); resolve(v); }, reject(e) { clearTimeout(timer); reject(e); } });
+      _pendingRemote.set(id, {
+        resolve(v) { clearTimeout(timer); resolve(v); },
+        reject(e) { clearTimeout(timer); reject(e); },
+        local() { clearTimeout(timer); resolve(localRequest(msg)); }
+      });
       _bc.postMessage({ t: 'lake:request', from: _tabId, id, msg });
     });
   }
@@ -156,6 +160,43 @@
     }
   };
 
+  // A tab without a working database must not keep advertising itself as
+  // the OPFS owner. Other tabs can use the same localStorage directly.
+  function useFallback() {
+    if (destroyed || mode === 'fallback') return;
+    mode = 'fallback';
+    ready = true;
+    if (worker) { worker.terminate(); worker = null; }
+    if (_heartbeatInterval) clearInterval(_heartbeatInterval);
+    if (_heartbeatWatchdog) clearInterval(_heartbeatWatchdog);
+    window.removeEventListener('beforeunload', abdicateMaster);
+    if (_bc) {
+      if (_isMaster) _bc.postMessage({ t: 'lake:local', from: _tabId });
+      _bc.close();
+      _bc = null;
+    }
+    _isMaster = false;
+    for (const { reject } of pending.values()) reject(new Error('Worker unavailable'));
+    pending.clear();
+    for (const { local } of _pendingRemote.values()) local();
+    _pendingRemote.clear();
+    if (batchQueue.length) localRequest({ type: 'batch', ops: batchQueue.splice(0) });
+  }
+
+  // A secondary tab may have queued a request during the owner's startup.
+  function localRequest(msg) {
+    switch (msg.type) {
+      case 'get': return fallback.get(msg.store, msg.key);
+      case 'getAll': return fallback.getAll(msg.store);
+      case 'put': return fallback.put(msg.store, msg.key, msg.value);
+      case 'delete': return fallback.del(msg.store, msg.key);
+      case 'batch': return msg.ops.forEach(localRequest);
+      case 'stats': return fallback.stats();
+      case 'exec': return fallback.exec();
+      case 'export': return fallback.exportDB();
+    }
+  }
+
   // ═══════════════════════════════════════════════════
   // LEADER ELECTION VIA BROADCASTCHANNEL
   // ═══════════════════════════════════════════════════
@@ -169,6 +210,7 @@
 
       function onElect(e) {
         const d = e.data;
+        if (d.t === 'lake:local') useFallback();
         if (d.t === 'lake:elect' && (d.priority > myPriority || (d.priority === myPriority && d.from > _tabId))) {
           dominated = true;
         }
@@ -227,8 +269,8 @@
 
     if (_bc) _bc.removeEventListener('message', handleChannelMessage);
 
-    runElection().then((won) => {
-      if (destroyed) return;
+    initPromise = runElection().then((won) => {
+      if (destroyed || mode === 'fallback') return;
       if (won) {
         becomeMaster();
         return initWorker().then(() => {
@@ -247,6 +289,11 @@
 
   function handleChannelMessage(e) {
     const d = e.data;
+
+    if (d.t === 'lake:local' && !_isMaster) {
+      useFallback();
+      return;
+    }
 
     if (d.t === 'lake:heartbeat') {
       _lastHeartbeat = Date.now();
@@ -267,7 +314,7 @@
     if (d.t === 'lake:request' && _isMaster) {
       const reqId = d.id;
       const msg = d.msg;
-      send(msg).then((result) => {
+      initPromise.then(() => ready && worker ? send(msg) : undefined).then((result) => {
         if (_bc) _bc.postMessage({ t: 'lake:response', to: d.from, id: reqId, result });
       }).catch((err) => {
         if (_bc) _bc.postMessage({ t: 'lake:response', to: d.from, id: reqId, error: err.message || String(err) });
@@ -296,15 +343,15 @@
         worker.onmessage = onWorkerMessage;
         worker.onerror = (err) => {
           console.warn('Data Lake worker error, falling back to localStorage:', err.message || err);
-          mode = 'fallback';
-          ready = true;
-          worker = null;
-          for (const [, { reject: rj }] of pending) rj(new Error('Worker error'));
-          pending.clear();
+          useFallback();
           resolve();
         };
 
-        send({ type: 'init' }).then(() => {
+        send({ type: 'init' }).then(({ ok }) => {
+          if (!ok || destroyed) {
+            useFallback();
+            return resolve();
+          }
           mode = 'opfs';
           ready = true;
           console.log('%c\uD83D\uDDC4\uFE0F Data Lake: OPFS + SQLite active (master)', 'background:#22c55e;color:#fff;padding:2px 5px;border-radius:3px;');
@@ -316,27 +363,20 @@
           }
           resolve();
         }).catch((err) => {
-          console.warn('Data Lake init failed, falling back:', err.message || err);
-          mode = 'fallback';
-          ready = true;
-          if (worker) { worker.terminate(); worker = null; }
+          if (!destroyed && mode !== 'fallback') console.warn('Data Lake init failed, falling back:', err.message || err);
+          useFallback();
           resolve();
         });
 
         setTimeout(() => {
-          if (!ready) {
+          if (!ready && !destroyed) {
             console.warn('Data Lake init timeout, falling back');
-            mode = 'fallback';
-            ready = true;
-            if (worker) { worker.terminate(); worker = null; }
-            for (const [, { reject: rj }] of pending) rj(new Error('Init timeout'));
-            pending.clear();
+            useFallback();
             resolve();
           }
         }, 10000);
       } catch (e) {
-        mode = 'fallback';
-        ready = true;
+        useFallback();
         resolve();
       }
     });
@@ -348,11 +388,9 @@
   function initialize() {
     if (initPromise) return initPromise;
 
+    // Best-effort storage is normal when the browser declines persistence.
     if (navigator.storage && navigator.storage.persist) {
-      navigator.storage.persist().then(granted => {
-        if (granted) console.log('%c\uD83D\uDDC4\uFE0F Data Lake: Persistent storage granted', 'background:#22c55e;color:#fff;padding:2px 5px;border-radius:3px;');
-        else console.warn('[DataLake] Persistent storage denied \u2014 data may be evicted under storage pressure');
-      }).catch(() => {});
+      navigator.storage.persist().catch(() => {});
     }
 
     if (!supportsOPFS()) {
@@ -364,7 +402,7 @@
     }
 
     initPromise = runElection().then((won) => {
-      if (destroyed) return;
+      if (destroyed || mode === 'fallback') return;
       if (won) {
         becomeMaster();
         return initWorker();

@@ -1,8 +1,12 @@
 // datalake-worker.js — OPFS SQLite Data Lake Worker
 // Runs wa-sqlite inside a Web Worker with OPFS VFS for async, persistent storage.
-import SQLiteESMFactory from 'https://cdn.jsdelivr.net/npm/wa-sqlite@1.0.0/dist/wa-sqlite.mjs';
-import * as SQLite from 'https://cdn.jsdelivr.net/npm/wa-sqlite@1.0.0/src/sqlite-api.js';
-import { AccessHandlePoolVFS } from 'https://cdn.jsdelivr.net/npm/wa-sqlite@1.0.0/src/examples/AccessHandlePoolVFS.js';
+// Keep the entire module graph (including WASM) on this origin. WebKit
+// applies worker-src to the worker's imports as well as its entry point.
+// Vendored from npm wa-sqlite@1.0.0 (MIT). Copy LICENSE and the referenced
+// src files, with dist/wa-sqlite.{mjs,wasm} beside LICENSE on upgrades.
+import SQLiteESMFactory from './vendor/wa-sqlite-1.0.0/wa-sqlite.mjs';
+import * as SQLite from './vendor/wa-sqlite-1.0.0/src/sqlite-api.js';
+import { AccessHandlePoolVFS } from './vendor/wa-sqlite-1.0.0/src/examples/AccessHandlePoolVFS.js';
 
 const VFS_DIR = 'amros-lake';
 const DB_NAME = 'amros_datalake.db';
@@ -36,16 +40,28 @@ CREATE TABLE IF NOT EXISTS events (
 `;
 
 async function init() {
+  // WebKit can expose the OPFS API while its storage backend or private
+  // browsing context cannot actually open synchronous file handles. Test
+  // this before fetching the WASM, and keep real SQLite errors visible.
+  if (typeof FileSystemSyncAccessHandle === 'undefined') return false;
+  const vfs = new AccessHandlePoolVFS(VFS_DIR);
+  try {
+    await vfs.isReady;
+  } catch (err) {
+    if (err instanceof DOMException &&
+        ['NotSupportedError', 'SecurityError', 'NotAllowedError', 'UnknownError'].includes(err.name)) {
+      return false;
+    }
+    throw err;
+  }
   const module = await SQLiteESMFactory();
   sqlite3 = SQLite.Factory(module);
-
-  const vfs = new AccessHandlePoolVFS(VFS_DIR);
-  await vfs.isReady;
   sqlite3.vfs_register(vfs, true);
 
   db = await sqlite3.open_v2(DB_NAME);
   await sqlite3.exec(db, SCHEMA);
   ready = true;
+  return true;
 }
 
 async function execSQL(sql, params) {
@@ -209,8 +225,7 @@ self.onmessage = async (e) => {
     let result = null;
     switch (type) {
       case 'init':
-        await init();
-        result = { ok: true };
+        result = { ok: await init() };
         break;
       case 'get':
         result = await kvGet(e.data.store, e.data.key);
