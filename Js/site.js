@@ -319,9 +319,6 @@ document.getElementById('tbtn').addEventListener('click', () => {
     window._haptic?.toggle();
 });
 
-// ═══ FLIP ═══
-window.toggleFlip=()=>{const flipped=document.getElementById('fc').classList.toggle('flipped');document.getElementById('pfw').setAttribute('aria-label',flipped?'Return to portrait':'Flip to show QR code');if(window._haptic)window._haptic.cardFlip();if(window.VDna){window.VDna.get()._flippedCard=true;window.VDna.save();}};
-
 // ═══ STATUS, HOLIDAYS, WEATHER → moved to ui-peripherals.js ═══
 
 // Keep the public profile readable before any optional integrations arrive.

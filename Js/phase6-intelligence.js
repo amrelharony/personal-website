@@ -1997,10 +1997,13 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
     var _loadToken = 0;
     var _decoded = Object.create(null); // src -> true once fully decoded
 
+    // A tap often requests the same photo that touchstart or the last slide just started.
+    var pendingPhotos = new Map();
     function preload(src) {
       if (!src) return Promise.reject();
       if (_decoded[src]) return Promise.resolve();
-      return new Promise(function(resolve, reject) {
+      if (pendingPhotos.has(src)) return pendingPhotos.get(src);
+      var pending = new Promise(function(resolve, reject) {
         var pre = new Image();
         pre.decoding = 'async';
         pre.onload = function() {
@@ -2020,7 +2023,9 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
         };
         pre.onerror = reject;
         pre.src = src;
-      });
+      }).finally(function() { pendingPhotos.delete(src); });
+      pendingPhotos.set(src, pending);
+      return pending;
     }
 
     function prefetchNeighbours(idx) {

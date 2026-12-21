@@ -295,6 +295,9 @@
   }
   /* Notifications must never cover photo captions or zoom controls. */
   body:has(.cert-viewer.show) :is(#uni-toast-container, #toastContainer) { display: none }
+  @media (max-height: 440px) {
+    .cert-viewer.show .cert-viewer-img-wrap:is(.loading,.load-error) { min-height: 80px }
+  }
   .cert-viewer.show .cert-viewer-inner { background: var(--bg); border-color: var(--border) }
   .cert-viewer.show :is(.cert-viewer-nav, .cert-viewer-close, .cv-btn) {
     color: var(--text); border: 1px solid var(--border); background: var(--bg2);
