@@ -66,12 +66,14 @@ window._fetchT=_fetchT;
 
 let _timeOffset = 0;
 window.getTrueTime = () => Date.now() + _timeOffset;
-if (_sb) {
-  _fetchT(_SB_URL + '/rest/v1/', { method: 'HEAD', headers: { apikey: _SB_KEY } }, 5000)
+if (_sb && /^https?:$/.test(location.protocol)) {
+  // Use the site's own clock. The database root can reject anonymous requests.
+  const started = Date.now();
+  _fetchT('/Assets/ae.svg', { method: 'HEAD', cache: 'no-store' }, 5000)
     .then(r => {
-      const serverDate = r.headers.get('Date');
-      if (serverDate) {
-        _timeOffset = new Date(serverDate).getTime() - Date.now();
+      const stamp = Date.parse(r.headers.get('Date'));
+      if (r.ok && Number.isFinite(stamp)) {
+        _timeOffset = stamp - (started + Date.now()) / 2;
         if (Math.abs(_timeOffset) > 5000) console.warn('[Time] Clock skew detected: %dms', _timeOffset);
       }
     }).catch(() => {});
