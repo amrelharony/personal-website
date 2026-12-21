@@ -52,4 +52,9 @@
     <loc>https://amrelharony.com/agentic-banking</loc>
     <image:image><image:loc>https://amrelharony.com/Assets/Confs/2026-devopsdays.jpg</image:loc></image:image>
   </url>
+  <url>
+    <loc>https://amrelharony.com/speaker-kit</loc>
+    <image:image><image:loc>https://amrelharony.com/Assets/profile.jpg</image:loc></image:image>
+    <image:image><image:loc>https://amrelharony.com/Assets/Confs/2026-devopsdays.jpg</image:loc></image:image>
+  </url>
 </urlset>

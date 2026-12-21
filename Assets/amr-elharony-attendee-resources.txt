@@ -1,0 +1,44 @@
+Amr Elharony | Session resources
+https://amrelharony.com/speaker-kit
+
+The Agentic Bank
+When should an AI agent hand a banking case back to a person? Use the fictional payment example to draw that boundary. Then try 60 cases a day with 25% needing extra work. Change the rate to 50%. What would your team change to protect four hours of review time?
+
+Session photo and date
+https://amrelharony.com/speaking#the-agentic-bank
+
+Banking case and pilot checklist
+https://amrelharony.com/agentic-banking
+
+Try the 50% scenario
+https://amrelharony.com/agentic-banking#review-50
+
+Read Chapter 8 on human review
+https://bilingualexecutive.amrelharony.com/human-ai/?chapter=8
+
+شرح المثال بالأرقام بالعربية
+https://fintechbilinguals.amrelharony.com/ar/review-capacity
+
+Fintech Hiring in the AI Era
+What can you show in a first fintech interview? Try the application example. More customers finished this week, yet the completion rate fell. Explain both numbers in two minutes, then name one piece of evidence you would ask for. Bring your answer to a practice interview.
+
+Session photo and date
+https://amrelharony.com/speaking#fintech-hiring
+
+Interview example with numbers
+https://amrelharony.com/mentoring#fintech-careers
+
+Prepare a three-line mentoring brief
+https://amrelharony.com/mentoring#prepare
+
+Decoding the Fintech Tech Stack
+Where would you look if customers stopped completing an application? Sketch the journey from the first screen to confirmation. Pick one step and describe a failure a developer could reproduce. Explain the same failure to a banker in one sentence. Swap explanations with a classmate and compare what each person needs to know.
+
+Session photo and date
+https://amrelharony.com/speaking#fintech-tech-stack
+
+Try the application exercise
+https://amrelharony.com/mentoring#fintech-careers
+
+Explore interviews with fintech practitioners
+https://fintechbilinguals.amrelharony.com/podcast

@@ -3,7 +3,12 @@
   const form = document.getElementById('review-form');
   const output = form.querySelector('output');
   const format = new Intl.NumberFormat('en', { maximumFractionDigits: 2 });
+  const rate = form.elements.namedItem('exceptions');
+  const rates = Array.from(form.querySelectorAll('[data-rate]'));
   function update() {
+    for (const button of rates) {
+      button.setAttribute('aria-pressed', String(rate.valueAsNumber === Number(button.dataset.rate)));
+    }
     const inputs = Array.from(form.querySelectorAll('input'));
     const invalid = inputs.find(field => !field.validity.valid);
     if (invalid) {
@@ -30,8 +35,22 @@
   // Run after the browser has restored the initial field values.
   form.addEventListener('reset', () => setTimeout(update, 0));
   form.addEventListener('input', update);
+  // A shared scenario sets only the exception rate, leaving the reader’s other inputs alone.
+  function selectRate(value) {
+    rate.value = value;
+    update();
+  }
+  for (const button of rates) {
+    button.addEventListener('click', () => selectRate(button.dataset.rate));
+  }
+  function applyLink() {
+    if (location.hash === '#review-50') selectRate('50');
+    else if (location.hash === '#review-time') selectRate('25');
+    else update();
+  }
   form.hidden = false;
-  update();
+  applyLink();
+  window.addEventListener('hashchange', applyLink);
   const print = document.getElementById('print-guide');
   print.hidden = false;
   print.addEventListener('click', () => window.print());

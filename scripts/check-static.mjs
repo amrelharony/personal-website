@@ -165,7 +165,7 @@ const titles = new Set();
 const descriptions = new Set();
 const vercelRoutes = JSON.parse(read('vercel.json')).rewrites;
 const tabs = ['books', 'speaking', 'mentoring'];
-const pages = ['', ...tabs, 'ar', 'agentic-banking'];
+const pages = ['', ...tabs, 'ar', 'agentic-banking', 'speaker-kit'];
 for (const path of pages) {
   const address = site + path;
   urls.add(address);
@@ -230,6 +230,20 @@ for (const path of pages) {
   for (const [,page,fragment] of source.matchAll(/href="\/([a-z-]+)(?:#([^"]+))?"/g)) {
     if (!pages.includes(page)) fail(file+' unknown internal page '+page);
     else if (fragment && !read(page+'.html').includes('id="'+fragment+'"')) fail(file+' broken link to '+page+'#'+fragment);
+  }
+  if (path==='speaker-kit') {
+    for (const lang of ['en','ar']) {
+      const snippet = source.match(new RegExp('<p id="intro-'+lang+'">(.+?)</p>'))?.[1].replace(/<[^>]+>/g,'');
+      if (snippet !== read('Assets/amr-elharony-intro-'+lang+'.txt').trim()) fail('Speaker introduction out of sync '+lang);
+    }
+    const handout = read('Assets/amr-elharony-attendee-resources.txt');
+    const sessions = [...source.matchAll(/<article class="kit-session"[^>]*>([\s\S]*?)<\/article>/g)];
+    if (sessions.length !== 3) fail('Speaker kit missing a session');
+    for (const [, session] of sessions) {
+      for (const [, href] of session.matchAll(/href="([^"]+)"/g)) {
+        if (!handout.includes(new URL(href, site).href)) fail('Missing handout link '+href);
+      }
+    }
   }
   if (path==='agentic-banking' && !graph.some(g=>g['@type']==='Article' && g.author?.['@id']===personId && g.url===address)) {
     fail('Missing banking guide author or page URL');

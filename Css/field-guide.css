@@ -62,3 +62,11 @@
   .review-inputs button { margin-inline-end: 46px }
   .field-guide .actions { padding-inline-end: 50px }
 }
+
+#review-50 { display: block; scroll-margin-top: 6rem }
+.review-rates { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; font-weight: 650 }
+.review-rates span { margin-right: 8px }
+.review-rates button { color: var(--accent); background: transparent; min-width: 64px; border-radius: 10px; font: 600 1rem/1.3 system-ui }
+.review-rates button[aria-pressed="true"] { color: var(--bg); background: var(--accent) }
+@media screen and (max-width: 32rem) { .review-rates span { flex-basis: 100% } }
+@media print { .review-rates { display: none } }
