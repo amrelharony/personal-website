@@ -164,7 +164,8 @@ const urls = new Set();
 const titles = new Set();
 const descriptions = new Set();
 const vercelRoutes = JSON.parse(read('vercel.json')).rewrites;
-const pages = ['', 'books', 'speaking', 'mentoring'];
+const tabs = ['books', 'speaking', 'mentoring'];
+const pages = ['', ...tabs, 'ar', 'agentic-banking'];
 for (const path of pages) {
   const address = site + path;
   urls.add(address);
@@ -192,7 +193,8 @@ for (const path of pages) {
   if (!vercelRoutes.some(r=>r.source==='/'+path && r.destination==='/'+file)) fail(file+' missing public route');
   const title = exactlyOne(/<title>([^<]+)<\/title>/g);
   const desc = exactlyOne(/<meta name="description" content="([^"]+)"/g);
-  if (!title.includes('Amr Elharony') || !desc.includes('Amr Elharony')) fail(file+' missing byline in metadata');
+  const byline = path === 'ar' ? 'عمرو الحاروني' : 'Amr Elharony';
+  if (!title.includes(byline) || !desc.includes(byline)) fail(file+' missing byline in metadata');
   titles.add(title);
   descriptions.add(desc);
   if (exactlyOne(/<link rel="canonical" href="([^"]+)"/g) !== address ||
@@ -207,7 +209,7 @@ for (const path of pages) {
       image !== exactlyOne(/<meta name="twitter:image" content="([^"]+)"/g)) fail(file+' invalid preview');
   if ((source.match(/<h1\b/g)||[]).length !== 1 || !source.includes('<main ') || !source.includes('<h2')) fail(file+' heading structure');
   if (/linkedin\.com\/in\/amrmelharony/i.test(source)) fail(file+' obsolete LinkedIn');
-  for (const tab of pages.slice(1)) {
+  for (const tab of tabs) {
     if (!source.includes('href="/'+tab+'"')) fail(file+' missing navigation to '+tab);
   }
   for (const [,link] of source.matchAll(localRe)) {
@@ -218,6 +220,21 @@ for (const path of pages) {
   }
   const graph = [...head.matchAll(ldRe)].flatMap(([,json])=>JSON.parse(json)['@graph']||[]);
   if (!graph.some(g=>g['@id']===personId && g.name==='Amr Elharony')) fail(file+' person ID mismatch');
+  if (!graph.some(g => g['@id'] === personId && g.alternateName === 'عمرو الحاروني')) fail(file+' missing Arabic name');
+  if (!path || path === 'ar') {
+    for (const [lang, href] of [['en',site],['ar',site+'ar'],['x-default',site]]) {
+      if (!head.includes('rel="alternate" hreflang="'+lang+'" href="'+href+'"')) fail(file+' missing alternate '+lang);
+    }
+    if (!source.includes(path ? '<html lang="ar" dir="rtl">' : 'href="/ar" hreflang="ar"')) fail(file+' profile language');
+  }
+  for (const [,page,fragment] of source.matchAll(/href="\/([a-z-]+)(?:#([^"]+))?"/g)) {
+    if (!pages.includes(page)) fail(file+' unknown internal page '+page);
+    else if (fragment && !read(page+'.html').includes('id="'+fragment+'"')) fail(file+' broken link to '+page+'#'+fragment);
+  }
+  if (path==='agentic-banking' && !graph.some(g=>g['@type']==='Article' && g.author?.['@id']===personId && g.url===address)) {
+    fail('Missing banking guide author or page URL');
+  }
+  if (path!=='agentic-banking' && !source.includes('href="/agentic-banking')) fail(file+' missing guide link');
   if (!path) {
     const person = graph.find(g=>g['@id']===personId);
     if (person?.jobTitle!=='Scrum Master' || person?.worksFor?.name!=='Banque Misr' ||
@@ -268,6 +285,13 @@ for (const path of pages) {
 if (titles.size!==pages.length || descriptions.size!==pages.length) fail('Duplicate page title or description');
 if (existsSync(join(ROOT,'sitemap.xml'))) {
   const locs = [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]);
+  const archive = read('speaking.html');
+  const photos = [...archive.matchAll(/class="session-photo" href="\/([^"]+)"/g)].map(m=>site+m[1]);
+  const block = read('sitemap.xml').split('<loc>'+site+'speaking</loc>')[1]?.split('</url>')[0] || '';
+  const listed = [...block.matchAll(/<image:loc>([^<]+)<\/image:loc>/g)].map(m=>m[1]);
+  const ids = [...archive.matchAll(/<article data-kind="[^"]+" id="([^"]+)"/g)].map(m=>m[1]);
+  if (photos.length!==listed.length || photos.some(url=>!listed.includes(url))) fail('Speaking image sitemap out of sync');
+  if (new Set(ids).size!==photos.length || ids.some(id=>!archive.includes('href="#'+id+'"'))) fail('Invalid session links');
   if (locs.length!==urls.size || [...urls].some(url=>!locs.includes(url))) fail('Public pages and sitemap differ');
 }
 for (const js of readdirSync(join(ROOT,'Js')).filter(f=>f.endsWith('.js'))) {

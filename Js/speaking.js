@@ -32,6 +32,17 @@
   applyFilters('all');
   filters.hidden = false;
 
+  // A session link can also be opened from browser history after filtering.
+  function revealSession() {
+    const target = cards.find(card => '#' + card.id === location.hash);
+    if (!target?.hidden) return;
+    year.value = '';
+    applyFilters('all');
+    target.scrollIntoView({ block: 'start' });
+  }
+  window.addEventListener('hashchange', revealSession);
+  window.addEventListener('pageshow', revealSession);
+
   // The original photo links also work without JavaScript or native dialogs.
   if (!viewer.showModal) return;
 

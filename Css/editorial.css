@@ -550,3 +550,16 @@
 @media print {
   .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context { display: none !important }
 }
+
+@media screen {
+  .author-hero .ar-profile {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 6px;
+    font: 600 15px/1.4 Tahoma, Arial, sans-serif;
+    color: var(--accent);
+    text-underline-offset: 4px;
+    letter-spacing: normal;
+  }
+}

@@ -14,6 +14,9 @@
     <link rel="preload" href="/Assets/amr/amr-gaze.webp" as="image" type="image/webp" fetchpriority="low">
     <script src="/Js/amr-network.js" defer></script>
     <link rel="icon" type="image/svg+xml" href="/Assets/ae.svg">
+    <link rel="alternate" hreflang="en" href="https://amrelharony.com/">
+    <link rel="alternate" hreflang="ar" href="https://amrelharony.com/ar">
+    <link rel="alternate" hreflang="x-default" href="https://amrelharony.com/">
     <link rel="canonical" href="https://amrelharony.com/">
     <link rel="author" href="https://amrelharony.com/">
     <link rel="me" href="https://www.linkedin.com/in/amrelharony/">
@@ -103,9 +106,20 @@
               "@type": "WebPage",
               "@id": "https://amrelharony.com/mentoring#page",
               "url": "https://amrelharony.com/mentoring",
-              "name": "Mentoring with Amr Elharony | Fintech, Data and Agile"
+              "name": "Fintech Career Mentoring in Egypt | Amr Elharony"
+            },
+            {
+              "@type": "WebPage",
+              "@id": "https://amrelharony.com/agentic-banking#page",
+              "url": "https://amrelharony.com/agentic-banking",
+              "name": "Agentic AI in Banking — A Pilot Checklist | Amr Elharony"
             }
-          ]
+          ],
+          "workTranslation": {
+            "@id": "https://amrelharony.com/ar#page",
+            "inLanguage": "ar",
+            "url": "https://amrelharony.com/ar"
+          }
         },
         {
           "@type": "Person",
@@ -143,7 +157,8 @@
           ],
           "mainEntityOfPage": {
             "@id": "https://amrelharony.com/#profile"
-          }
+          },
+          "alternateName": "عمرو الحاروني"
         },
         {
           "@type": "BookSeries",
@@ -252,14 +267,17 @@
           "creator": {
             "@id": "https://amrelharony.com/#person"
           },
-          "url": "https://open.spotify.com/show/08ztyXxTyUnh7HOIytwTRg"
+          "url": "https://fintechbilinguals.amrelharony.com/podcast",
+          "sameAs": "https://open.spotify.com/show/08ztyXxTyUnh7HOIytwTRg"
         },
         {
           "@type": "Organization",
           "@id": "https://fintechbilinguals.amrelharony.com/#community",
           "name": "Fintech Bilinguals",
           "url": "https://fintechbilinguals.amrelharony.com/",
-          "sameAs": ["https://eg.linkedin.com/company/fintech-bilinguals"],
+          "sameAs": [
+            "https://eg.linkedin.com/company/fintech-bilinguals"
+          ],
           "founder": {
             "@id": "https://amrelharony.com/#person"
           }
@@ -647,9 +665,10 @@
                     <span class="rt" data-ar="مؤلف في التكنولوجيا المالية">Fintech Author</span>
                     <span class="rt" data-ar="متحدث">Speaker</span>
                     <span class="rt" data-ar="مرشد">Mentor</span>
+                    <a class="ar-profile" href="/ar" hreflang="ar" lang="ar" dir="rtl" aria-label="عمرو الحاروني بالعربية">العربية</a>
                 </div>
                 <h1 class="hn"><span id="hname">Amr <em>Elharony</em></span></h1>
-                <p id="vpText" class="vp">I help banking and technology teams decide what to automate and who owns the outcome. I write <a href="/books#the-bilingual-executive">The Bilingual Executive</a> and host the <a href="#podcast">Fintech Bilinguals podcast</a>.</p>
+                <p id="vpText" class="vp">I help bankers and engineers decide what to automate and who owns the outcome. I’m the author of <a href="/books#the-bilingual-executive">The Bilingual Executive</a> and <a href="/books#agile-at-work">Agile at Work</a>. I also host the <a href="#podcast">Fintech Bilinguals podcast</a>.</p>
                 <nav class="profile-nav" aria-label="Explore Amr’s work">
                     <a href="/books">Explore my books <span aria-hidden="true">→</span></a>
                     <a href="/speaking#invite">Invite me to speak</a>
@@ -743,6 +762,7 @@
                 <a class="book-action" href="/books#team-exercise">Team exercise&nbsp;→</a>
             </article>
         </div>
+        <p class="profile-note"><a href="/agentic-banking">Where should an AI agent stop? Try the banking case and review time calculator →</a></p>
         <div class="nd rv" id="community">
             <div class="ndl"></div>
             <h2 class="ndt">Fintech Bilinguals &amp; mentoring</h2>
@@ -752,7 +772,7 @@
             <section class="podcast-feature" id="podcast" aria-labelledby="podcastHeading">
                 <p class="book-label">Hosted by Amr Elharony</p>
                 <h3 id="podcastHeading">Fintech Bilinguals podcast</h3>
-                <p>How do bankers and engineers make decisions together? Hear from the people building financial services.</p>
+                <p>How do bankers and engineers make decisions together? Hear from the people building financial services. <a href="https://fintechbilinguals.amrelharony.com/podcast">Browse episodes and guests →</a></p>
                 <div class="podcast-channels"><a href="https://open.spotify.com/show/08ztyXxTyUnh7HOIytwTRg">Listen on Spotify ↗</a><a href="https://www.youtube.com/@amrmelharony/streams">Watch on YouTube ↗</a></div>
                 <a href="https://fintechbilinguals.amrelharony.com/">Read Fintech Bilinguals ↗</a>
             </section>
@@ -790,7 +810,7 @@
 
         <section class="tour" aria-labelledby="tourTitle">
             <div class="tour-photo">
-                <a href="/speaking#sessions-2026"><img src="Assets/Confs/2026-devopsdays.jpg" width="1280" height="853" loading="lazy" alt="Explore the latest sessions, including The Agentic Bank at DevOpsDays Cairo"></a>
+                <a href="/speaking#the-agentic-bank"><img src="Assets/Confs/2026-devopsdays.jpg" width="1280" height="853" loading="lazy" alt="Explore the latest sessions, including The Agentic Bank at DevOpsDays Cairo"></a>
             </div>
             <div class="tour-info">
                 <p class="book-label">Speaking</p>

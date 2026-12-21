@@ -1,0 +1,40 @@
+/* Arabic text has joined letterforms. Leave the shared site navigation in English. */
+html[lang="ar"] :is(main.wrap, .portfolio-bar, footer.wrap) {
+  font-family: Tahoma, "Segoe UI", Arial, sans-serif;
+}
+html[lang="ar"] .wrap :is(h1, h2, h3, .label, .lead, a, p) {
+  font-family: inherit;
+  letter-spacing: normal;
+  text-transform: none;
+  text-wrap: pretty;
+}
+html[lang="ar"] .wrap :is(h1, h2, h3) { line-height: 1.4 }
+html[lang="ar"] .wrap .label { font-size: .95rem }
+html[lang="ar"] .wrap p { line-height: 1.95 }
+html[lang="ar"] .wrap .actions a { gap: .4em; line-height: 1.8 }
+html[lang="ar"] .wrap .rows h3 { text-align: right; text-wrap: balance }
+html[lang="ar"] .wrap .rows a { color: var(--accent) }
+html[lang="ar"] .wrap .intro h1 { max-width: none }
+html[lang="ar"] .wrap :is(section, aside) { scroll-margin-block-start: 6rem }
+html[lang="ar"] .wrap figcaption { text-align: center }
+html[lang="ar"] .portfolio-bar nav { flex-wrap: wrap; row-gap: 0 }
+@media (max-width: 40rem) {
+  html[lang="ar"] .portfolio-bar nav { gap: 0 .8rem }
+  html[lang="ar"] .portfolio-bar nav a { padding-inline: 0; font-size: .88rem }
+}
+
+html[lang="ar"] .wrap h1 em { font-style: normal }
+html[lang="ar"] #amr-chat { direction: ltr; text-align: left }
+html[lang="ar"] #amr-chat :is(textarea, .amr-message) { unicode-bidi: plaintext }
+@media screen and (max-width: 80rem) {
+  /* Keep right-aligned links away from the floating chat button. */
+  html[lang="ar"] .wrap .actions { padding-inline-start: 64px; gap: 8px 16px }
+}
+
+@media screen and (max-height: 32rem) and (min-width: 32rem) {
+  html[lang="ar"] main.wrap { padding-inline-start: 64px }
+  html[lang="ar"] .wrap .actions { padding-inline-start: 0 }
+}
+@media screen and (max-width: 22rem) and (max-height: 39rem) {
+  html[lang="ar"] .wrap .intro .lead { padding-inline-start: 62px; line-height: 1.7; font-size: 1rem }
+}
