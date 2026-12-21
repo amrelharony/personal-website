@@ -85,7 +85,11 @@
   .session-filters button { padding-inline: 6px }
 }
 @media (max-width: 54rem) { .session-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
-@media (max-width: 36rem) { .session-grid { grid-template-columns: minmax(0, 1fr); gap: 28px } }
+@media (max-width: 36rem) {
+  .session-grid { grid-template-columns: minmax(0, 1fr); gap: 28px }
+  /* Reserve the launcher's width for text while keeping photos full width. */
+  #sessions article :is(h3, .session-date, .session-event) { padding-inline-end: 60px }
+}
 
 
 html:has(#session-viewer[open]) { overflow: hidden }

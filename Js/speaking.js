@@ -69,11 +69,13 @@
     if (event.clientX < box.left || event.clientX > box.right ||
         event.clientY < box.top || event.clientY > box.bottom) viewer.close();
   });
-  viewer.addEventListener('keydown', event => {
-    if (event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === 'ArrowLeft') show(index - 1);
-    if (event.key === 'ArrowRight') show(index + 1);
-  });
+  // WebKit can move focus outside the dialog after a pointer click.
+  document.addEventListener('keydown', event => {
+    if (!viewer.open || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    show(index + (event.key === 'ArrowLeft' ? -1 : 1));
+  }, true);
 
   // Leave vertical panning and pinch zoom to the browser.
   let start;

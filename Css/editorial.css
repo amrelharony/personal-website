@@ -293,6 +293,8 @@
     font: 600 13px/1.35 var(--ui); letter-spacing: 0; text-transform: none;
     white-space: normal; overflow-wrap: anywhere; opacity: 1; color: var(--text);
   }
+  /* Notifications must never cover photo captions or zoom controls. */
+  body:has(.cert-viewer.show) :is(#uni-toast-container, #toastContainer) { display: none }
   .cert-viewer.show .cert-viewer-inner { background: var(--bg); border-color: var(--border) }
   .cert-viewer.show :is(.cert-viewer-nav, .cert-viewer-close, .cv-btn) {
     color: var(--text); border: 1px solid var(--border); background: var(--bg2);
@@ -475,6 +477,7 @@
     #app .cert-name { font-size: 12px }
     .tour-photo img { max-height: none }
     .tour { padding-block: 28px }
+    #app .conf-strip { padding-inline: 0 56px }
     .profile-nav a span { display: none }
     .imp-label { max-width: 10ch; margin-top: 5px }
     .wrap .rows article { gap: .8em }
