@@ -344,6 +344,13 @@
     // ─── ROLE-SPECIFIC DETAILS (matched by keywords in timeline items) ───
     const ROLE_MAP = [
       {
+        match: ['nine panels and two talks'],
+        html: `<strong>Speaking</strong> <span class="tl-expand-date">Aug – Dec 2026</span>
+          <p>Presented The Agentic Bank at DevOpsDays Cairo and Fintech Hiring in the AI Era at the 25th ITIDA Employment Fair.</p>
+          <p>Five discussions at the 10DX Intelligent Banking Summit covered AI in production, inclusion, banking competition, payments and security.</p>
+          <a href="/speaking#sessions-2026">Browse all 11 sessions →</a>`
+      },
+      {
         match: ['scrum master', '2025', 'scrum/kanban', 'flow metrics'],
         html: `<strong>Scrum Master — Banque Misr</strong> <span class="tl-expand-date">May 2025 – Present</span>
           <p>Championed a hybrid Scrum/Kanban framework for the data analytics team, using flow metrics to identify and eliminate systemic bottlenecks and improve delivery predictability.</p>
@@ -513,7 +520,7 @@
       banking:  '<strong>Banking Career</strong> — 9+ years at Banque Misr spanning business banking, credit analysis, project management, data analytics, and agile delivery. <span class="tl-expand-metric">🏦 Banque Misr</span>',
       agile:    '<strong>Agile Delivery</strong> — Hybrid Scrum/Kanban framework, flow metrics, delivery predictability. Certified PMP®, CSM, PSM II, PSPO II, PMI-ACP, ICP-ATF. <span class="tl-expand-metric">⚡ 7+ Agile Certs</span>',
       data:     '<strong>Data & Analytics</strong> — BI dashboards, data governance, analytics platforms. DataCamp certified, CDMP qualified. <span class="tl-expand-metric">📊 BI Leadership</span>',
-      speaking: '<strong>Conference Speaker</strong> — 9+ stages including Seamless North Africa (4 panels), DevOpsDays Cairo, Africa FinTech Forum, Techne Summit, TechUp Women. <span class="tl-expand-metric">🎤 9+ Stages</span>',
+      speaking: '<strong>Conference speaker</strong> — 25 speaking sessions across 15 event series, including the 10DX Intelligent Banking Summit, Seamless North Africa, DevOpsDays Cairo and Techne Summit. <a href="/speaking">View the speaking archive →</a>',
       learning: '<strong>Continuous Learning</strong> — DBA, MBA, BA from Helwan University. Frankfurt School Digital Finance. 20+ certifications. Best Learner Award. <span class="tl-expand-metric">🏆 Best Learner</span>',
       author:   '<strong>Fintech author, speaker and mentor.</strong> Amr writes The Bilingual Executive and Agile at Work and hosts Fintech Bilinguals. <span class="tl-expand-metric">📚 Author</span>',
       mentor:   '<strong>Mentorship</strong> — Top 50 ADPList Mentor in Project Management. 2,300+ minutes coaching FinTech, data, and digital transformation professionals. <span class="tl-expand-metric">🏅 Top 50</span>',
@@ -1443,7 +1450,7 @@
 <span class="term-gray">Author of The Bilingual Executive and Leading Human–AI Teams
 Founder and host of Fintech Bilinguals</span>
 <span class="term-gray">Top 50 ADPList Mentor (PM) · 2,300+ mentoring minutes</span>
-<span class="term-gray">9+ conference stages: Seamless NA, DevOpsDays, Africa FinTech Forum, Techne Summit</span>
+<span class="term-gray">25 speaking sessions across 15 event series</span>
 <span class="term-gray">6+ years pro bono FinTech consulting (Egyptian FinTech Association)</span>
 <span class="term-gray">Technology Officer veteran (Egyptian Armed Forces · IT & Digital Security)</span>`;
     };
@@ -1464,7 +1471,9 @@ Founder and host of Fintech Bilinguals</span>
 <span class="term-white">2019:</span> MBA Entrepreneurship — Helwan University
 <span class="term-white">2014:</span> BA International Economics — Helwan University
 
-<span class="term-cyan">═══ Speaking (9+ stages) ═══</span>
+<span class="term-cyan">═══ Speaking (25 sessions across 15 event series) ═══</span>
+<span class="term-white">2026:</span> ITIDA · LaunchPad Expo · 10DX (5 panels) · Techne Summit · DevOpsDays Cairo
+<span class="term-white">2026:</span> Google I/O Extended New Cairo · Cairo University · CyberX · Libya Tech Forum · Creativa
 <span class="term-white">2025:</span> Banking & FinTech Summit · Techne Summit · DevOpsDays Cairo
 <span class="term-white">2025:</span> Africa FinTech Forum · Egypt Career Summit
 <span class="term-white">2024:</span> Seamless North Africa (4 panels + keynote) · TechUp Women
@@ -1899,27 +1908,37 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
     var _savedOverflow = '';
     var _savedOverflowX = '';
 
+    // Keep photo controls available before external fonts load or when offline.
+    function icon(path) {
+      return '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + path + '"/></svg>';
+    }
+    var expandIcon = icon('M4 10V4h6M14 4h6v6M20 14v6h-6M10 20H4v-6');
+    var shrinkIcon = icon('M4 10h6V4M14 4v6h6M20 14h-6v6M10 20v-6H4');
+    var trigger;
     var viewer = document.createElement('div');
+    viewer.setAttribute('role', 'dialog');
+    viewer.setAttribute('aria-modal', 'true');
+    viewer.setAttribute('aria-labelledby', 'viewer-label');
     viewer.className = 'cert-viewer';
     viewer.innerHTML =
       '<div class="cert-viewer-inner">' +
-        '<button class="cert-viewer-close" aria-label="Close"><i class="fa-solid fa-xmark"></i></button>' +
+        '<button class="cert-viewer-close" aria-label="Close">' + icon('M6 6l12 12M18 6L6 18') + '</button>' +
         '<div class="cert-viewer-img-wrap">' +
           '<img class="cert-viewer-img" alt="" draggable="false" decoding="async">' +
           '<div class="cert-viewer-spinner" aria-hidden="true"></div>' +
           '<div class="cert-viewer-error">Image unavailable</div>' +
         '</div>' +
         '<div class="cert-viewer-toolbar">' +
-          '<div class="cert-viewer-label"></div>' +
+          '<div class="cert-viewer-label" id="viewer-label" aria-live="polite"></div>' +
           '<span class="cert-viewer-counter"></span>' +
-          '<button class="cv-btn cv-zoom-out" aria-label="Zoom out"><i class="fa-solid fa-minus"></i></button>' +
+          '<button class="cv-btn cv-zoom-out" aria-label="Zoom out">' + icon('M5 12h14') + '</button>' +
           '<span class="cert-viewer-zoom-info" role="button" tabindex="0" title="Click to reset zoom">100%</span>' +
-          '<button class="cv-btn cv-zoom-in" aria-label="Zoom in"><i class="fa-solid fa-plus"></i></button>' +
-          '<button class="cv-btn cv-fullscreen" aria-label="Full screen"><i class="fa-solid fa-up-right-and-down-left-from-center"></i></button>' +
+          '<button class="cv-btn cv-zoom-in" aria-label="Zoom in">' + icon('M5 12h14M12 5v14') + '</button>' +
+          '<button class="cv-btn cv-fullscreen" aria-label="Full screen">' + expandIcon + '</button>' +
         '</div>' +
       '</div>' +
-      '<button class="cert-viewer-nav cert-viewer-prev" aria-label="Previous"><i class="fa-solid fa-chevron-left"></i></button>' +
-      '<button class="cert-viewer-nav cert-viewer-next" aria-label="Next"><i class="fa-solid fa-chevron-right"></i></button>';
+      '<button class="cert-viewer-nav cert-viewer-prev" aria-label="Previous">' + icon('M15 5l-7 7 7 7') + '</button>' +
+      '<button class="cert-viewer-nav cert-viewer-next" aria-label="Next">' + icon('M9 5l7 7-7 7') + '</button>';
     viewer.style.touchAction = 'none';
     document.body.appendChild(viewer);
 
@@ -2020,7 +2039,8 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
 
       var lbl = item.label || '';
       var isMobile = window.innerWidth <= 600;
-      label.textContent = isMobile ? shortenLabel(lbl, 22) : lbl;
+      label.classList.toggle('session-caption', !!item.session);
+      label.textContent = isMobile && !item.session ? shortenLabel(lbl, 22) : lbl;
       label.title = lbl;
       counter.textContent = (idx + 1) + ' / ' + items.length;
       var single = items.length <= 1;
@@ -2060,6 +2080,7 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
     function close() {
       if (_isFullscreen) exitFullscreen();
       viewer.classList.remove('show');
+      if (trigger) trigger.focus({ preventScroll: true });
       document.body.style.overflow = _savedOverflow;
       document.body.style.overflowX = _savedOverflowX;
       resetZoom();
@@ -2072,8 +2093,7 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
       viewer.classList.add('cert-viewer-fs');
       document.body.style.overflow = 'hidden';
       if (fullscreenBtn) {
-        var ic = fullscreenBtn.querySelector('i');
-        if (ic) ic.className = 'fa-solid fa-down-left-and-up-right-to-center';
+        fullscreenBtn.innerHTML = shrinkIcon;
         fullscreenBtn.setAttribute('aria-label', 'Exit full screen');
       }
     }
@@ -2081,11 +2101,9 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
     function exitFullscreen() {
       _isFullscreen = false;
       viewer.classList.remove('cert-viewer-fs');
-      document.body.style.overflow = _savedOverflow;
-      document.body.style.overflowX = _savedOverflowX;
+      document.body.style.overflow = 'hidden';
       if (fullscreenBtn) {
-        var ic = fullscreenBtn.querySelector('i');
-        if (ic) ic.className = 'fa-solid fa-up-right-and-down-left-from-center';
+        fullscreenBtn.innerHTML = expandIcon;
         fullscreenBtn.setAttribute('aria-label', 'Full screen');
       }
     }
@@ -2221,6 +2239,11 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
     // ── KEYBOARD ──
     document.addEventListener('keydown', function(e) {
       if (!viewer.classList.contains('show')) return;
+      if (e.key === 'Tab') {
+        var last = items.length > 1 ? nextBtn : fullscreenBtn;
+        if (e.shiftKey && document.activeElement === closeBtn) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); closeBtn.focus(); }
+      }
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); navigate(-1); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); navigate(1); }
@@ -2237,12 +2260,10 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
         items = list;
         _isFullscreen = false;
         viewer.classList.remove('cert-viewer-fs');
-        if (fullscreenBtn) {
-          var ic = fullscreenBtn.querySelector('i');
-          if (ic) ic.className = 'fa-solid fa-up-right-and-down-left-from-center';
-        }
+        trigger = document.activeElement;
         showItem(startIdx || 0);
         viewer.classList.add('show');
+        closeBtn.focus({ preventScroll: true });
         document.body.style.overflow = 'hidden';
       },
       close: close,
@@ -2284,8 +2305,10 @@ Type <span class="term-white">lake-sql</span> <span class="term-gray">"query"</s
       if (!badge) return;
       var confName = badge.textContent.trim();
       var srcs = badge.dataset.confImgs.split('|');
+      var labels = (badge.dataset.confLabels || '').split('|');
       var list = srcs.map(function(src, i) {
-        return { src: src.trim(), label: confName + (srcs.length > 1 ? ' (' + (i + 1) + '/' + srcs.length + ')' : '') };
+        var caption = labels[i] ? confName + ' · ' + labels[i] : confName;
+        return { src: src.trim(), label: caption, session: !!labels[i] };
       });
       getImageViewer().open(list, 0);
     });

@@ -25,6 +25,9 @@
   const comicsLink = `<a href="https://amrelharony.com/books#agile-at-work">Agile at Work</a>`;
   const bookOne = `<a href="${portfolioBooks.first}" target="_blank" rel="noopener">The Bilingual Executive</a>`;
   const bookTwo = `<a href="${portfolioBooks.second}" target="_blank" rel="noopener">Leading Human–AI Teams</a>`;
+  const sessionsLink = '<a href="https://amrelharony.com/speaking#sessions">See the sessions and photos</a>';
+  const speakingTotal = '<strong>25 documented speaking sessions</strong> across <strong>15 event series</strong>';
+  const recentSessions = 'I took part in <strong>14 sessions in 2026</strong>. In July, I joined two panels and a fireside chat. From August through December, I took part in <strong>9 panels and 2 talks</strong> across seven events.';
   const KB = [
     {keys:['invite amr','invite you','arrange a talk'],cat:'conf',answer:`<a href="https://www.linkedin.com/in/amrelharony/">Message me on LinkedIn</a> with the date, venue or online format, audience and one question you want them to leave able to answer. See my <a href="https://amrelharony.com/speaking">speaker bio and topics</a>.`},
     {keys:['prepare for mentoring','prepare for a session'],cat:'mentor',answer:`Bring one decision and a deadline. Tell me what you’ve tried and what you want to be able to do after we talk. Use a fictional example or rounded figures. <a href="https://amrelharony.com/mentoring#prepare">See the three-line brief</a>.`},
@@ -44,7 +47,7 @@
     {keys:['scrum master','sm','scrum role','facilitate'],cat:'career',answer:`As a <strong>PSM II certified Scrum Master</strong>, I facilitate sprint ceremonies, remove impediments, and coach cross-functional teams toward continuous improvement across multiple banking teams.`},
     {keys:['delivery lead','lead','leadership','manage','manager'],cat:'career',answer:`As a <strong>Scrum Master at Banque Misr</strong>, I help teams decide what to deliver next and identify obstacles that slow down decisions.`},
     {keys:['author','writer','writing career','thought leader','published'],cat:'book',answer:`I wrote two books in <a href="${portfolioBooks.series}" target="_blank" rel="noopener">The Bilingual Executive series</a>. ${bookOne} explores agile banking. ${bookTwo} examines what teams can delegate to AI and who reviews the results. My ${comicsLink} comics follow a team in Cairo.`},
-    {keys:['speaker','speaking','public speaking','keynote','stage','talk'],cat:'conf',answer:`I've spoken on <strong>9+ international stages</strong> including Seamless North Africa, Africa FinTech Forum, DevOpsDays Cairo, and Techne Summit — covering fintech, agile leadership, and digital transformation.`},
+    {keys:['speaker','speaking','public speaking','keynote','stage','talk','talks','panels'],cat:'conf',answer:`I speak about fintech, AI in banking, agile delivery and careers in technology. My archive covers ${speakingTotal}, including my 2026 talks <strong>The Agentic Bank</strong> and <strong>Fintech Hiring in the AI Era</strong>. ${sessionsLink}.`},
     {keys:['milestone','achievement','accomplishment','proud'],cat:'career',answer:`I’ve written two book series, founded Fintech Bilinguals, spoken on banking and technology, and mentored professionals through ADPList.`},
     {keys:['transition','pivot','change','shift','move','moved'],cat:'career',answer:`My career pivots: <strong>Military → Banking IT → Project Management → Agile/Scrum → Data & Analytics → Thought Leadership</strong>. Each transition was intentional, building on the previous foundation.`},
     {keys:['2020','covid','pandemic','remote','work from home'],cat:'career',answer:`During COVID-19, I helped lead the <strong>remote work transition</strong> for banking teams — proving that even traditionally in-office financial institutions could maintain velocity with the right agile practices.`},
@@ -92,14 +95,25 @@
     {keys:['prefetch','predictive','webnn','npu','prefetching','predict','ml','machine learning','hardware ml','markov'],cat:'skill',answer:`The site uses <strong>WebNN-accelerated predictive prefetching</strong> — a Markov transition model (with an optional 2-layer MLP running on your device's NPU/tensor cores via WebNN) predicts your next click based on scroll velocity, cursor trajectory, and behavioral history. Assets load 300ms before you click them. Type <span class="highlight">prefetch-stats</span> to see prediction accuracy.`},
     {keys:['opfs','data lake','datalake','sqlite','storage','database','origin private file system','portable','export','lake'],cat:'skill',answer:`Instead of <code>localStorage</code>, your session data lives in an <strong>OPFS Data Lake</strong> — a real <strong>SQLite database</strong> running via WebAssembly inside a Web Worker. It uses the <strong>Origin Private File System</strong> for async, low-level disk I/O. All XP, scores, preferences, and analytics are stored in structured SQL tables with write coalescing. Type <span class="highlight">lake-stats</span> to inspect the database, or <span class="highlight">lake-export</span> to download a portable <code>.db</code> file you can open in any SQLite viewer.`},
     // ── CONFERENCES ──
-    {keys:['conference','conferences','speaking','events','stages','spoke'],cat:'conf',answer:`I've spoken at <strong>9+ international conferences</strong>: Seamless North Africa, Africa FinTech Forum, DevOpsDays Cairo, Techne Summit, Banking & Fintech Summit, Egypt Career Summit, and TechUp Women.`},
-    {keys:['seamless','seamless north africa'],cat:'conf',answer:`At <strong>Seamless North Africa</strong>, I spoke on fintech innovation and agile delivery — how Egyptian banks can accelerate digital product delivery using Scrum and data-driven practices.`},
-    {keys:['africa fintech','fintech forum','africa fintech forum'],cat:'conf',answer:`At the <strong>Africa FinTech Forum</strong>, I discussed digital transformation in African banking, data analytics for financial inclusion, and how agile accelerates fintech innovation.`},
-    {keys:['devopsdays','devops','devopsdays cairo'],cat:'conf',answer:`At <strong>DevOpsDays Cairo</strong>, I presented on bridging agile delivery with DevOps culture — showing how banking Scrum teams can adopt CI/CD and data pipeline automation.`},
-    {keys:['techne','techne summit'],cat:'conf',answer:`At <strong>Techne Summit</strong>, I shared insights on bilingual leadership in tech organizations and the role of agile coaching in scaling startups and fintech ventures.`},
-    {keys:['banking fintech summit','banking summit','fintech summit'],cat:'conf',answer:`At the <strong>Banking & Fintech Summit</strong>, I spoke about traditional banking and fintech convergence — how agile frameworks help legacy institutions innovate without sacrificing stability.`},
-    {keys:['egypt career','career summit','career advice'],cat:'conf',answer:`At the <strong>Egypt Career Summit</strong>, I shared career strategies for MENA professionals — continuous learning, certifications, and building a personal brand.`},
-    {keys:['techup','techup women','women in tech','diversity'],cat:'conf',answer:`At <strong>TechUp Women</strong>, I advocated for gender diversity in fintech and tech leadership, sharing strategies for inclusive team building and mentoring women in tech.`},
+    {keys:['conference','conferences','speaking','events','spoke'],cat:'conf',answer:`My archive covers ${speakingTotal}. These include Seamless North Africa, Africa FinTech Forum, DevOpsDays Cairo, Techne and the 10DX Intelligent Banking Summit. ${sessionsLink}.`},
+    {keys:['2024 sessions'],cat:'conf',answer:`6 sessions in 2024. I moderated 4 panels and a keynote interview at Seamless North Africa and led a group mentoring session at TechUp Women Summit. ${sessionsLink}.`},
+    {keys:['2025 sessions'],cat:'conf',answer:`5 sessions in 2025. I joined 4 panels and gave a talk on AI and DevOps at DevOpsDays Cairo. ${sessionsLink}.`},
+    {keys:['2026 sessions'],cat:'conf',answer:`${recentSessions} My panel appearances included Google I/O Extended New Cairo, Cairo University, the 10DX Intelligent Banking Summit, Techne and LaunchPad Expo. I gave talks at DevOpsDays Cairo and the 25th ITIDA Employment Fair. ${sessionsLink}.`},
+    {keys:['cyberx'],cat:'conf',session:/\b(?:cyberx|ai agents are coming for your bank|your security posture ready)\b/,answer:`In July 2026, I moderated a <strong>CyberX Egypt</strong> fireside chat with Karim Tawfik about how banks can prepare for the security risks of AI agents. ${sessionsLink}.`},
+    {keys:['libya tech forum'],cat:'conf',session:/\b(?:libya tech forum|open banking framework)\b/,answer:`In July 2026, I joined the <strong>Libya Tech Forum</strong> panel on how to build an open banking framework around African needs. ${sessionsLink}.`},
+    {keys:['intellishift'],cat:'conf',session:/\b(?:intellishift|creativa innovation hubs|fintech meets ai|future.proofing your career)\b/,answer:`At the July 2026 <strong>IntelliShift Summit</strong> at Creativa Innovation Hubs, I joined the panel on building a fintech career as AI changes the work. ${sessionsLink}.`},
+    {keys:['seamless','seamless north africa'],cat:'conf',session:/\b(?:seamless|open innovation in banking|digital first|pioneering egypt|apis driving|sustainable finance and green fintech)\b/,answer:`In September 2024 at <strong>Seamless North Africa</strong>, I moderated four panels on mobile banking, cashless payments, APIs and sustainable finance. I also led a keynote interview on open innovation in banking. ${sessionsLink}.`},
+    {keys:['africa fintech','fintech forum','africa fintech forum'],cat:'conf',session:/\b(?:africa fintech forum|scaling towards a \$?100 billion industry)\b/,answer:`In July 2025, I moderated <strong>Digital Payments — Scaling Towards a $100 Billion Industry</strong> at Africa FinTech Forum. ${sessionsLink}.`},
+    {keys:['devopsdays','devops'],cat:'conf',session:/\b(?:devops\s*days|agentic bank|ai (?:&|and) devops|next wave of egyptian fintech)\b/,answer:`At <strong>DevOpsDays Cairo</strong> in September 2026, I gave the talk <strong>The Agentic Bank</strong>. My September 2025 session there was “AI & DevOps — Powering the Next Wave of Egyptian Fintech”. ${sessionsLink}.`},
+    {keys:['techne'],cat:'conf',session:/\b(?:techne|fintech convergence|swipe smarter|why virtual cards)\b/,answer:`My October 2026 panel at <strong>Techne</strong> was <strong>The Fintech Convergence</strong>. At Techne Summit Alexandria in October 2025, I moderated “Swipe Smarter: Why Virtual Cards Are the Future of Business Payments”. ${sessionsLink}.`},
+    {keys:['10dx'],cat:'conf',session:/\b(?:10\s*dx|intelligent banking summit|ai in production|inclusion to intelligence|incumbent plays challenger|payments stack|security agenda)\b/,answer:`I joined <strong>five panels</strong> at the <strong>10DX Intelligent Banking Summit</strong> in October 2026. They were “AI in Production”, “From Inclusion to Intelligence”, “The Incumbent Plays Challenger”, “The Payments Stack” and “The Security Agenda”. ${sessionsLink}.`},
+    {keys:['itida'],cat:'conf',session:/\b(?:itida|25th employment fair|fintech hiring)\b/,answer:`I gave the talk <strong>Fintech Hiring in the AI Era</strong> at the 25th ITIDA Employment Fair in December 2026. ${sessionsLink}.`},
+    {keys:['launchpad'],cat:'conf',session:/\b(?:launch\s*pad expo|launchpad|bringing ai into your business|what to automate first)\b/,answer:`In November 2026, I joined the <strong>LaunchPad Expo</strong> panel “Bringing AI into Your Business — What to Automate First”. ${sessionsLink}.`},
+    {keys:['google i/o'],cat:'conf',session:/\b(?:google i\/?o|io extended new cairo|future of software careers)\b/,answer:`At <strong>Google I/O Extended New Cairo</strong> in August 2026, I joined the panel “The Future of Software Careers, Risks and Opportunities”. ${sessionsLink}.`},
+    {keys:['cairo university'],cat:'conf',session:/\b(?:cairo university|decoding the fintech (?:tech )?stack|skills every cs grad)\b/,answer:`In August 2026, I joined the panel “Decoding the Fintech Tech Stack — The Skills Every CS Grad Needs in the Era of Agentic AI” at the Faculty of Computers and Information, <strong>Cairo University</strong>. ${sessionsLink}.`},
+    {keys:['banking fintech summit','banking summit','fintech summit'],cat:'conf',session:/\b(?:banking (?:&|and) fintech summit|future of banking in egypt)\b/,answer:`I moderated <strong>Future of Banking in Egypt — Traditional vs. Digital</strong> at the Banking &amp; Fintech Summit in October 2025. ${sessionsLink}.`},
+    {keys:['egypt career','career summit','career advice'],cat:'conf',session:/\b(?:egypt career summit|beyond transactions)\b/,answer:`I moderated <strong>Beyond Transactions — Banking’s Role in Shaping the Future Economy</strong> at Egypt Career Summit in May 2025. ${sessionsLink}.`},
+    {keys:['techup','techup women','women in tech','diversity'],cat:'conf',session:/\b(?:techup women|data over intuition|never go with your gut)\b/,answer:`I led a group mentoring session at TechUp Women Summit in October 2024 on how to use data to guide career decisions. ${sessionsLink}.`},
     // ── SKILLS / EXPERTISE ──
     {keys:['skills','expertise','competencies','strengths','good at','specialize'],cat:'skill',answer:`Core competencies: <strong>Agile/Scrum, FinTech, Data Analytics, Digital Transformation, Project Management, Stakeholder Management, Change Management, Coaching, Product Ownership, SAFe, Kanban</strong>.`},
     {keys:['fintech','financial technology','fin tech','digital finance'],cat:'skill',answer:`<strong>12+ years in banking & fintech</strong> — digital banking, payment systems, data-driven financial products, and regulatory technology at the intersection of financial services and technology.`},
@@ -157,10 +171,10 @@
     {keys:['frankfurt school','cedf','digital finance program'],cat:'edu',answer:`The <strong>CEDF from Frankfurt School</strong> covered digital banking, blockchain, mobile money, and financial inclusion — providing global perspective on fintech innovation beyond MENA.`},
     {keys:['amideast','exchange','international education','us education'],cat:'edu',answer:`Through <strong>AMIDEAST</strong>, I participated in professional development programs expanding exposure to international best practices in technology management and cross-cultural leadership.`},
     // ── IMPACT METRICS ──
-    {keys:['impact','numbers','metrics','stats','statistics','data points','by the numbers'],cat:'impact',answer:`Impact: <strong>12+ years</strong> in banking, <strong>2,300+ mentoring minutes</strong>, <strong>9+ conference stages</strong>, <strong>80+ testimonials</strong>, <strong>20+ certifications</strong>, <strong>2 books</strong>. Each number represents real human impact.`},
+    {keys:['impact','numbers','metrics','stats','statistics','data points','by the numbers'],cat:'impact',answer:`I have <strong>12+ years</strong> in banking, <strong>2,300+ mentoring minutes</strong>, <strong>80+ testimonials</strong> and <strong>20+ certifications</strong>. My work includes ${speakingTotal} and <strong>4 books across 2 series</strong>. ${sessionsLink}.`},
     {keys:['years experience','years banking','how long','experience years','12 years'],cat:'impact',answer:`<strong>12+ years</strong> in banking and fintech — IT operations, project management, agile delivery, data analytics, and thought leadership. Compound expertise from each year building on the last.`},
     {keys:['mentoring minutes','2300','mentoring hours','time mentoring'],cat:'impact',answer:`I’ve spent <strong>2,300+ minutes</strong> mentoring professionals in agile delivery, fintech and data through ADPList.`},
-    {keys:['stages','speaking count','conferences count','events count','9 stages'],cat:'impact',answer:`<strong>9+ international stages</strong> across Africa and the Middle East — from Seamless North Africa to DevOpsDays Cairo, each reaching hundreds of professionals.`},
+    {keys:['stages','speaking count','conferences count','events count'],cat:'impact',answer:`My archive covers ${speakingTotal}. It includes 19 panels, 3 talks, a keynote interview, a fireside chat and a group mentoring session. ${sessionsLink}.`},
     {keys:['testimonials count','80 testimonials','feedback count','reviews count'],cat:'impact',answer:`<strong>80+ testimonials</strong> from colleagues, mentees, and collaborators — consistent impact across strategy, technology, mentoring, agile leadership, and team culture.`},
     // ── ORGANIZATIONS ──
     {keys:['organizations','org','companies','affiliations','associations','member'],cat:'org',answer:`Key affiliations: <strong>Banque Misr</strong>, <strong>Egyptian FinTech Association</strong>, <strong>Fintech Bilinguals</strong> (founder), <strong>ADPList</strong> (Top Mentor), and <strong>Egyptian Armed Forces</strong> (alumni).`},
@@ -251,11 +265,22 @@
   function matchQuery(query) {
     if (!query || !query.trim()) return {matches:[], confidence:'welcome', topScore:0};
     const q = query.toLowerCase().replace(/[?!.,;:'"]/g, '').trim();
+    // Resolve exact event and session names before broad matches like “speak about”.
+    const session = KB.find(entry => entry.session?.test(q));
+    const speaking = /\b(?:speaking|talks?|panels?|stages?|conferences?|events?|spoke|spoken|speak|202[456] sessions?|sessions? (?:in |of )?202[456])\b/.test(q);
     const topic = /\b(?:invite (?:amr|you)|arrange a talk)\b/.test(q) ? 'invite amr'
       : /\bprepare for (?:a session|mentoring)\b/.test(q) ? 'prepare for mentoring'
       : /\b(?:book a mentoring session|schedule mentoring)\b/.test(q) ? 'book a mentoring session'
+      : session ? session.keys[0]
+      : speaking && /\b2024\b/.test(q) ? '2024 sessions'
+      : speaking && /\b2025\b/.test(q) ? '2025 sessions'
+      : speaking && /\b(?:2026|recent|latest)\b/.test(q) ? '2026 sessions'
+      : speaking && /\b(?:how many|count|total|numbers|stats|statistics)\b/.test(q) ? 'stages'
+      : /^(?:speaking|talks|panels|stages|speaking engagements)$/.test(q) ? 'stages'
+      : /^(?:conferences|events|where (?:have you|has amr) spoken)$/.test(q) ? 'conference'
+      : /^(?:impact|numbers|stats|statistics|by the numbers)$/.test(q) ? 'impact'
       : /\b(?:which book|books|book series)\b/.test(q) && !/\b(?:book [12]|human[\s–-]*ai|agile at work|comics|podcast)\b/.test(q) ? 'book'
-      : /\b(?:speaking topics|speak about)\b/.test(q) ? 'speaker'
+      : /\b(?:speaking topics|speak about)\b|^speaker$/.test(q) ? 'speaker'
       : /\b(?:agile at work|who invited ai|comics)\b/.test(q) ? 'agile at work'
       : /\b(?:podcast|spotify|youtube|fintech bilinguals)\b/.test(q) ? 'podcast' : null;
     if (topic) {
@@ -304,7 +329,7 @@
     career: ['certifications','education','skills','conferences'],
     cert: ['agile','career','education','data'],
     book: ['book 1','book 2','fintech bilinguals','writing process'],
-    conf: ['book','fintech','career','speaking'],
+    conf: ['2026 sessions','10DX','DevOpsDays Cairo','invite Amr'],
     skill: ['certifications','career','data','agile'],
     mentor: ['testimonials','book session','contact','impact'],
     contact: ['mentoring','linkedin','career','speaking'],

@@ -47,6 +47,45 @@ for (const f of ['package.json', 'vercel.json']) {
 
 const html = read('_index.html');
 
+// One photo per session. A repeat appearance at the same event belongs in its existing gallery.
+{
+  const archive = read('speaking.html');
+  const groups = [...html.matchAll(/data-conf-imgs="([^"]+)"(?:\s+data-conf-labels="([^"]+)")?/g)];
+  const paths = new Set();
+  for (const [, urls, captions] of groups) {
+    const photos = urls.split('|');
+    if (!captions || photos.length !== captions.split('|').length) fail('Missing caption in ' + urls);
+    for (const path of photos) {
+      if (!existsSync(join(ROOT, path)) || paths.has(path)) fail('Missing or duplicate speaking photo ' + path);
+      paths.add(path);
+    }
+  }
+  const totals = paths.size + ' sessions across ' + groups.length + ' event series';
+  if (!html.includes('id="impNum3">' + paths.size + '<') ||
+      !html.includes(totals.replace(' sessions', ' speaking sessions')) ||
+      !archive.includes(totals) || !read('Assets/amr-elharony-speaker-bio.txt').includes(totals)) {
+    fail('Speaking totals out of date. Expected ' + totals);
+  }
+  const cards = [...archive.matchAll(/<article data-kind="(talk|panel|conversation)"[^>]*>([\s\S]*?)<\/article>/g)];
+  const remaining = new Set(paths);
+  const formats = { all: cards.length, panel: 0, talk: 0, conversation: 0 };
+  let previous = '9999';
+  for (const [, kind, card] of cards) {
+    const photo = card.match(/<img src="\/([^"]+)"/)?.[1];
+    if (!remaining.delete(photo) || !card.includes('href="/' + photo + '"')) fail('Incorrect session photo ' + photo);
+    const date = card.match(/<time datetime="(\d{4}-(?:0[1-9]|1[012]))"/)?.[1];
+    const title = card.match(/<h3 itemprop="name">([^<]+)<\/h3>/)?.[1];
+    if (!date || date > previous || !title || !html.includes(title)) fail('Missing or unordered session metadata ' + photo);
+    previous = date;
+    formats[kind]++;
+  }
+  if (remaining.size || cards.length < 25) fail('Missing sessions in the speaking archive');
+  for (const [kind, count] of Object.entries(formats)) {
+    const line = archive.split('\n').find(line => line.includes('data-filter="' + kind + '"'));
+    if (!line?.includes('<span>' + count + '</span>')) fail('Incorrect speaking filter count for ' + kind);
+  }
+}
+
 // ── 2. JSON-LD <script> blocks parse ──────────────────────────────────────
 const ldRe = /<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
 let ld, ldCount = 0;

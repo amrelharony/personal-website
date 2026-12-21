@@ -7,7 +7,7 @@ Amr Elharony helps banking and technology teams decide where AI can help and who
 
 Speaker biography
 
-Amr Elharony is a fintech author, speaker and mentor based in Cairo. As a Scrum Master at Banque Misr, he works with data analytics teams on agile delivery. In The Bilingual Executive, he follows decisions through a fictional bank, from a delayed loan application to the review of an AI recommendation. His Agile at Work comics bring similar questions into everyday team meetings. Amr founded Fintech Bilinguals and hosts its conversations with banking and technology practitioners. He holds a doctorate in business administration from Helwan University.
+Amr Elharony is a fintech author, speaker and mentor based in Cairo. As a Scrum Master at Banque Misr, he works with data analytics teams on agile delivery. In The Bilingual Executive, he follows decisions through a fictional bank, from a delayed loan application to the review of an AI recommendation. His Agile at Work comics bring similar questions into everyday team meetings. Amr founded Fintech Bilinguals and hosts its conversations with banking and technology practitioners. He has spoken in 25 sessions across 15 event series, including DevOpsDays Cairo, Techne Summit and the 10DX Intelligent Banking Summit. He holds a doctorate in business administration from Helwan University.
 
 Books and talks
 
@@ -16,7 +16,7 @@ https://amrelharony.com/speaking
 
 Fintech Bilinguals
 
-https://blog.amrelharony.com/
+https://fintechbilinguals.amrelharony.com/
 https://open.spotify.com/show/08ztyXxTyUnh7HOIytwTRg
 https://www.youtube.com/@amrmelharony/streams
 
