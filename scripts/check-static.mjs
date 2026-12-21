@@ -157,7 +157,7 @@ for (const path of pages) {
   }
   if (!path || path==='books') {
     const company = 'https://eg.linkedin.com/company/fintech-bilinguals';
-    const community = graph.find(g=>g['@id']==='https://blog.amrelharony.com/#community');
+    const community = graph.find(g=>g['@id']==='https://fintechbilinguals.amrelharony.com/#community');
     if (!community?.sameAs?.includes(company) || community?.founder?.['@id']!==personId ||
         (!path && !source.includes('href="'+company+'"'))) fail(file+' missing company LinkedIn or founder');
     const agile = site+'books#agile-at-work';
