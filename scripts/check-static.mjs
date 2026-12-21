@@ -22,6 +22,14 @@ const problems = [];
 const fail = (msg) => problems.push(msg);
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 
+// CI has the entire repository. Vercel only receives allowlisted build checks.
+if (existsSync(join(ROOT, '.vercelignore'))) {
+  const upload = new Set(read('.vercelignore').split(/\r?\n/));
+  for (const [, file] of read('scripts/check-static.mjs').matchAll(/(?:from|import) '\.\/([^']+\.mjs)'/g)) {
+    if (!upload.has('!scripts/' + file)) fail(file + ' missing from the Vercel upload');
+  }
+}
+
 if (!canSkip(['README.md', 'Assets/mascot-hq/material.mtl', 'Assets/mascot.glb', '.github/workflows/static-checks.yml'])) {
   fail('Documentation and authoring-only changes should skip deployment');
 }
