@@ -251,7 +251,7 @@ var TermCmds = {
 
     mentor: function() { window.open('https://adplist.org/mentors/amr-elharony', '_blank'); return '<span class="term-green">🎓 Opening ADPList mentoring...</span>'; },
 
-    community: function() { window.open('https://www.linkedin.com/company/fintech-bilinguals/', '_blank'); return '<span class="term-green">🤝 Opening Fintech Bilinguals...</span>'; },
+    community: function() { window.open('https://eg.linkedin.com/company/fintech-bilinguals', '_blank'); return '<span class="term-green">🤝 Opening Fintech Bilinguals...</span>'; },
 
     matrix: function() {
         var c = document.getElementById('bgC');

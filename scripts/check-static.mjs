@@ -156,6 +156,10 @@ for (const path of pages) {
         !graph.some(g=>g['@type']==='ProfilePage' && g.mainEntity?.['@id']===personId)) fail('Profile identity changed. Check résumé and book bylines.');
   }
   if (!path || path==='books') {
+    const company = 'https://eg.linkedin.com/company/fintech-bilinguals';
+    const community = graph.find(g=>g['@id']==='https://blog.amrelharony.com/#community');
+    if (!community?.sameAs?.includes(company) || community?.founder?.['@id']!==personId ||
+        (!path && !source.includes('href="'+company+'"'))) fail(file+' missing company LinkedIn or founder');
     const agile = site+'books#agile-at-work';
     for (const id of ['https://agile.amrelharony.com/book#book',site+'books#agile-volume-2']) {
       const work = graph.find(g=>g['@id']===id);

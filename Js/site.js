@@ -977,7 +977,7 @@ function showRecommendation(){
 } else if(clicked.includes('calendly')||clicked.includes('calendar')){
     rec={icon:'fa-book',label:'Before our call',title:'Explore both book series by Amr Elharony',href:portfolioBooks.library};
 } else if(clicked.includes(portfolioBooks.series)){
-    rec={icon:'fa-users',label:'Interested in the interviews?',title:'Join Fintech Bilinguals Community',href:'https://www.linkedin.com/company/fintech-bilinguals'};
+    rec={icon:'fa-users',label:'Interested in the interviews?',title:'Follow Fintech Bilinguals on LinkedIn',href:'https://eg.linkedin.com/company/fintech-bilinguals'};
 } else if(clicked.includes('fintech')){
     rec={icon:'fa-calendar-check',label:'Want to go deeper?',title:'Book a Free Strategy Call',href:'https://calendly.com/amrmelharony/30min'};
 } else if(p.visits>1){
