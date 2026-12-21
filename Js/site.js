@@ -1434,19 +1434,14 @@ function loadLake(){
   return lakeLoadPromise;
 }
 
-// Eager 3D Preview badge on book card (loads ai3d.js on click)
+// Keep the preview button separate from the reading link for keyboard and touch.
 (function(){
-  var card=portfolioBooks.card(portfolioBooks.first);
-  if(!card)return;
-  var b=document.createElement('span');
-  b.style.cssText='font-family:"JetBrains Mono",monospace;font-size:9px;letter-spacing:1px;text-transform:uppercase;padding:4px 8px;border-radius:100px;background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.3);color:#6366f1;margin-top:8px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;position:relative;z-index:10;';
-  b.id='badge3dPreview';b.textContent='3D preview';
-  b.addEventListener('mouseenter',function(){b.style.background='rgba(99,102,241,.2)';b.style.color='#fff';});
-  b.addEventListener('mouseleave',function(){b.style.background='rgba(99,102,241,.1)';b.style.color='#6366f1';});
-  b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();loadBook3D().then(function(){if(window.TermCmds.book3d)window.TermCmds.book3d();}).catch(_noop);});
-  var sub=card.querySelector('.lsu');
-  if(sub){sub.style.display='flex';sub.style.flexDirection='column';sub.style.alignItems='flex-start';sub.appendChild(b);}
-  else{card.style.display='flex';card.style.flexDirection='column';card.appendChild(b);}
+  var b=document.getElementById('badge3dPreview');
+  if(!b)return;
+  b.hidden=false;
+  b.addEventListener('click',function(){
+    loadBook3D().then(function(){if(window.TermCmds.book3d)window.TermCmds.book3d();}).catch(_noop);
+  });
 })();
 
 

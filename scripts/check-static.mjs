@@ -183,6 +183,21 @@ for (const path of pages) {
     if (!community?.sameAs?.includes(company) || community?.founder?.['@id']!==personId ||
         (!path && !source.includes('href="'+company+'"'))) fail(file+' missing company LinkedIn or founder');
     const agile = site+'books#agile-at-work';
+    // Guard against swapping ASINs or attaching the 3D preview to the second volume.
+    const cards = Array.from(source.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g), match => match[0]);
+    for (const [bookId, title, asin] of [
+      [site+'books#agile-volume-2','Who Invited AI to the Standup?', 'B0HWR9FNDK'],
+      [library+'human-ai/#book','Leading Human–AI Teams', 'B0HX13K5TC'],
+    ]) {
+      const amazon = 'https://www.amazon.com/dp/'+asin;
+      if (graph.find(g=>g['@id']===bookId)?.sameAs !== amazon ||
+          !cards.some(card=>card.includes(title) && card.includes('href="'+amazon+'"'))) {
+        fail(file+' missing or mismatched Amazon edition for '+title);
+      }
+    }
+    if (!source.includes('src="/Js/comic-preview.js"') ||
+        !cards.some(card=>card.includes('data-comic-preview') &&
+            card.includes('href="https://agile.amrelharony.com/book"'))) fail(file+' missing Volume 1 viewer');
     for (const id of ['https://agile.amrelharony.com/book#book',site+'books#agile-volume-2']) {
       const work = graph.find(g=>g['@id']===id);
       if (work?.author?.['@id']!==personId || work?.isPartOf?.['@id']!==agile) fail(file+' missing Agile at Work author or series');

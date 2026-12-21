@@ -205,15 +205,31 @@
   .shelf-link { font: 600 14px/1.5 var(--ui); padding-block: 12px; color: var(--accent) }
   .shelf-link:hover { text-decoration: underline; text-underline-offset: 3px }
   .book-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.7vw, 20px) }
-  .book-shelf .agile-pair { display: contents }
+  #app .book-cell {
+    min-width:0; display:grid; grid-template-rows:1fr auto;
+    border:1px solid var(--border); border-radius:15px; overflow:hidden;
+    background:var(--bg2); transition:border-color .2s, box-shadow .2s;
+  }
+  #app .book-cell:focus-within { outline:2px solid var(--accent); outline-offset:2px }
+  #app .book-cell :is(a,button):focus-visible { outline-offset:-3px }
+  #app .book-cell .book-action, .wrap .book .actions .book-action {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:8px 12px; min-height:44px; border-radius:9px;
+    font:600 14px/1.3 var(--ui); background:var(--wash) !important;
+    color:var(--accent) !important; border:1px solid var(--border); text-decoration:none;
+    cursor:pointer; touch-action:manipulation;
+  }
+  #app .book-cell .book-action { margin:0 clamp(10px,1.5vw,20px) clamp(10px,1.5vw,20px); font-size:13px; padding:8px 4px }
+  #app .book-cell .book-action:hover, .wrap .book .actions .book-action:hover { border-color:var(--accent) }
+  #app .book-action[hidden], .wrap .book .book-action[hidden] { display:none !important }
   #app .book-shelf :is(.book-link, .agile-volume) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--border);
-    border-radius: 15px;
+    border: 0;
+    border-radius: 0;
     overflow: hidden;
     background: var(--bg2);
     align-items: stretch;
@@ -222,7 +238,7 @@
     gap: 0;
     transition: border-color .2s, box-shadow .2s;
   }
-  #app .book-shelf :is(.book-link,.agile-volume):hover { border-color: var(--accent); box-shadow: 0 6px 19px #1023290e }
+  #app .book-cell:hover { border-color: var(--accent); box-shadow: 0 6px 19px #1023290e }
   #app .book-shelf .li, .comic-art {
     display: grid;
     width: 100%;
@@ -236,9 +252,9 @@
     transform: none;
     position: relative;
   }
-  #app .book-shelf .book-link:nth-child(2) .li { background: #cfe3de }
+  #app .book-shelf .book-cell:nth-child(2) .li { background: #cfe3de }
   .comic-art { background: #f1e3cc }
-  .agile-volume + .agile-volume .comic-art { background: #dee4ec }
+  .book-cell:last-child .comic-art { background: #dee4ec }
   #app .book-shelf :is(.li,.comic-art) img {
     position: absolute;
     width: auto;
@@ -251,7 +267,6 @@
   #app .book-shelf :is(.lb,.agile-volume > span) { display: flex; align-items: start; flex-direction: column; gap: 8px; margin: 0; padding: clamp(14px, 1.7vw, 22px) }
   #app .book-shelf :is(.lt,.agile-volume strong) { font: 400 clamp(21px, 2vw, 26px)/1.12 var(--reading); letter-spacing: -.035em; margin: 0; color: var(--text) }
   #app .book-shelf :is(.lsu,.agile-volume > span > span:last-child) { font: 500 14px/1.48 var(--ui); color: var(--sub); margin: 0 }
-  #app #badge3dPreview { font: 600 13px var(--ui) !important; padding: 8px !important; min-height: 40px; text-transform: none !important; letter-spacing: 0 !important; color: var(--accent) !important; border-color: var(--border) !important; background: var(--wash) !important; border-radius: 8px !important }
 
   .community-row { display: grid; align-items: stretch; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: 18px }
   .community-actions { display: grid; gap: 16px; align-items: stretch }
