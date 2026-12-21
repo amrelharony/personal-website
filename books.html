@@ -7,7 +7,10 @@
     <meta name="description" content="Explore four books by Amr Elharony. Follow a decision through a bank in The Bilingual Executive or try a team exercise from the Agile at Work comics.">
     <meta name="author" content="Amr Elharony">
     <meta name="robots" content="index,follow,max-image-preview:large">
-    <meta name="theme-color" content="#06080f">
+    <meta name="theme-color" content="#faf9f5">
+    <script src="/Js/portfolio-theme.js"></script>
+    <link rel="stylesheet" href="/Css/amr-network.css">
+    <script src="/Js/amr-network.js" defer></script>
     <link rel="icon" type="image/svg+xml" href="/Assets/ae.svg">
     <link rel="canonical" href="https://amrelharony.com/books">
     <link rel="author" href="https://amrelharony.com/">
@@ -219,6 +222,7 @@
     </script>
     <link rel="stylesheet" href="/Css/pages.css">
     <link rel="stylesheet" href="/Css/ask-amr.css">
+    <link rel="stylesheet" href="/Css/editorial.css">
     <script src="/Js/portfolio-context.js" defer></script>
     <script src="/Js/auth-manager.js" defer></script>
     <script src="/Js/amr-sprite.js" defer></script>
@@ -227,19 +231,19 @@
 </head>
 <body>
     <a class="skip" href="#main">Skip to content</a>
-    <header class="bar wrap">
-        <a class="brand" href="/"><img src="/Assets/profile.jpg" width="40" height="40" alt="">Amr Elharony</a>
-        <nav aria-label="Main">
+    <div data-amr-network="personal"></div>
+    <div class="portfolio-bar">
+        <nav aria-label="Portfolio">
+            <a href="/">Overview</a>
             <a href="/books" aria-current="page">Books</a>
             <a href="/speaking">Speaking</a>
             <a href="/mentoring">Mentoring</a>
-            <a href="https://fintechbilinguals.amrelharony.com/">Writing ↗</a>
         </nav>
-    </header>
+    </div>
     <main id="main" class="wrap">
         <header class="intro">
             <p class="label">Two series · Four books</p>
-            <h1>Books by Amr Elharony</h1>
+            <h1>Books by <em>Amr Elharony</em></h1>
             <p class="lead">Follow a loan application through a bank, or take a comic about a Cairo team into your next retrospective.</p>
             <nav class="actions" aria-label="Choose a book series"><a class="cta" href="#the-bilingual-executive">The Bilingual Executive ↓</a><a href="#agile-at-work">Agile at Work ↓</a></nav>
         </header>

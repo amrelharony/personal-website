@@ -1,13 +1,13 @@
 /* Ask Amr is shared by the interactive homepage and the three standalone pages. */
 .amr-launcher, #amr-chat {
-  --amr-surface: #0c1625;
-  --amr-card: #132235;
-  --amr-hover: #192e43;
-  --amr-text: #f5f8ff;
-  --amr-muted: #afc0d5;
-  --amr-accent: #74e8f3;
-  --amr-inverse: #072337;
-  --amr-border: #293c51;
+  --amr-surface: #102329;
+  --amr-card: #193037;
+  --amr-hover: #244440;
+  --amr-text: #f7f4eb;
+  --amr-muted: #bbcdcc;
+  --amr-accent: #80d7c6;
+  --amr-inverse: #102329;
+  --amr-border: #344d50;
   --amr-warning: #ff9e96;
   --amr-font: Inter, 'Segoe UI', system-ui, sans-serif;
   box-sizing: border-box;
@@ -16,14 +16,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 .light-mode :is(.amr-launcher, #amr-chat) {
-  --amr-surface: #f8fbff;
+  --amr-surface: #faf9f5;
   --amr-card: #fff;
-  --amr-hover: #e9f4ff;
-  --amr-text: #0b1d32;
-  --amr-muted: #485d76;
-  --amr-accent: #075eb6;
+  --amr-hover: #e4f2eb;
+  --amr-text: #102f35;
+  --amr-muted: #506465;
+  --amr-accent: #006b61;
   --amr-inverse: #fff;
-  --amr-border: #d3dfed;
+  --amr-border: #d8e0da;
   --amr-warning: #bc251a;
 }
 .amr-launcher {

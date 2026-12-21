@@ -1,0 +1,502 @@
+/* Portfolio-specific reading surfaces. Shared navigation owns its own tokens. */
+@media screen {
+  :root,
+  html[data-amr-theme] body {
+    color-scheme: light;
+    --bg: #faf9f5;
+    --bg2: #fff;
+    --bg2-rgb: 255,255,255;
+    --text: #102f35;
+    --sub: #506465;
+    --accent: #006b61;
+    --accent2: #106c74;
+    --accent3: #ae602d;
+    --border: #d8e0da;
+    --card: var(--bg2);
+    --cardH: #f1f6f2;
+    --glow: #006b610d;
+    --glowS: #006b6126;
+    --wash: #edf3ee;
+    --ink: var(--text);
+    --muted: var(--sub);
+    --paper: var(--bg2);
+    --line: var(--border);
+    --mono: Inter, system-ui, sans-serif;
+    --reading: Georgia, "Times New Roman", serif;
+    --ui: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --gutter: clamp(16px, 3.85vw, 48px);
+  }
+  html[data-amr-theme=dark],
+  html[data-amr-theme=dark] body {
+    color-scheme: dark;
+    --bg: #102329;
+    --bg2: #193037;
+    --bg2-rgb: 25,48,55;
+    --text: #f7f4eb;
+    --sub: #bbcdcc;
+    --accent: #80d7c6;
+    --accent2: #9dd1d8;
+    --accent3: #efb989;
+    --border: #344d50;
+    --cardH: #213e44;
+    --glow: #80d7c611;
+    --glowS: #80d7c62a;
+    --wash: #1e3a3e;
+  }
+  html, body { background: var(--bg); color: var(--text) }
+  body { font-family: var(--ui); font-size: 16px; line-height: 1.6; transition: none }
+  :where(#app, .wrap, .portfolio-bar) :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px }
+  :where(#app, .wrap) ::selection { color: var(--bg); background: var(--accent) }
+  .skip { position: absolute; inset: -250px auto auto 8px; padding: 12px; background: var(--bg2); color: var(--accent); z-index: 9999 }
+  .skip:focus { top: 8px }
+  .portfolio-bar, .wrap, #app {
+    width: min(calc(100% - var(--gutter) * 2), 1120px);
+    max-width: none;
+    margin-inline: auto;
+  }
+  .portfolio-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 6px;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 4;
+  }
+  .portfolio-bar nav { display: flex; align-items: center; gap: clamp(12px, 2.5vw, 30px) }
+  .portfolio-bar nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--sub);
+    font: 550 14px/1.25 var(--ui);
+    text-decoration: none;
+    position: relative;
+  }
+  .portfolio-bar nav a:is(:hover, [aria-current]) { color: var(--accent) }
+  .portfolio-bar nav a[aria-current]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -7px;
+    height: 2px;
+    background: currentColor;
+  }
+  /* The former floating toolbar sits in the local navigation row. */
+  .portfolio-bar .top-btns {
+    position: absolute;
+    inset: 6px 0 auto auto;
+    border: 0;
+    background: transparent;
+    opacity: 1;
+    transform: none;
+    border-radius: 10px;
+    backdrop-filter: none;
+  }
+  .portfolio-bar .top-btns.expanded {
+    max-height: min(430px, 70dvh);
+    background: var(--bg2);
+    overflow-y: auto;
+    box-shadow: 0 0 0 1px var(--border), 0 6px 24px #071c2424;
+  }
+  .top-btns .tb-toggle, .top-btns.expanded .tbtn { width: 44px; height: 44px; min-height: 44px; color: var(--text) }
+  .top-btns .tb-toggle { font-size: 20px }
+  .top-btns:not(.expanded) .tbtn { visibility: hidden }
+  .top-btns button:focus-visible { outline-offset: -3px }
+  .portfolio-context { display: flex; justify-content: center; gap: 10px; margin-block: 36px 12px }
+  .portfolio-context .weather-widget { position: static; transform: none }
+  body :is(.cg, .cd, .noise, .mesh, #bgC, .ticker-wrap, .challenge-hud, .live-console) { display: none !important }
+  #app { padding: 0 0 148px; background: var(--bg) }
+  #app :is(.rv, .nd, .sa, .tl-item, .cert-card) { opacity: 1; visibility: visible }
+  #app :is(.vp, .rt, .rl, .hn, .imp, .pf, .nd, .lk) { transform: none !important }
+  #app :is(.ndt, .tour-info h2, .podcast-feature h3), .wrap :is(h1,h2,h3), .hn {
+    font-family: var(--reading);
+    font-weight: 400;
+    line-height: 1.08;
+    letter-spacing: -.04em;
+    text-transform: none;
+    color: var(--text);
+  }
+  #app :is(.ndt, .tour-info h2), .wrap h2 { font-size: clamp(2rem, 3.5vw, 2.8rem); text-align: start }
+  h1 em { color: var(--accent); font-weight: 400 }
+  .author-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: clamp(24px, 5vw, 90px);
+    align-items: center;
+    padding: clamp(32px, 4vw, 64px) 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-copy { min-width: 0 }
+  .author-hero .hn { text-align: start; margin: 18px 0; font-size: clamp(3rem, 6.35vw, 5.8rem); line-height: 1.01; letter-spacing: -.055em }
+  .author-hero .rl { justify-content: start; align-items: center; gap: 0; margin: 0 }
+  #app .author-hero .rt, .book-label, .wrap .label {
+    font: 700 11px/1.6 var(--ui);
+    padding: 0;
+    background: none;
+    border: 0;
+    letter-spacing: .13em;
+    color: var(--accent);
+    backdrop-filter: none;
+    text-transform: uppercase;
+  }
+  .author-hero .rt + .rt::before { content: '·'; margin-inline: 10px; color: var(--accent3) }
+  .author-hero .vp { max-width: 51ch; text-align: start; margin: 0; font-size: clamp(1rem, 1.48vw, 1.24rem); line-height: 1.62; text-wrap: pretty }
+  #vpText a { text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent) }
+  #vpText a:hover { text-decoration-color: var(--accent) }
+  .profile-nav { margin: 28px 0 0; justify-content: start; gap: 12px }
+  .profile-nav a, .wrap .actions .cta {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font: 600 15px/1.3 var(--ui);
+    padding: .8em 1.25em;
+    background: var(--bg2);
+    color: var(--text);
+    text-decoration: none;
+  }
+  .profile-nav a:first-child, .wrap .actions .cta { background: var(--accent); border-color: var(--accent); color: var(--bg) }
+  .profile-nav a:hover, .wrap .actions .cta:hover { border-color: var(--accent); text-decoration: none; box-shadow: 0 4px 14px var(--glowS) }
+  .profile-nav a span { font-size: 1.2em; line-height: 1 }
+  #app .imp { display: flex; justify-content: start; gap: 0; align-items: center; margin: 36px 0 0 }
+  .imp-item { text-align: start; min-width: 0 }
+  .imp-item + .imp-item { margin-inline-start: clamp(14px, 2.3vw, 34px); padding-inline-start: clamp(14px, 2.3vw, 34px); border-inline-start: 1px solid var(--border) }
+  .imp-num { font: 400 clamp(25px, 3vw, 34px)/1 var(--reading); letter-spacing: -.03em; color: var(--text) }
+  .imp-label { font: 500 13px/1.35 var(--ui); letter-spacing: 0; text-transform: none; margin-top: 6px }
+  .hero-art { display: flex; align-items: center; justify-content: center; padding: 0 14px 14px 0 }
+  .author-hero .pf { width: min(100%, 364px); height: auto; aspect-ratio: 1; margin: 0; border-radius: 50% 50% 15px 15px }
+  .author-hero .pf::after { content: ""; position: absolute; inset: 14px -14px -14px 14px; border: 1px solid var(--accent); border-radius: inherit; opacity: .65 }
+  .author-hero .pfi, .author-hero .fc { border-radius: inherit }
+  .author-hero :is(.ff,.fb) { border-radius: 0 }
+  .author-hero .fb { background: #fff; border: 0; padding: 14% 10% 6% }
+  .author-hero #qri { width: 100% !important; height: 100% !important }
+  .author-hero .qb {
+    height: 36px;
+    width: auto;
+    inset: auto 12px 12px auto;
+    padding-inline: 10px;
+    gap: 6px;
+    font: 600 12px var(--ui);
+    color: var(--text);
+    background: var(--bg2);
+    border-radius: 8px;
+    box-shadow: 0 1px 10px #10232926;
+    transform: none !important;
+  }
+  .author-hero .qb svg { position: static; width: 17px; height: 17px }
+  .author-hero .pf:has(.flipped) .qb { display: none }
+  .author-hero .pf:hover .pfi img { transform: none }
+  #app .nd {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: clamp(38px, 5vw, 70px) 0 24px;
+    padding: 0;
+  }
+  #app #books { margin-top: 32px }
+  #app .ndl, #app .book-link :is(.lm,.ls,.la) { display: none }
+  .shelf-link { font: 600 14px/1.5 var(--ui); padding-block: 12px; color: var(--accent) }
+  .shelf-link:hover { text-decoration: underline; text-underline-offset: 3px }
+  .book-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.7vw, 20px) }
+  .book-shelf .agile-pair { display: contents }
+  #app .book-shelf :is(.book-link, .agile-volume) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    overflow: hidden;
+    background: var(--bg2);
+    align-items: stretch;
+    text-align: start;
+    color: var(--text);
+    gap: 0;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  #app .book-shelf :is(.book-link,.agile-volume):hover { border-color: var(--accent); box-shadow: 0 6px 19px #1023290e }
+  #app .book-shelf .li, .comic-art {
+    display: grid;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.32;
+    padding: 10%;
+    place-items: center;
+    background: #e2eae8;
+    border-radius: 0;
+    box-shadow: none;
+    transform: none;
+    position: relative;
+  }
+  #app .book-shelf .book-link:nth-child(2) .li { background: #cfe3de }
+  .comic-art { background: #f1e3cc }
+  .agile-volume + .agile-volume .comic-art { background: #dee4ec }
+  #app .book-shelf :is(.li,.comic-art) img {
+    position: absolute;
+    width: auto;
+    height: 76%;
+    object-fit: contain;
+    border-radius: 2px 5px 5px 2px;
+    box-shadow: 0 6px 12px #10232929, 2px 2px 0 #ffffffe0;
+    transform: rotate(-5deg);
+  }
+  #app .book-shelf :is(.lb,.agile-volume > span) { display: flex; align-items: start; flex-direction: column; gap: 8px; margin: 0; padding: clamp(14px, 1.7vw, 22px) }
+  #app .book-shelf :is(.lt,.agile-volume strong) { font: 400 clamp(21px, 2vw, 26px)/1.12 var(--reading); letter-spacing: -.035em; margin: 0; color: var(--text) }
+  #app .book-shelf :is(.lsu,.agile-volume > span > span:last-child) { font: 500 14px/1.48 var(--ui); color: var(--sub); margin: 0 }
+  #app #badge3dPreview { font: 600 13px var(--ui) !important; padding: 8px !important; min-height: 40px; text-transform: none !important; letter-spacing: 0 !important; color: var(--accent) !important; border-color: var(--border) !important; background: var(--wash) !important; border-radius: 8px !important }
+
+  .community-row { display: grid; align-items: stretch; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: 18px }
+  .community-actions { display: grid; gap: 16px; align-items: stretch }
+  .podcast-feature, .community-actions .lk { padding: clamp(18px, 3vw, 36px); border: 1px solid var(--border); border-radius: 14px; background: var(--bg2) }
+  .podcast-feature { background: var(--wash); scroll-margin-top: 32px }
+  #app .podcast-feature h3 { font-size: clamp(27px, 3vw, 37px); margin: 14px 0 }
+  .podcast-feature p:not(.book-label), .tour-info p:not(.book-label), #app .lsu { font: 400 16px/1.55 var(--ui); color: var(--sub) }
+  .podcast-feature a, #app .profile-note a { font: 600 14px/1.4 var(--ui); min-height: 44px; display: inline-flex; align-items: center }
+  #app .profile-note { margin-top: 16px; justify-content: start; gap: 4px 24px }
+  .community-actions .lk .lt { font-size: 18px; margin-bottom: 4px }
+  .tour { display: grid; grid-template-columns: 1fr 1.3fr; gap: clamp(20px, 4vw, 56px); align-items: center; padding: 40px 0; margin-top: 40px; border-block: 1px solid var(--border) }
+  .tour-photo img { border-radius: 14px; width: 100% }
+  .tour-info h2 { margin: 12px 0 }
+  #app .conf-strip { justify-content: start; gap: 8px; margin-top: 16px }
+  #app .conf-badge { background: var(--bg2); color: var(--text); font: 500 13px/1.3 var(--ui); border: 1px solid var(--border); min-height: 44px; border-radius: 9px; letter-spacing: 0; padding: 10px; text-transform: none; transform: none }
+  #app .conf-badge:hover { border-color: var(--accent); color: var(--accent) }
+  #app .conf-badge::before, #app .conf-badge i { display: none }
+  .tl-wrap, #app .tc-section { max-width: 820px; margin-inline: auto }
+  #app .tl-txt { font: 400 16px/1.55 var(--ui); color: var(--sub) }
+  #app .tl-yr { font-size: 13px }
+  #app .tl-era .tl-txt { font-size: 18px }
+  #app .cert-grid { grid-template-columns: repeat(auto-fit, minmax(min(182px, 100%), 1fr)); gap: 12px }
+  #app .cert-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px }
+  #app .cert-name { font-size: 14px; line-height: 1.4 }
+  #app .cert-org { font-size: 12px }
+  #app .cert-name strong { font-size: 16px }
+  #app .cert-card:hover { border-color: var(--accent) }
+  #app .visitor-count, #app .streak, #app .xp-footer { margin-inline: auto; max-width: 440px }
+  #app .vcb { max-width: 400px; margin: 28px auto; font-family: var(--ui) }
+  #app .foot { border-top: 1px solid var(--border); margin-top: 32px; padding-top: 16px }
+  #app .foot nav { justify-content: center; margin-top: 0 }
+  #app .ch-feed, #app .content-hub-tabs { max-width: 840px; margin-inline: auto }
+  .wrap a:hover { color: var(--text) }
+  .wrap h1 { font-size: clamp(2.6rem, 5.5vw, 5.1rem); line-height: 1.03; letter-spacing: -.05em }
+  .wrap .intro { padding-block: clamp(36px, 5vw, 68px) }
+  .wrap .lead { font-size: clamp(17px, 1.55vw, 20px); line-height: 1.6; margin-top: 18px }
+  .wrap .feature h1 { max-width: 14ch }
+  .wrap .feature { padding: clamp(32px, 4vw, 58px) 0 }
+  .wrap .feature .intro { padding: 0 }
+  .wrap .mentor-hero figure { width: min(85%, 345px); margin: 0 auto }
+  .wrap .mentor-hero img { border-radius: 50% 50% 15px 15px }
+  .wrap aside { background: var(--wash); border-radius: 16px }
+  .wrap .shelf article { border-radius: 16px }
+  .wrap .art { background: #e2eae8 }
+  .wrap article + article .art { background: #cfe3de }
+  .wrap .comics .art { background: #f1e3cc }
+  .wrap .comics article + article .art { background: #dee4ec }
+  .wrap .art img { box-shadow: 0 8px 14px #10232925, 2px 2px #fff }
+  .wrap .book h3 { font-size: clamp(26px, 2.7vw, 36px) }
+  .wrap :is(section,.rows,aside) p { font-size: 17px }
+  .wrap p.label { font-size: 11px }
+  .wrap :is(.talks,.split,.rows) h3 { line-height: 1.26; letter-spacing: -.02em }
+  footer.wrap { padding-bottom: 150px }
+  .wrap .actions a:not(.cta), footer.wrap a { color: var(--accent) }
+  .wrap .actions a:not(.cta):hover, footer.wrap a:hover { text-decoration: underline }
+  .portfolio-bar .top-btns:not(.expanded) { width: 44px }
+  .portfolio-bar .top-btns.expanded { width: 206px; align-items: stretch }
+  .portfolio-bar .top-btns .tb-toggle { align-self: end }
+  .portfolio-bar .top-btns.expanded .tbtn {
+    justify-content: start;
+    width: 100%;
+    padding-inline: 14px;
+    font: 500 14px/1.25 var(--ui);
+    gap: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .portfolio-bar .top-btns .tbtn i { width: 18px; color: var(--accent); text-align: center }
+  .portfolio-bar .top-btns .tbtn:hover { background: var(--wash) }
+  .portfolio-bar .top-btns .tbtn[aria-pressed=true]::after { content: "On"; color: var(--accent); margin-inline-start: auto }
+  #app :is(.tl-filter-btn, .tc-cat, .ch-tab, .ch-action-btn, .always-cta, .vcb) {
+    min-height: 44px;
+    padding: 9px 15px;
+    color: var(--text);
+    background: var(--bg2);
+    font: 550 14px/1.35 var(--ui);
+    letter-spacing: normal;
+    text-transform: none;
+    text-shadow: none;
+    box-shadow: none;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+  }
+  #app :is(.tl-filter-btn,.tc-cat,.ch-tab,.ch-action-btn,.always-cta,.vcb):is(.active,:hover,:focus-visible) {
+    border-color: var(--accent);
+    background: var(--wash);
+    color: var(--accent);
+    box-shadow: none;
+  }
+  #app :is(.tl-filter-btn,.tc-cat) { text-transform: capitalize }
+  #app .tl-filters { justify-content: start; gap: 7px }
+  #app .always-cta-row { grid-column: 1 / -1; margin: 0; max-width: 580px }
+  #app .always-cta::after { display: none }
+  #app :is(.cert-org, .cert-name, .sk-title, .sk-count, .sk-chip, .tc-quote, .tl-yr, .tl-expand) {
+    font-family: var(--ui);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  #app :is(.cert-org,.cert-name,.tc-role) { color: var(--sub); opacity: 1 }
+  #app :is(.cert-name strong, .sk-title, .tc-quote) { color: var(--text) }
+  #app :is(.sk-card,.tc-card,.nl,.tl-expand) { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; box-shadow: none }
+  #app .sk-title { font-size: 16px; line-height: 1.3 }
+  #app :is(.sk-chip,.sk-count,.tc-cat-count) { color: var(--accent); background: var(--wash); font-size: 13px }
+  #app .tc-quote { font-size: 17px; line-height: 1.6 }
+  #app .tc-cat-count { margin-inline-start: 6px }
+  #app .ch-tab { padding-inline: 26px }
+  #app .content-hub-tabs { gap: 8px }
+  #app .smart-cta { position: static; transform: none; background: none; padding: 0; display: none }
+  #app .smart-cta.show { display: flex; margin-block: 18px }
+  #app .smart-cta-inner { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; box-shadow: none }
+  #app #challenges { display: flex; justify-content: center }
+  #app #challenges .challenge-hud {
+    position: static;
+    display: inline-flex !important;
+    min-height: 44px;
+    max-width: 100%;
+    border: 1px solid var(--border);
+    background: var(--bg2);
+    color: var(--sub);
+    border-radius: 9px;
+    transform: none;
+    margin: 6px auto;
+    box-shadow: none;
+  }
+  #app #challenges .challenge-hud-text { font: 500 14px var(--ui); letter-spacing: 0; text-transform: none; max-width: none }
+  .zen-mode #app #challenges .challenge-hud { display: none !important }
+  #app :is(.visitor-count, .xp-footer, .streak) { opacity: .85; color: var(--sub) }
+  #app .xp-footer { min-height: 44px }
+  #app .visitor-count { font-size: 12px }
+  #app :is(.tc-nav,.tc-arrow,.tc-counter) { color: var(--text) }
+  .wrap .actions { max-width: 100%; box-sizing: border-box }
+  .wrap .actions a { max-width: 100% }
+  .wrap .cta { text-align: center }
+  @media (max-width: 1280px) {
+    .shelf-link { margin-inline-end: clamp(30px, 8vw, 92px) }
+  }
+  @media (max-width: 930px) {
+    .book-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+    #app .imp { flex-wrap: nowrap }
+    .imp-label { font-size: 12px }
+    .author-hero .rt + .rt::before { margin-inline: 6px }
+    .author-hero .rt { letter-spacing: .07em !important }
+    .tour { grid-template-columns: 1fr }
+    .tour-photo img { max-height: 320px; object-fit: cover }
+    .community-row { grid-template-columns: 1fr }
+    .wrap .feature { grid-template-columns: 1fr; gap: 32px }
+    .wrap .mentor-hero figure { width: min(80%, 265px) }
+    .wrap .feature h1 { max-width: 20ch }
+  }
+  @media (max-width: 730px) {
+    .hero-copy { display: contents }
+    .author-hero {
+      grid-template-columns: 1fr auto;
+      grid-template-areas: "title photo" "roles photo" "intro intro" "nav nav" "stats stats";
+      column-gap: 8px;
+      row-gap: 0;
+      padding-block: 32px;
+    }
+    .author-hero .rl { grid-area: roles; align-self: start; margin-top: 10px }
+    .author-hero .hn { grid-area: title; margin: 0; align-self: end }
+    .author-hero .vp { grid-area: intro; margin: 24px 0 0; max-width: 100% }
+    .author-hero .profile-nav { grid-area: nav; margin-top: 20px }
+    .author-hero .profile-nav a { flex: 1; padding-inline: 8px; gap: 8px }
+    #app .author-hero .imp { grid-area: stats; margin-top: 27px; justify-content: space-between }
+    .imp-item + .imp-item { margin-inline-start: 0; padding-inline-start: 5vw }
+    .imp-num { font-size: 27px }
+    #app .author-hero .rt { line-height: 1.7 }
+    .hero-art { grid-area: photo; width: clamp(110px, 29vw, 180px); padding: 0 6px 6px 0 }
+    .author-hero .pf::after { inset: 6px -6px -6px 6px }
+    .author-hero .qb { height: 27px; padding-inline: 6px }
+    .author-hero .qb span { display: none }
+    .author-hero .qb svg { height: 15px; width: 15px }
+    .author-hero .pf:has(.flipped) { border-radius: 14px }
+    .author-hero .pf:has(.flipped) .fb { padding: 0 }
+    #app .book-shelf :is(.lb,.agile-volume > span) { padding: 13px }
+    #app .book-shelf .book-label { font-size: 10px; letter-spacing: .085em }
+    #app .book-shelf :is(.li,.comic-art) { aspect-ratio: 1.08 }
+    #app .book-shelf :is(.lsu,.agile-volume > span > span:last-child) { font-size: 13px }
+    #app .book-shelf :is(.lt,.agile-volume strong) { font-size: 21px; overflow-wrap: anywhere }
+    #app .nd { margin-bottom: 16px }
+    #app .cert-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
+    #app .cert-card { overflow-wrap: anywhere }
+    #app .cert-name strong { font-size: 14px }
+    #app .cert-name { font-size: 12px }
+    .tour-photo img { max-height: none }
+    .tour { padding-block: 28px }
+    .profile-nav a span { display: none }
+    .imp-label { max-width: 10ch; margin-top: 5px }
+    .wrap .rows article { gap: .8em }
+    .wrap .shelf { gap: 24px }
+    .wrap .intro { padding-block: 34px }
+    .wrap p { line-height: 1.57 }
+    .wrap .book .actions { gap: 10px }
+    .author-hero .qb { min-width: 27px; min-height: 27px; inset: auto -5px -6px auto; background: var(--bg2); border: 1px solid var(--border) }
+    #app .author-hero .rt { text-transform: none; font-size: clamp(11px, 2.8vw, 14px); letter-spacing: 0 !important }
+    #app .author-hero .rt + .rt::before { margin-inline: 5px }
+    .author-hero .imp-label { max-width: 10ch; font-size: 12px }
+    .author-hero .imp-item:last-child { padding-inline-end: 8% }
+    #app .tl-filters { gap: 6px }
+    #app :is(.tl-filter-btn,.tc-cat) { font-size: 13px; padding-inline: 10px }
+    #app .tl-txt { font-size: 15px }
+    #app .community-actions .lk { padding-right: 28px }
+    #app .podcast-channels { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+    .shelf-link { margin-inline-end: 0 }
+    #app .podcast-channels a { flex: none; min-width: 0 }
+    .author-hero .hn { font-size: clamp(29px, 9.5vw, 58px) }
+    .author-hero .profile-nav a { font-size: 14px }
+    .portfolio-bar nav a { font-size: 13px }
+    .portfolio-bar nav { gap: clamp(12px, 3.6vw, 20px) }
+    .wrap .intro .actions .cta { width: auto }
+    .wrap .intro .actions { flex-direction: row; align-items: center; gap: 10px 16px }
+    .wrap .intro .actions a { font-size: 14px }
+  }
+  @media (max-width: 410px) {
+    .hero-art { width: 28vw }
+    #app .book-shelf :is(.lt,.agile-volume strong) { font-size: 19px }
+    #app .book-shelf :is(.lb,.agile-volume > span) { padding: 12px 10px }
+    #app .ndt { font-size: 28px }
+    #app .book-shelf .book-label { letter-spacing: .025em }
+  }
+  @media (max-width: 345px) {
+    .author-hero .profile-nav { gap: 8px }
+    .hero-art { width: 26vw }
+    #app .book-shelf :is(.lt,.agile-volume strong) { font-size: 17px }
+    #app .book-shelf .book-label { font-size: 9px }
+  }
+  @media (max-width: 365px) {
+    #app .author-hero .rt { font-size: 10px }
+    .author-hero .profile-nav a { font-size: 12px }
+    .portfolio-bar nav a { font-size: 12px }
+    .portfolio-bar nav { gap: 10px }
+    #app .sk-title { font-size: 14px }
+    .author-hero .imp-label { font-size: 11px }
+  }
+  @media (max-width: 730px) and (max-height: 700px) {
+    .author-hero { padding-block: 18px 24px }
+    .author-hero .vp { font-size: 15px; margin-top: 16px; line-height: 1.5 }
+    .author-hero .profile-nav { margin-top: 15px }
+    .author-hero .imp { padding-inline-end: 60px }
+    .author-hero .imp-item:last-child { padding-inline-end: 0 }
+    .author-hero .imp-item + .imp-item { padding-inline-start: 9px }
+    .author-hero .imp-num { font-size: 22px }
+    .author-hero .imp-label { font-size: 11px }
+    #app .author-hero .imp { margin-top: 19px }
+    #app #books { align-items: center }
+    .shelf-link { margin-inline-end: 70px; padding-block: 8px }
+  }
+}
+@media print {
+  .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context { display: none !important }
+}

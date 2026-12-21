@@ -1125,6 +1125,9 @@
     var holiday = detectHoliday();
     if (!holiday) return;
 
+    // The portfolio shows the occasion through Amr. Keep page-wide effects
+    // available in the explicit previews without animating over the text.
+    if (document.querySelector('[data-amr-network]')) return;
     document.body.classList.add(holiday.css);
 
     console.log(

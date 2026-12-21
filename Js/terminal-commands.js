@@ -171,6 +171,7 @@ var TermCmds = {
     theme: function() {
         var n = document.body.classList.contains('light-mode') ? 'dark' : 'light';
         localStorage.setItem('theme', n); if(window._lakePref) window._lakePref('theme',n);
+        window.AmrNetwork?.remember(n);
         if(window._applyTheme) window._applyTheme(n);
         return n === 'light'
           ? '<span class="term-green">☀️ Switched to light mode</span>'

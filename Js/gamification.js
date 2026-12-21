@@ -695,10 +695,11 @@
   var challengeHUD = null;
   function createChallengeHUD() {
     if (challengeHUD) return;
-    challengeHUD = document.createElement('div');
+    challengeHUD = document.createElement('button');
+    challengeHUD.type = 'button';
     challengeHUD.className = 'challenge-hud';
     challengeHUD.addEventListener('click', function() { openCase('challenges'); });
-    document.body.appendChild(challengeHUD);
+    document.getElementById('challenges')?.appendChild(challengeHUD);
     updateChallengeHUD();
     var blogActive = document.getElementById('blogView');
     if(window._peripheralsShown || window._blogDirect || (blogActive && blogActive.classList.contains('active'))){challengeHUD.classList.add('show');var fab=document.getElementById('askFab');if(fab)fab.classList.add('show');}
