@@ -744,7 +744,7 @@
     let body, bodyPending;
     function solidify() {
       if (bodyPending || navigator.connection?.saveData) return;
-      bodyPending = import(new URL('relief.js',folder).href).then(({relief}) => {
+      bodyPending = import(new URL('relief.js?v=1',folder).href).then(({relief}) => {
         if (disposed) return;
         body = relief(sprite,{inline,still:quiet});
         if (!body) return;

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Draws the medals and skill tiles in scripts/medals/medals.js and saves them as
-// Assets/medals.webp. Run it after changing that file. It needs Playwright:
-//   npx playwright install chromium && node scripts/bake-medals.mjs
+// Draws the site's still 3D pictures and saves them in Assets: the medals and skill tiles, and
+// the newsletter covers. Run it after changing a file in scripts/art. It needs Playwright:
+//   npx playwright install chromium && node scripts/bake-art.mjs
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -22,10 +22,12 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 try {
   const page = await browser.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
-  const data = await page.evaluate(async () => (await import('/scripts/medals/medals.js')).bake(144).toDataURL('image/webp', .82));
-  const picture = Buffer.from(data.split(',')[1], 'base64');
-  writeFileSync(join(root, 'Assets/medals.webp'), picture);
-  console.log(`Assets/medals.webp, ${Math.round(picture.length / 1024)} KB`);
+  for (const [name, ...size] of [['medals', 144], ['newsletters', 480, 300]]) {
+    const data = await page.evaluate(async ([name, size]) => (await import(`/scripts/art/${name}.js`)).bake(...size).toDataURL('image/webp', .82), [name, size]);
+    const picture = Buffer.from(data.split(',')[1], 'base64');
+    writeFileSync(join(root, `Assets/${name}.webp`), picture);
+    console.log(`Assets/${name}.webp, ${Math.round(picture.length / 1024)} KB`);
+  }
 } finally {
   await browser.close();
   server.close();

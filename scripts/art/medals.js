@@ -1,5 +1,5 @@
 // The medals beside the certificates and the tiles beside the skills on the homepage.
-// Run in a browser by scripts/bake-medals.mjs, which saves them as one picture.
+// Run in a browser by scripts/bake-art.mjs, which saves them as one picture.
 //
 // To add one, put a line at the end of the list and use its number, counted from 0,
 // as --medal in _index.html. Icons are lines on a 24 by 24 grid.
