@@ -38,7 +38,7 @@ const STYLE = `
   .group { gap:6px }
   .group :is(button, a) { padding-inline:13px }
   .group .icon { padding:0; width:44px }
-  #place { min-width:104px; text-align:center; font-variant-numeric:tabular-nums; font-size:14px }
+  #place { min-width:118px; text-align:center; font-variant-numeric:tabular-nums; font-size:14px }
   #next, #read { background:var(--accent); border-color:var(--accent); color:var(--paper) }
   button:disabled { opacity:.42; cursor:default }
   @media (hover:hover) { :is(button,a):not(:disabled):hover { filter:brightness(.94) } }
@@ -98,7 +98,7 @@ export function openBook(id, opener) {
   root.innerHTML = `<style>${STYLE}</style>
     <dialog aria-labelledby="name">
       <header>
-        <div><span>${book.label}</span><h2 id="name">${book.title}</h2></div>
+        <div><span>${book.label}${book.total ? ' · Sample pages' : ''}</span><h2 id="name">${book.title}</h2></div>
         <button type="button" id="close" class="icon" aria-label="Close" autofocus>${icon('M6 6l12 12M6 18L18 6')}</button>
       </header>
       <div class="stage" tabindex="0" role="group" aria-label="3D book. Left and right arrows turn pages. Hold Shift with an arrow to rotate. Plus and minus zoom, 0 resets.">
@@ -136,13 +136,13 @@ export function openBook(id, opener) {
 
   function stops() {
     const list = [{ turned: 0, name: 'Cover', read: [] }];
-    const n = book.pages.length;
+    const n = book.pages.length, no = i => book.pages[i - 1].number || i, of = ` of ${book.total || n}`;
     for (let t = 1; t <= (n + 1) / 2; t++) {
       const left = t > 1 ? 2 * t - 2 : 0, right = 2 * t - 1;
       if (narrow) {
-        if (left) list.push({ turned: t, side: -1, name: `Page ${left} of ${n}`, read: [left] });
-        list.push({ turned: t, side: 1, name: `Page ${right} of ${n}`, read: [right] });
-      } else list.push({ turned: t, side: 0, name: left ? `Pages ${left}–${right}` : 'Page 1', read: left ? [left, right] : [right] });
+        if (left) list.push({ turned: t, side: -1, name: `Page ${no(left)}${of}`, read: [left] });
+        list.push({ turned: t, side: 1, name: `Page ${no(right)}${of}`, read: [right] });
+      } else list.push({ turned: t, side: 0, name: left ? `Pages ${no(left)}–${no(right)}` : 'Page 1', read: left ? [left, right] : [right] });
     }
     return list;
   }
@@ -172,9 +172,39 @@ export function openBook(id, opener) {
       stage.classList.add('used');
       find('#reading').textContent = s.read.map(n => pageText(book.pages[n - 1])).join(' ') || (showBack ? 'Back cover' : 'Closed book');
     }
+    fetchPages(s.turned);
     wake();
   }
   const turn = by => { showBack = false; show(stop + by); };
+
+  // Sample pages load as the reader gets near them: the open pages first, then the next two turns, then one back.
+  const fetched = new Set();
+  function fetchPages(turned) {
+    if (!model) return;
+    for (const offset of [-3, -2, -1, 0, 1, 2, -5, -4]) {
+      const i = 2 * turned + offset;
+      const page = book.pages[i];
+      if (!page?.image || fetched.has(i)) continue;
+      fetched.add(i);
+      const image = new Image();
+      image.src = '/Assets/' + page.image;
+      image.decode().then(() => page, () => {
+        fetched.delete(i); // Turning back to the page tries again.
+        return { head: `Page ${page.number}`, big: 'This page didn’t load.', text: ['Check your connection, then turn back to it.'] };
+      }).then(shown => {
+        if (closed) return;
+        model.setPage(i, texture(shown, i, image));
+        wake();
+      });
+    }
+  }
+  const size = innerWidth < 760 ? 1200 : 1600;
+  function texture(page, i, image) {
+    const h = page.image && !image ? 160 : size;
+    const t = drawn(Math.round(h * book.ratio), h, (c, a, b) => paintPage(c, a, b, book, page, i + 1, image));
+    t.anisotropy = 8;
+    return t;
+  }
 
   function zoom(factor) {
     goal.zoom = clamp(goal.zoom * factor, 1, 3);
@@ -241,14 +271,8 @@ export function openBook(id, opener) {
       renderer.toneMapping = NeutralToneMapping;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = PCFShadowMap;
-      const h = innerWidth < 760 ? 1100 : 1500, w = Math.round(h * book.ratio);
       await Promise.race([document.fonts?.load('600 20px "Source Serif 4"'), new Promise(r => setTimeout(r, 1200))]).catch(() => {});
-      const pages = book.pages.map((page, i) => {
-        const t = drawn(w, h, (c, a, b) => paintPage(c, a, b, book, page, i + 1));
-        t.anisotropy = 8;
-        return t;
-      });
-      const made = await makeBook(id, { pages });
+      const made = await makeBook(id, { pages: book.pages.map((page, i) => texture(page, i)) });
       if (closed) return made.dispose();
       model = made;
       scene = new Scene();

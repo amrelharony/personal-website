@@ -89,17 +89,19 @@ export async function makeBook(id, { small = false, pages = [] } = {}) {
     if (turned) { map.center.set(.5, .5); map.rotation = Math.PI / 2; }
     return new MeshStandardMaterial({ map, roughness: .95 });
   };
-  const side = edge(true), ends = edge(false), last = paper(pages.at(-1));
+  const papers = pages.map(paper);
+  const side = edge(true), ends = edge(false), last = papers.at(-1) || paper();
   add(new Mesh(new BoxGeometry(W - 1.2, H - 1.4, D - .3), [side, side, ends, ends, last, paper()]), -.4, 0, 0);
 
   const cloth = new MeshStandardMaterial({ color: book.cloth, roughness: .5 });
   const back = add(new Mesh(new BoxGeometry(W, H, .3), [cloth, cloth, cloth, cloth, paper(), backArt ? gloss(backArt) : cloth]), 0, 0, -D / 2);
   back.scale.z = 1;
-  add(new Mesh(new BoxGeometry(.3, H, D + .3), [cloth, gloss(spineArt), cloth, cloth, cloth, cloth]), -W / 2 - .15, 0, 0);
+  // The spine's inner face is paper coloured, since a hairline of it can show in the fold.
+  add(new Mesh(new BoxGeometry(.3, H, D + .3), [paper(), gloss(spineArt), cloth, cloth, cloth, cloth]), -W / 2 - .15, 0, 0);
 
   const inside = new MeshStandardMaterial({ color: new Color(book.endpaper), roughness: .85 });
   const sheets = [makeSheet(W, H, gloss(cover), inside, .55)];
-  for (let i = 0; i + 1 < pages.length; i += 2) sheets.push(makeSheet(W - 1, H - 1.4, paper(pages[i]), paper(pages[i + 1]), 1.5));
+  for (let i = 0; i + 1 < pages.length; i += 2) sheets.push(makeSheet(W - 1, H - 1.4, papers[i], papers[i + 1], 1.5));
   for (const s of sheets) group.add(s);
 
   // turned: how far through the book, where 1 is the open cover and each further unit one leaf.
@@ -113,6 +115,14 @@ export async function makeBook(id, { small = false, pages = [] } = {}) {
   }
   open(0);
 
+  // Replaces a page's texture, for pages whose image arrives after the book is built.
+  function setPage(i, map) {
+    const old = papers[i].map;
+    map.wrapS = old.wrapS; map.repeat.copy(old.repeat);
+    papers[i].map = map;
+    old.dispose();
+  }
+
   function dispose() {
     group.traverse(o => {
       o.geometry?.dispose();
@@ -120,5 +130,5 @@ export async function makeBook(id, { small = false, pages = [] } = {}) {
     });
     lines.dispose();
   }
-  return { group, open, dispose, width: W, height: H, depth: D, leaves: sheets.length };
+  return { group, open, setPage, dispose, width: W, height: H, depth: D, leaves: sheets.length };
 }

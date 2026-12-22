@@ -17,6 +17,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './check-navigation.mjs';
 import { canSkip } from './deployment.mjs';
+import { BOOKS } from '../Js/book-pages.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const problems = [];
@@ -160,6 +161,17 @@ try {
   }
 } catch { /* JSON error already reported above */ }
 
+
+// The 3D books. Every leaf that turns has two pages, and the last page lies on the block.
+for (const [id, book] of Object.entries(BOOKS)) {
+  for (const file of [book.front, book.small, book.spine, book.back, ...book.pages.map(page => page.image)]) {
+    if (file && !existsSync(join(ROOT, 'Assets', file))) fail('3D book ' + id + ' is missing Assets/' + file);
+  }
+  if (book.pages.length % 2 === 0) fail('3D book ' + id + ' needs an odd number of pages');
+  book.pages.forEach((page, i) => {
+    if (page.image && (!page.about || page.number % 2 === i % 2)) fail('3D book ' + id + ': sample page ' + page.number + ' has no description or lies on the wrong side');
+  });
+}
 
 // Author, books and primary destinations are available without script execution.
 const site = 'https://amrelharony.com/';
