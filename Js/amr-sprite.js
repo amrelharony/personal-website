@@ -734,11 +734,25 @@
     }
     function upgrade() {
       if (rig || rigPending || quiet() || !live()) return;
-      rigPending = import(new URL('rig.js?v=gyro-3',folder).href).then(engine => {
+      rigPending = import(new URL('rig.js?v=solid-1',folder).href).then(engine => {
         if (disposed) return;
         rig = engine;
         if (live() && frame) render(frame);
       }).catch(() => { rigPending = undefined; }); // the sheet is independently usable
+    }
+    // Turn the drawing into a 3D figure. Without WebGL he stays flat.
+    let body, bodyPending;
+    function solidify() {
+      if (bodyPending || navigator.connection?.saveData) return;
+      bodyPending = import(new URL('relief.js',folder).href).then(({relief}) => {
+        if (disposed) return;
+        body = relief(sprite,{inline,still:quiet});
+        if (!body) return;
+        sprite.style.filter = 'none';
+        shadow.style.display = 'none';
+        host.classList.add('amr-solid');
+        if (frame) render(frame);
+      }).catch(() => {});
     }
     // Reuse the decoded image while the motion engine is loading or disabled.
     // A CSS background can start another transfer on a cold or uncached page.
@@ -788,8 +802,11 @@
         }
       }
       if (surface && stillCanvas) {stillCanvas.remove();stillCanvas=undefined;}
-      sprite.style.background = surface || drawStill(image,slot,cols,rows) ? '' :
+      const still = !surface && drawStill(image,slot,cols,rows);
+      sprite.style.background = surface || still ? '' :
         'url("'+image.src+'") '+position+' / '+cols*100+'% '+rows*100+'% no-repeat';
+      if (still) sprite.amrPainted?.(stillCanvas);
+      solidify();
     }
     function idle() {
       clearTimeout(sleepTimer);
@@ -1195,6 +1212,7 @@
       disposed=true;
       abort.abort(); observer?.disconnect();reset();
       rig?.AmrProportions.clear(sprite);
+      if (body) {body.destroy();host.classList.remove('amr-solid');}
       if (--library.users===0) libraries.delete(folder.href);
       figure.remove();cells.clear();mounted.delete(host);
       if (!inline) host.removeAttribute('aria-keyshortcuts');

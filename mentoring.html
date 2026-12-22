@@ -104,6 +104,7 @@
     <link rel="stylesheet" href="/Css/pages.css">
     <link rel="stylesheet" href="/Css/ask-amr.css">
     <link rel="stylesheet" href="/Css/editorial.css">
+    <script type="module" src="/Js/finishers.js"></script>
     <script src="/Js/portfolio-context.js" defer></script>
     <script src="/Js/auth-manager.js" defer></script>
     <script src="/Js/amr-sprite.js" defer></script>
@@ -177,6 +178,14 @@
             <div>
                 <p>Imagine a hiring manager asks why more customers are dropping out of a banking app. Use this fictional example to practise explaining your reasoning in two minutes.</p>
                 <p>Last week, 100 people started an application and 80 finished. This week, 120 started and 90 finished. More people finished, yet the completion rate fell from 80% to 75%. Which number would you show a product manager?</p>
+                <figure class="finishers" id="finishers" hidden>
+                    <div class="finishers-choice" role="group" aria-label="Compare the two weeks by">
+                        <button type="button">People who finished</button>
+                        <button type="button">Completion rate</button>
+                    </div>
+                    <div class="finishers-view" aria-hidden="true"></div>
+                    <figcaption><span class="finishers-say" aria-live="polite"></span><span class="finishers-key"><i></i>Finished <i></i>Stopped before the end</span></figcaption>
+                </figure>
                 <p>Show both. Then sketch the steps from opening the app to receiving confirmation. Mark one place where someone might get stuck and name the evidence you’d need before changing it. For example, check whether document uploads started failing after a release.</p>
                 <p>Bring your sketch and the job description. We can work on how you explain the same decision to an engineer and a banker. See my <a href="/speaking#fintech-hiring">ITIDA talk on fintech hiring</a> and the <a href="/speaking#fintech-tech-stack">Cairo University panel for new graduates</a>.</p>
                 <p>Teaching a group? Share the <a href="/speaker-kit#itida">ITIDA practice prompt</a> or the <a href="/speaker-kit#cairo-university">Cairo University pair exercise</a>.</p>

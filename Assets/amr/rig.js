@@ -1296,6 +1296,11 @@ export const AmrSkeleton = (() => {
         s.interval=g?.continuous && moving ? (responding ? 31 : 81) : coarse.matches ? (moving ? 48 : 142) :
             contact || pointer ? 36 : moving ? 46 : 81;
     }
+    // relief.js turns each finished frame into a 3D figure.
+    function paint(sprite,s,now) {
+        render(sprite,s,now);
+        sprite.amrPainted?.(s.surface.canvas);
+    }
     function tick(now) {
         clock=0;
         if (document.hidden) return;
@@ -1309,7 +1314,7 @@ export const AmrSkeleton = (() => {
             const motion=s.interval>100 && (s.pose==='rest' || s.pose==='gaze') && s.tracking.amrGyro;
             const wake=motion && now-motion.at<100 && !s.tracking.hasAttribute('data-scrolling') &&
                 Math.max(Math.abs(motion.yaw),Math.abs(motion.roll),Math.abs(motion.pitch))>.03;
-            if (now-s.last>=(wake ? 31 : s.interval)) render(sprite,s,now);
+            if (now-s.last>=(wake ? 31 : s.interval)) paint(sprite,s,now);
         }
         if (visible) start();
     }
@@ -1376,7 +1381,7 @@ export const AmrSkeleton = (() => {
         }
         Object.assign(s,{surface,rig,clip,index,mirror,start:startAt,src:null,pose,offset,total:total || 700,
             lids:sprite.querySelector('.amr-lid-anchor'),duration:timing[index] || 700});
-        if (s.visible && !document.hidden) render(sprite,s,s.start);
+        if (s.visible && !document.hidden) paint(sprite,s,s.start);
         start();
     }
 

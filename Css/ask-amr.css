@@ -314,6 +314,66 @@
 
 #amr-chat .amr-top .amr-host { width: 34px; height: 50px; margin: -4px 12px -4px -6px }
 
+/* The 3D figure (Assets/amr/relief.js) stands on a round base, so what surrounds it gets depth too. */
+.amr-launcher.amr-solid { bottom: calc(56px + env(safe-area-inset-bottom)) }
+.amr-solid .amr-caption { top: calc(100% + 13px); box-shadow: 0 2px 0 color-mix(in srgb, var(--amr-accent) 45%, var(--amr-card)), 0 9px 16px -6px #0004 }
+.amr-launcher.amr-solid:active .amr-caption { transform: translate(-50%, 2px); box-shadow: 0 0 0 #0000 }
+#amr-chat .amr-intro:has(.amr-solid) {
+  position: relative;
+  padding: 18px 18px 26px 14px;
+  border: 1px solid var(--amr-border);
+  border-radius: 20px;
+  background:
+    linear-gradient(transparent 76%, color-mix(in srgb, var(--amr-accent) 15%, transparent) 76%),
+    linear-gradient(150deg, var(--amr-card), var(--amr-hover));
+  box-shadow: inset 0 1px 0 #ffffff26, 0 14px 26px -18px #0208;
+}
+/* An arch behind him, standing on the line where the floor starts. */
+#amr-chat .amr-intro:has(.amr-solid)::before {
+  content: '';
+  position: absolute;
+  inset: 14px auto 24% 20px;
+  width: 126px;
+  border-radius: 63px 63px 0 0;
+  background: linear-gradient(105deg, color-mix(in srgb, var(--amr-accent) 46%, var(--amr-card)), color-mix(in srgb, var(--amr-accent) 20%, var(--amr-card)) 62%);
+  box-shadow: inset 7px 5px 12px -5px #0207104d;
+}
+#amr-chat .amr-intro .amr-solid { width: 114px; height: 152px; margin-inline: 12px 6px }
+#amr-chat .amr-top .amr-solid { width: 42px; height: 56px; margin: -4px 12px 2px -6px }
+#amr-chat .amr-starters button, #amr-chat .amr-related button {
+  box-shadow: 0 3px 0 var(--amr-border), 0 12px 18px -14px #0209;
+  transition: transform .16s, box-shadow .16s;
+}
+#amr-chat .amr-starters button:hover { transform: translateY(-2px); box-shadow: 0 5px 0 color-mix(in srgb, var(--amr-accent) 55%, var(--amr-border)), 0 18px 22px -14px #0209 }
+#amr-chat :is(.amr-starters, .amr-related) button:active { transform: translateY(3px); box-shadow: 0 0 0 var(--amr-border) }
+#amr-chat .amr-send:enabled { box-shadow: 0 3px 0 color-mix(in srgb, var(--amr-accent) 62%, #000) }
+#amr-chat .amr-send:enabled:active { transform: translateY(3px); box-shadow: none }
+#amr-chat .amr-field { box-shadow: inset 0 2px 5px #0208100f }
+#amr-chat .amr-user { box-shadow: 0 3px 0 color-mix(in srgb, var(--amr-accent) 62%, #000), 0 14px 18px -14px #0209 }
+@media (prefers-reduced-motion: no-preference) {
+  #amr-chat[open] { --amr-place: translateY(-100%); transform-origin: 100% 100%; animation: amr-rise .5s cubic-bezier(.2, .9, .25, 1.08) }
+  @keyframes amr-rise {
+    from { opacity: 0; transform: perspective(1300px) var(--amr-place) translate3d(40px, 70px, -260px) rotateX(14deg) rotateY(-24deg) }
+    to { transform: perspective(1300px) var(--amr-place) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) }
+  }
+}
+@media (max-width: 760px), (max-height: 520px) {
+  .amr-launcher.amr-solid { bottom: calc(46px + env(safe-area-inset-bottom)) }
+  .amr-solid .amr-caption { top: calc(100% + 10px) }
+}
+@media (max-width: 560px), (max-height: 500px) and (pointer: coarse) {
+  #amr-chat[open] { --amr-place: translateY(0%) }
+}
+@container (max-height: 600px) {
+  #amr-chat .amr-intro:has(.amr-solid) { padding-block: 10px 18px }
+  #amr-chat .amr-intro .amr-solid { width: 78px; height: 104px }
+  #amr-chat .amr-intro:has(.amr-solid)::before { width: 96px; inset-block-start: 8px }
+}
+@container (max-width: 355px) {
+  #amr-chat .amr-intro .amr-solid { width: 90px; height: 120px }
+  #amr-chat .amr-intro:has(.amr-solid)::before { width: 104px }
+}
+
 /* Reserve a separate lane for the daily challenge and achievement toasts. */
 body:has(.amr-launcher) :is(.challenge-hud, .trophy-toast) {
   right: calc(max(22px, env(safe-area-inset-right)) + 94px);

@@ -297,6 +297,54 @@
   #app .book-shelf :is(.lt,.agile-volume strong) { font: 400 clamp(21px, 2vw, 26px)/1.12 var(--reading); letter-spacing: -.035em; margin: 0; color: var(--text) }
   #app .book-shelf :is(.lsu,.agile-volume > span > span:last-child) { font: 500 14px/1.48 var(--ui); color: var(--sub); margin: 0 }
 
+  /* The interview exercise in 3D on the mentoring page. */
+  .wrap .finishers { margin: 22px 0 26px }
+  .finishers[hidden] { display: none }
+  .finishers-view {
+    aspect-ratio: 1.72;
+    margin: 12px 0;
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: manipulation;
+    background: radial-gradient(ellipse at 50% 20%, #fffdf6, #dce9e3 90%);
+  }
+  [data-amr-theme=dark] .finishers-view { background: radial-gradient(ellipse at 50% 20%, #2c4d52, #142b31 90%) }
+  .finishers-view canvas { width: 100%; height: 100%; display: block }
+  .finishers-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+  .finishers-choice button {
+    min-height: 44px;
+    padding: 0 8px;
+    font: 600 15px var(--ui);
+    color: var(--text);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .finishers-choice button:hover { border-color: var(--accent) }
+  .finishers-choice [aria-pressed=true] { color: var(--bg); background: var(--accent); border-color: var(--accent) }
+  .finishers figcaption { display: grid; gap: 8px; font: 400 16px/1.5 var(--ui); color: var(--text) }
+  .finishers-key { font-size: 14px; color: var(--sub) }
+  .finishers-key i { display: inline-block; width: 11px; height: 11px; margin-right: 7px; border-radius: 50%; background: #0b8069 }
+  .finishers-key i + i, .finishers-key i:last-of-type { margin-left: 14px; background: #d08f22 }
+  /* The podcast's two voices in 3D. */
+  .voices { margin: 0 0 18px }
+  .voices[hidden] { display: none }
+  .voices-view {
+    aspect-ratio: 3.5;
+    border-radius: 18px;
+    overflow: hidden;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    background: radial-gradient(ellipse at 50% 20%, #fffdf6, #dce9e3 90%);
+  }
+  [data-amr-theme=dark] .voices-view { background: radial-gradient(ellipse at 50% 20%, #2c4d52, #142b31 90%) }
+  .voices-view canvas { width: 100%; height: 100%; display: block }
+  @media (max-width: 899px) { .voices-view { aspect-ratio: 2.4 } }
+  @media (max-width: 640px) { .voices-view { aspect-ratio: 1.62; border-radius: 14px } }
   .community-row { display: grid; align-items: stretch; grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr); gap: 18px }
   .community-actions { display: grid; gap: 16px; align-items: stretch }
   .podcast-feature, .community-actions .lk { padding: clamp(18px, 3vw, 36px); border: 1px solid var(--border); border-radius: 14px; background: var(--bg2) }
@@ -735,7 +783,7 @@
   .portfolio-bar .top-btns.expanded { max-height:calc(100dvh - 70px); overscroll-behavior:contain }
 }
 @media print {
-  .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context, .career-path, .quote-wall { display: none !important }
+  .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context, .career-path, .quote-wall, .voices, .finishers { display: none !important }
 }
 
 @media screen {
