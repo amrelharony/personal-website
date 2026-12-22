@@ -170,7 +170,24 @@
   .imp-label { font: 500 13px/1.35 var(--ui); letter-spacing: 0; text-transform: none; margin-top: 6px }
   .hero-art { display: flex; align-items: center; justify-content: center; padding: 0 14px 14px 0 }
   .author-hero .pf { width: min(100%, 364px); height: auto; aspect-ratio: 1; margin: 0; border-radius: 50% 50% 15px 15px }
-  .author-hero .pf::after { content: ""; position: absolute; inset: 14px -14px -14px 14px; border: 1px solid var(--accent); border-radius: inherit; opacity: .65 }
+  /* The moulding and the objects around the portrait. The still shows first and stays for reduced motion,
+     data saving or missing WebGL. Js/hero-scene.js draws the same view live on top. Insets match PAD in hero-scene-3d.js. */
+  .hero-scene {
+    position: absolute;
+    z-index: 3;
+    inset: -18.132% -15.385% -20.33% -30.769%;
+    pointer-events: none;
+    transition: opacity .3s;
+    background: url("../Assets/hero/still-light.webp") center / 100% 100% no-repeat;
+    -webkit-mask: linear-gradient(to right, transparent, #000 2%, #000 93%, transparent), linear-gradient(to bottom, #000 95%, transparent);
+    -webkit-mask-composite: source-in;
+    mask: linear-gradient(to right, transparent, #000 2%, #000 93%, transparent), linear-gradient(to bottom, #000 95%, transparent);
+    mask-composite: intersect;
+  }
+  html[data-amr-theme=dark] .hero-scene { background-image: url("../Assets/hero/still-dark.webp") }
+  .hero-scene.live { background-image: none !important }
+  .hero-scene canvas { display: block; width: 100%; height: 100% }
+  .author-hero .pf:has(.flipped) .hero-scene:not(.live) { opacity: 0 }
   .author-hero .pfi, .author-hero .fc { border-radius: inherit }
   .author-hero :is(.ff,.fb) { border-radius: 0 }
   .author-hero .fb { background: #fff; border: 0; padding: 14% 10% 6% }
@@ -430,6 +447,10 @@
   @media (max-width: 1280px) {
     .shelf-link { margin-inline-end: clamp(30px, 8vw, 92px) }
   }
+  @media (min-width: 731px) and (max-width: 1000px) {
+    /* Leave room for the objects that reach out from the portrait towards the text. */
+    .hero-art { padding-inline-start: 4.5vw }
+  }
   @media (max-width: 930px) {
     .book-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)) }
     #app .imp { flex-wrap: nowrap }
@@ -462,7 +483,8 @@
     .imp-num { font-size: 27px }
     #app .author-hero .rt { line-height: 1.7 }
     .hero-art { grid-area: photo; width: clamp(110px, 29vw, 180px); padding: 0 6px 6px 0 }
-    .author-hero .pf::after { inset: 6px -6px -6px 6px }
+    .hero-scene { background-image: url("../Assets/hero/still-light-small.webp") }
+    html[data-amr-theme=dark] .hero-scene { background-image: url("../Assets/hero/still-dark-small.webp") }
     .author-hero .qb { height: 27px; padding-inline: 6px }
     .author-hero .qb span { display: none }
     .author-hero .qb svg { height: 15px; width: 15px }
