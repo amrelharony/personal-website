@@ -226,8 +226,8 @@ export async function createScene(canvas, { compact = false, theme = 'light' } =
     t.colorSpace = SRGBColorSpace; t.anisotropy = 4;
     return t;
   };
-  const [bilingual, agile2, humanAi, agile] = await Promise.all(['cover-bilingual.webp', 'cover-agile-2.webp',
-    ...(compact ? [] : ['cover-human-ai.webp', 'cover-agile.webp'])].map(load));
+  const [bilingual, agile, humanAi, agile2] = await Promise.all(['cover-bilingual.webp', 'cover-agile.webp',
+    ...(compact ? [] : ['cover-human-ai.webp', 'cover-agile-2.webp'])].map(load));
 
   // A two-step plinth under the arch, open in the middle for the QR button.
   const FLOOR = -190, STEP = 34;
@@ -266,14 +266,14 @@ export async function createScene(canvas, { compact = false, theme = 'light' } =
   const stand = (book, h, x, z, r, away, base = FLOOR) => place(book, [x, base + h / 2, z], r, away, { size: h * .5 });
   if (compact) {
     stand(makeBook(bilingual, 112, 178, 26, '#14264a'), 178, -158, 60, [0, .36, 0], [-72, 0, 0]);
-    stand(makeBook(agile2, 134, 134, 16, '#1f3a5f'), 134, 142, 60, [0, -.3, 0], [104, 0, 0]);
+    stand(makeBook(agile, 134, 134, 16, '#d9962e'), 134, 142, 60, [0, -.3, 0], [104, 0, 0]);
     place(arabic, [-172, 134, 34], [.06, .36, .1], [-12, 6, 0], { float: 5, scale: 1.25 });
     place(makeCoin(37), [178, 112, 30], [.12, -.5, .12], [8, 10, 0], { float: 6, spin: 1 });
   } else {
     stand(makeBook(humanAi, 92, 148, 22, '#0d7168'), 148, -186, 26, [0, .5, 0], [-10, 0, 0], FLOOR + STEP);
     stand(makeBook(bilingual, 90, 144, 24, '#14264a'), 144, -134, 68, [0, .3, 0], [-52, 0, 0]);
-    stand(makeBook(agile, 104, 104, 13, '#d9962e'), 104, 172, 26, [0, -.42, 0], [6, 0, 0], FLOOR + STEP + 18);
-    stand(makeBook(agile2, 114, 114, 15, '#1f3a5f'), 114, 122, 68, [0, -.2, 0], [72, 0, 0]);
+    stand(makeBook(agile2, 104, 104, 13, '#1f3a5f'), 104, 172, 26, [0, -.42, 0], [6, 0, 0], FLOOR + STEP + 18);
+    stand(makeBook(agile, 114, 114, 15, '#d9962e'), 114, 122, 68, [0, -.2, 0], [72, 0, 0]);
     place(arabic, [-184, 128, 44], [.06, .4, .08], [-22, 8, 0], { float: 6 });
     place(latin, [-224, 74, 8], [.02, .5, -.07], [-6, 0, 0], { float: 5 });
     place(makeCoin(30), [184, 132, 40], [.14, -.45, .1], [5, 4, 0], { float: 7, spin: 1 });
