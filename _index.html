@@ -340,6 +340,7 @@
     <script type="module" src="/Js/book-shelf.js"></script>
     <script type="module" src="/Js/hero-scene.js"></script>
     <script type="module" src="/Js/career-path.js"></script>
+    <script type="module" src="/Js/quote-wall.js"></script>
 </head>
 
 <body>
@@ -1044,7 +1045,7 @@
             <div class="sk-card" data-sk-cat="0" data-sk-accent="var(--accent)">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">🎯</span>
+                    <span class="sk-icon" style="--medal:24"></span>
                     <span class="sk-title">Executive Leadership</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1068,7 +1069,7 @@
             <div class="sk-card" data-sk-cat="1" data-sk-accent="var(--accent2)">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">⚡</span>
+                    <span class="sk-icon" style="--medal:25"></span>
                     <span class="sk-title">FinTech & Data</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1089,7 +1090,7 @@
             <div class="sk-card" data-sk-cat="2" data-sk-accent="var(--accent3)">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">🚀</span>
+                    <span class="sk-icon" style="--medal:26"></span>
                     <span class="sk-title">Agile Delivery</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1104,7 +1105,7 @@
             <div class="sk-card" data-sk-cat="3" data-sk-accent="#eab308">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">🏦</span>
+                    <span class="sk-icon" style="--medal:27"></span>
                     <span class="sk-title">Core Banking</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1129,7 +1130,7 @@
             <div class="sk-card" data-sk-cat="4" data-sk-accent="#22c55e">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">📊</span>
+                    <span class="sk-icon" style="--medal:28"></span>
                     <span class="sk-title">Market Strategy</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1145,7 +1146,7 @@
             <div class="sk-card" data-sk-cat="5" data-sk-accent="#f472b6">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">🛠️</span>
+                    <span class="sk-icon" style="--medal:29"></span>
                     <span class="sk-title">Technical Stack</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1173,167 +1174,168 @@
             <h2 class="ndt">Certifications</h2>
             <div class="ndl"></div>
         </div>
+        <!-- --medal is a place in Assets/medals.webp, which scripts/bake-medals.mjs draws. -->
         <div class="cert-grid" id="certGrid">
             <a href="https://www.credly.com/badges/eec32200-0842-43d7-8ba5-336367850fd3" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🎯</div>
+                <div class="cert-icon" style="--medal:0"></div>
                 <div class="cert-name"><strong>PMP</strong>Project Management</div>
                 <div class="cert-org">PMI · 2022</div>
             </a>
             <a href="https://www.credly.com/badges/5d2548d0-8425-4d55-8ed6-d0f32095c1c8" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🔄</div>
+                <div class="cert-icon" style="--medal:1"></div>
                 <div class="cert-name"><strong>SAFe® 6 SM</strong>Scrum Master</div>
                 <div class="cert-org">Scaled Agile · 2025</div>
             </a>
             <a href="https://badgecert.com/bc/html/groupbadges.html?k=TGJzT253UnJISFp6cEFHclV2TEpzams0cTkybW0yb2Q"
                 target="_blank" rel="noopener" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🏅</div>
+                <div class="cert-icon" style="--medal:2"></div>
                 <div class="cert-name"><strong>CSM</strong>Certified ScrumMaster</div>
                 <div class="cert-org">Scrum Alliance · 2026</div>
             </a>
             <a href="https://www.credly.com/badges/72258978-34b5-498b-b79b-d5c1f1bf26fe" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📋</div>
+                <div class="cert-icon" style="--medal:3"></div>
                 <div class="cert-name"><strong>PSM II</strong>Pro Scrum Master</div>
                 <div class="cert-org">Scrum.org · 2025</div>
             </a>
             <a href="https://www.credly.com/badges/beca0beb-d17d-4856-80ff-9fb770aa3478" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📦</div>
+                <div class="cert-icon" style="--medal:4"></div>
                 <div class="cert-name"><strong>PSPO II</strong>Product Owner</div>
                 <div class="cert-org">Scrum.org · 2025</div>
             </a>
             <a href="https://www.credly.com/badges/ffebe8e4-ee4f-44bc-b8c2-b91659b128e7" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📊</div>
+                <div class="cert-icon" style="--medal:5"></div>
                 <div class="cert-name"><strong>PMI-ACP</strong>Agile Certified</div>
                 <div class="cert-org">PMI · 2025</div>
             </a>
             <a href="https://www.credly.com/badges/c8e9e735-7e32-4947-baec-3df79627af6e" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🧠</div>
+                <div class="cert-icon" style="--medal:6"></div>
                 <div class="cert-name"><strong>PSK I</strong>Scrum + Kanban</div>
                 <div class="cert-org">Scrum.org · 2025</div>
             </a>
             <a href="https://www.credly.com/badges/a7f59e05-13a7-4de2-aa0a-577d2d3be6e6" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🏗️</div>
+                <div class="cert-icon" style="--medal:7"></div>
                 <div class="cert-name"><strong>ICAgile ATF</strong>Agile Team Facilit.</div>
                 <div class="cert-org">ICAgile · 2025</div>
             </a>
             <a href="https://certificates.cdmp.info/3bb25e30-c242-47b5-a3ae-d972fb8b7ee1" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">💾</div>
+                <div class="cert-icon" style="--medal:8"></div>
                 <div class="cert-name"><strong>CDMP</strong>Data Management</div>
                 <div class="cert-org">DAMA · 2026</div>
             </a>
             <a href="Assets/Certs/Certified%20Expert%20in%20Digital%20Finance.png" target="_blank" rel="noopener" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🏦</div>
+                <div class="cert-icon" style="--medal:9"></div>
                 <div class="cert-name"><strong>CEDF</strong>Digital Finance</div>
                 <div class="cert-org">Frankfurt School · 2019</div>
             </a>
             <a href="https://www.datacamp.com/certificate/DA0026927366011" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📈</div>
+                <div class="cert-icon" style="--medal:10"></div>
                 <div class="cert-name"><strong>Datacamp Pro</strong>Data Analyst</div>
                 <div class="cert-org">Datacamp · 2023</div>
             </a>
             <a href="https://cp.certmetrics.com/atlassian/en/public/badge/c?id=5ecee96d9286180c30565dce&ccat=30&date=2025-11-2"
                 target="_blank" rel="noopener" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">⚙️</div>
+                <div class="cert-icon" style="--medal:11"></div>
                 <div class="cert-name"><strong>Jira Cloud</strong>Management</div>
                 <div class="cert-org">Atlassian · 2025</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/DBA.png" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🎓</div>
+                <div class="cert-icon" style="--medal:12"></div>
                 <div class="cert-name"><strong>DBA</strong>Digital Transform.</div>
                 <div class="cert-org">Helwan Univ. · 2023</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/MBA.png" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">💼</div>
+                <div class="cert-icon" style="--medal:13"></div>
                 <div class="cert-name"><strong>MBA</strong>Entrepreneurship</div>
                 <div class="cert-org">2019</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/BA.png" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🌍</div>
+                <div class="cert-icon" style="--medal:14"></div>
                 <div class="cert-name"><strong>BA</strong>Intl. Economics</div>
                 <div class="cert-org">Helwan Univ. · 2014</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Investor Relationship Manager.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📊</div>
+                <div class="cert-icon" style="--medal:15"></div>
                 <div class="cert-name"><strong>Investor Relations</strong>Program</div>
                 <div class="cert-org">FRA · May 2014</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/The Innovation Program.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">💡</div>
+                <div class="cert-icon" style="--medal:16"></div>
                 <div class="cert-name"><strong>Innovation</strong>Program</div>
                 <div class="cert-org">AMIDEAST · Jul 2024</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Best Practices In International Markets.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🌐</div>
+                <div class="cert-icon" style="--medal:17"></div>
                 <div class="cert-name"><strong>Best Practices</strong>Intl. Markets</div>
                 <div class="cert-org">Feb 2021</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Bank Treasury Opertaions.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🏛️</div>
+                <div class="cert-icon" style="--medal:18"></div>
                 <div class="cert-name"><strong>Treasury Ops</strong>Bank Operations</div>
                 <div class="cert-org">Apr 2013</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Credit Course.png" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">💳</div>
+                <div class="cert-icon" style="--medal:19"></div>
                 <div class="cert-name"><strong>Credit</strong>Course</div>
                 <div class="cert-org">Feb 2018</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/EBRD Green Finance Academy.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🌿</div>
+                <div class="cert-icon" style="--medal:20"></div>
                 <div class="cert-name"><strong>Green Finance</strong>EBRD Academy</div>
                 <div class="cert-org">Dec 2013</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/The Professional Trainer.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🎤</div>
+                <div class="cert-icon" style="--medal:21"></div>
                 <div class="cert-name"><strong>Prof. Trainer</strong>Certified</div>
                 <div class="cert-org">Aug 2023</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Accredited SME Consultant.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📐</div>
+                <div class="cert-icon" style="--medal:22"></div>
                 <div class="cert-name"><strong>SME Consultant</strong>Accredited</div>
                 <div class="cert-org">Jun 2018</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Data Analysis Professional.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📉</div>
+                <div class="cert-icon" style="--medal:23"></div>
                 <div class="cert-name"><strong>Data Analysis</strong>Professional</div>
                 <div class="cert-org">Feb 2023</div>
             </a>
@@ -1347,6 +1349,16 @@
         </div>
         <div class="tc-section">
             <div class="tc-cats" id="tcCats"></div>
+            <figure class="quote-wall" id="quote-wall" hidden>
+                <div class="wall-view" aria-hidden="true"></div>
+                <div class="wall-controls" role="group" aria-label="Browse the recommendations">
+                    <button type="button" data-turn="-1" aria-label="Previous recommendation">←</button>
+                    <input type="range" min="0" value="0" step="1" aria-label="Recommendation">
+                    <button type="button" data-turn="1" aria-label="Next recommendation">→</button>
+                    <output></output>
+                </div>
+                <figcaption aria-live="polite"></figcaption>
+            </figure>
             <div class="tc-viewport" id="tcViewport">
                 <div class="tc-track" id="tcTrack"></div>
             </div>

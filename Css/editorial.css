@@ -367,15 +367,75 @@
   .path-captions { font: 400 16px/1.55 var(--ui); color: var(--sub); max-width: 760px }
   .path-captions p { margin: 0 }
   .path-captions strong { color: var(--text) }
+  /* The 3D wall of recommendations. The carousel shows when the wall can't. */
+  #app .tc-section:has(> .quote-wall:not([hidden])) { max-width: none }
+  .tc-section:has(> .quote-wall:not([hidden])) > :is(.tc-viewport, .tc-nav, .tc-counter, .tc-auto-bar) { display: none }
+  .quote-wall { margin: 12px 0 0 }
+  .quote-wall[hidden] { display: none }
+  .wall-view {
+    aspect-ratio: 2.25;
+    border-radius: 18px;
+    overflow: hidden;
+    background: #dbe9e1;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  [data-amr-theme=dark] .wall-view { background: #17383e }
+  .wall-view canvas { width: 100%; height: 100%; display: block }
+  .wall-controls { display: flex; align-items: center; gap: 14px; margin-top: 14px }
+  .wall-controls button {
+    min-width: 48px;
+    min-height: 44px;
+    font: 600 20px/1 var(--ui);
+    color: var(--text);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .wall-controls button:hover { border-color: var(--accent) }
+  .wall-controls input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--accent); cursor: pointer; touch-action: pan-y }
+  .wall-controls output { min-width: 5.2em; font: 500 14px var(--ui); color: var(--sub); text-align: end; font-variant-numeric: tabular-nums }
+  @media (max-width: 640px) { .wall-view { aspect-ratio: .94; border-radius: 14px } .wall-controls { gap: 10px } }
+  .quote-wall figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
   #app .tl-txt { font: 400 16px/1.55 var(--ui); color: var(--sub) }
   #app .tl-yr { font-size: 13px }
   #app .tl-era .tl-txt { font-size: 18px }
-  #app .cert-grid { grid-template-columns: repeat(auto-fit, minmax(min(182px, 100%), 1fr)); gap: 12px }
+  #app .cert-grid { grid-template-columns: repeat(auto-fit, minmax(min(168px, 100%), 1fr)); gap: 12px }
+  /* Gold and enamel medals. One picture holds all 30. */
+  #app :is(.cert-icon, .sk-icon) {
+    position: relative;
+    flex: none;
+    width: 72px;
+    height: 72px;
+    margin: 0 auto 8px;
+    background: url(/Assets/medals.webp) calc(var(--medal) / 29 * 100%) 0 / 3000% 100% no-repeat;
+    filter: none;
+  }
+  #app .sk-grid { max-width: none; padding: 0; grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr)) }
+  #app .sk-card-header { grid-template-columns: 56px 1fr 20px; gap: 14px }
+  #app .sk-icon { width: 60px; height: 60px; margin: -4px 0 }
+  /* Popups that are closed don't need to move. */
+  #easterEgg:not(.show) .egg-emoji, #trophyOverlay:not(.show) .trophy-xp-fill::after, #gameOverlay:not(.show) .game-ticker span { animation: none }
+  /* A band of light that crosses the enamel. */
+  #app :is(.cert-icon, .sk-icon)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    clip-path: circle(37% at 47% 46%);
+    background: linear-gradient(115deg, #fff0 42%, #ffffffa6 50%, #fff0 58%) 130% 0 / 260% 100% no-repeat;
+  }
   #app .cert-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px }
   #app .cert-name { font-size: 14px; line-height: 1.4 }
   #app .cert-org { font-size: 12px }
   #app .cert-name strong { font-size: 16px }
   #app .cert-card:hover { border-color: var(--accent) }
+  @media (prefers-reduced-motion: no-preference) {
+    #app :is(.cert-card, .sk-card-header):is(:hover, :focus-visible) > :is(.cert-icon, .sk-icon) { animation: medal-turn .9s ease-in-out }
+    #app :is(.cert-card, .sk-card-header):is(:hover, :focus-visible) > :is(.cert-icon, .sk-icon)::after { animation: medal-shine .9s ease-in-out }
+  }
   #app .visitor-count, #app .streak, #app .xp-footer { margin-inline: auto; max-width: 440px }
   #app .vcb { max-width: 400px; margin: 28px auto; font-family: var(--ui) }
   #app .foot { border-top: 1px solid var(--border); margin-top: 32px; padding-top: 16px }
@@ -463,7 +523,8 @@
   #app .sk-title { font-size: 16px; line-height: 1.3 }
   #app :is(.sk-chip,.sk-count,.tc-cat-count) { color: var(--accent); background: var(--wash); font-size: 13px }
   #app .tc-quote { font-size: 17px; line-height: 1.6 }
-  #app .tc-cat-count { margin-inline-start: 6px }
+  #app .tc-cat-count { margin-inline-start: 6px; background: none; color: var(--sub); opacity: 1 }
+  #app .tc-avatar { background: var(--accent) !important; color: var(--bg) }
   /* Small print. Nothing a visitor needs to read goes under 12px. */
   #app .tc-name { font: 600 15px/1.35 var(--ui) }
   #app .tc-role { font: 400 13px/1.4 var(--ui); white-space: normal }
@@ -635,7 +696,7 @@
   .portfolio-bar .top-btns.expanded { max-height:calc(100dvh - 70px); overscroll-behavior:contain }
 }
 @media print {
-  .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context, .career-path { display: none !important }
+  .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context, .career-path, .quote-wall { display: none !important }
 }
 
 @media screen {
@@ -666,3 +727,5 @@
   ::view-transition-old(page-title), ::view-transition-new(page-title) { height: 100%; width: auto; object-fit: none; object-position: 0 0; overflow: visible }
   [dir=rtl]::view-transition-old(page-title), [dir=rtl]::view-transition-new(page-title) { object-position: 100% 0 }
 }
+@keyframes medal-turn { 30% { transform: perspective(260px) rotateY(-38deg) scale(1.06) } 70% { transform: perspective(260px) rotateY(30deg) scale(1.06) } }
+@keyframes medal-shine { to { background-position: -30% 0 } }
