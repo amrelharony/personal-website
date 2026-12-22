@@ -124,6 +124,7 @@ model-viewer { width: 100%; height: 100%; --poster-color: transparent; }
     if (titleEl) titleEl.textContent = title;
     if (loading) loading.classList.remove('hidden');
     overlay.classList.add('show');
+    window.dispatchEvent(new Event('amr:scene-open'));
     A.Haptic.doubleTap();
     window.autoDismiss3D('viewer3dOverlay', close3D);
 

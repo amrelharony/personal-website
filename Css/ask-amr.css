@@ -229,6 +229,7 @@
 #amr-chat .amr-waiting, #amr-chat .amr-status { color: var(--amr-muted); display: block; font-size: 14px }
 #amr-chat .amr-tools { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--amr-muted) }
 #amr-chat .amr-tools svg { width: 16px }
+#amr-chat .amr-unhelpful { padding: 0 10px; margin-left: -6px; font-size: 13px }
 #amr-chat .amr-related { display: flex; gap: 7px; flex-wrap: wrap }
 #amr-chat .amr-related button { border: 1px solid var(--amr-border); padding: 6px 14px; border-radius: 30px; font-size: 13px; color: var(--amr-accent) }
 #amr-chat .amr-compose { margin: 0; padding: 8px 16px 12px }
@@ -313,6 +314,52 @@
 @media print { .amr-launcher, #amr-chat { display: none !important } }
 
 #amr-chat .amr-top .amr-host { width: 34px; height: 50px; margin: -4px 12px -4px -6px }
+
+/* The large Amr in the chat, always from hair to shoes. He stands beside the window where there is room,
+   and in its top part on phones. In a low window, such as above a phone keyboard, the small figure comes back. */
+#amr-chat .amr-stage {
+  display: none;
+  position: absolute;
+  bottom: 0;
+  aspect-ratio: 260/256;
+  pointer-events: none;
+  transform-origin: 60% 100%;
+  animation: amr-arrive .38s cubic-bezier(.2, .9, .3, 1.15);
+}
+@keyframes amr-arrive { from { opacity: 0; scale: .5 } }
+@media (prefers-reduced-motion: reduce) { #amr-chat .amr-stage { animation: none } }
+@media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (min-height: 320px) and (pointer: fine) {
+  #amr-chat.amr-full { overflow: visible }
+  #amr-chat.amr-full .amr-host { display: none }
+  #amr-chat.amr-full .amr-stage { display: block; right: calc(100% - 46px); height: min(460px, 100cqh - 24px, (100vw - 394px)*1.07) }
+  #amr-chat.amr-full .amr-stage::before {
+    content: '';
+    position: absolute;
+    inset: auto 26% -5px 25%;
+    height: 24px;
+    background: radial-gradient(closest-side, #02081073, #02081000);
+  }
+}
+@media (max-width: 760px) {
+  @container (min-height: 521px) {
+    #amr-chat.amr-full .amr-host { display: none }
+    #amr-chat.amr-full .amr-stage { display: block; left: 57%; height: calc(100% - 6px - env(safe-area-inset-top)); translate: -50% }
+    #amr-chat.amr-full .amr-top {
+      position: relative;
+      height: calc(clamp(170px, 31cqh, 260px) + env(safe-area-inset-top));
+      align-items: flex-end;
+      background: linear-gradient(var(--amr-hover), var(--amr-surface));
+    }
+    #amr-chat.amr-full .amr-top > :not(.amr-stage) { position: relative; z-index: 1 }
+    #amr-chat.amr-full .amr-top button { align-self: flex-start }
+    #amr-chat.amr-full .amr-title { padding-bottom: 4px }
+  }
+}
+@container (min-width: 600px) and (min-height: 280px) and (max-height: 520px) {
+  #amr-chat.amr-full .amr-host { display: none }
+  #amr-chat.amr-full .amr-stage { display: block; left: 19cqw; height: min(100cqh - 14px, 45cqw); translate: -50% }
+  #amr-chat.amr-full :is(.amr-top, .amr-feed, .amr-compose) { margin-left: 38cqw }
+}
 
 /* Reserve a separate lane for the daily challenge and achievement toasts. */
 body:has(.amr-launcher) :is(.challenge-hud, .trophy-toast) {

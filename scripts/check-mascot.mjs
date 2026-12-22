@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { getEventListeners } from "node:events";
 import { runInNewContext } from "node:vm";
 
@@ -46,7 +46,10 @@ test("chat matches the question and reserves playful greetings for direct messag
     assert.equal(replyPose("  شكرا!  "), "thanks");
     assert.equal(replyPose("It's my birthday!"), "birthday");
     assert.equal(replyPose("Can I get a book for a birthday?"), "sign");
-    assert.equal(replyPose("I'm worried about my budget"), "listen");
+    assert.equal(replyPose("I'm worried about my budget"), "200:comfort");
+    assert.equal(replyPose("Tell me a joke"), "200:joke");
+    assert.equal(replyPose("قول لي نكتة"), "200:joke");
+    assert.equal(replyPose("Who is Amr?"), "mini");
     assert.equal(replyPose("Compare these books"), "compare");
     assert.equal(replyPose("كيف أبحث عن كتاب؟"), "sign");
     assert.equal(replyPose("How do I prepare for mentoring?"), "memo");
@@ -187,5 +190,32 @@ test("declined, cancelled and reduced-motion visits never subscribe", async () =
       assert.deepEqual(listeners(), [0,0]);
       assert.equal(actor.motionStatus().offer, false);
     } finally { actor.destroy(); }
+  }
+});
+
+test("every reaction of the large Amr finds its sprites", () => {
+  const folder = new URL("../Assets/amr-200/", import.meta.url);
+  assert(existsSync(folder), "Missing Amr sprite folder");
+  const { files, sprites, reactions } = JSON.parse(readFileSync(new URL("parts.json", folder), "utf8"));
+  assert.equal(Object.keys(sprites).length, 200);
+  assert.equal(Object.keys(reactions).length, 58);
+  let initialBytes = 0;
+  for (const { name } of Object.values(files)) {
+    const bytes = readFileSync(new URL(name, folder)).length;
+    if (name.startsWith("react-")) assert(bytes < 250000, name + " exceeds 250 kB");
+    else initialBytes += bytes;
+  }
+  assert(initialBytes < 1000000, "Initial sheets exceed 1 MB");
+  for (const [id, sprite] of Object.entries(sprites)) {
+    assert(files[sprite.file], id + " has no sheet");
+    if (id.startsWith("arm-") && id !== "arm-back") assert(sprite.wrist, id + " needs a cuff");
+  }
+  for (const [name, { steps, still, end, replaces }] of Object.entries(reactions)) {
+    assert(steps[still] && end > steps.at(-1)[0], name + " has no still picture or no end");
+    assert(!replaces || script.includes(replaces), name + " replaces the unknown reaction " + replaces);
+    for (const [, words] of steps) for (const word of words.split(" ")) {
+      if (/^(?:body|face|tilt:-?[\d.]+)$/.test(word)) continue;
+      for (const part of word.split(":").at(-1).split("+")) assert(sprites[part], name + " needs the sprite " + part);
+    }
   }
 });

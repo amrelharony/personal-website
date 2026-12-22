@@ -123,15 +123,35 @@
   clips.offline = clips.caution;
   clips.online = clips.approve;
 
+  // Reactions put together from his 200 sprites, see Js/amr-parts.js. Each entry
+  // is the drawing to show until those sprites are here, or if they never come.
+  for (const [name,instead] of Object.entries({joke:'play',no:'attentive','fist-bump':'high-five',strong:'lapels',
+    shoes:'balance',jump:'high-five',walk:'balance',celebrate:'celebrate',comfort:'listen',
+    goodbye:'wave',come:'wave','good-luck':'approve','look-far':'glance',run:'balance',wow:'play',
+    whistle:'balance',yawn:'night',doze:'night',sneeze:'blink',meet:'watch',find:'search',call:'call',
+    coffee:'coffee',cold:'cold',hot:'sun',startle:'shake',dizzy:'spin',read:'read',write:'write',love:'birthday'})) clips['200:'+name]=clips[instead];
+  let parts;
+  // About 900 kB, so only for visitors who touch Amr or open the chat.
+  function loadParts() {
+    if (navigator.connection?.saveData) return Promise.resolve(false);
+    return parts ||= new Promise(done=>{
+      const script=document.createElement('script');
+      script.src='/Js/amr-parts.js';
+      script.onload=()=>window.AmrParts ? window.AmrParts.load().then(done) : done(false);
+      script.onerror=()=>done(false);
+      document.head.append(script);
+    }).then(ok=>{ if (!ok) parts=undefined; return ok; });
+  }
+
   // Each row starts with a familiar response. Repeating a deliberate press
   // on the same part continues its story, without changing short taps.
   const sequences = {
-    pat: ['pat','bashful','hair'],
-    attentive: ['attentive','call','mini'],
-    'high-five': ['high-five','play','bird','gift'],
-    jacket: ['lapels','watch','selfie'],
-    balance: ['balance','pen','catch','papers'],
-    label: ['bird','gift','mini','sign']
+    pat: ['pat','bashful','hair','200:joke'],
+    attentive: ['attentive','call','mini','200:no'],
+    'high-five': ['high-five','play','bird','gift','200:fist-bump'],
+    jacket: ['lapels','watch','selfie','200:strong'],
+    balance: ['balance','pen','catch','papers','200:shoes','200:jump','200:walk'],
+    label: ['bird','gift','mini','sign','200:celebrate']
   };
 
   // Only consider the submitted question after a successful answer. Nothing
@@ -141,7 +161,10 @@
     if (/^(?:thanks?|thank you|شكرا|شكرًا)(?:[.!، ,؟]*| so much[.! ]*)$/iu.test(q)) return 'thanks';
     if (/^(?:happy birthday(?: amr)?|it['’]s my birthday|today is my birthday|عيد ميلادي اليوم)[ .!🎂]*$/iu.test(q)) return 'birthday';
     if (/^(?:hi|hello|hey|good morning|good evening|مرحبا|أهلا)(?:[ ,،]+(?:يا )?(?:amr|عمرو))?[.! ]*$/iu.test(q)) return 'wave';
-    if (/\b(?:sorry|upset|struggling|worried|lost|failed|hurt|sad|stuck|scared|trouble|stress(?:ed)?|unhappy)\b|حزين|قلقان|مشكلة/iu.test(q)) return 'listen';
+    if (/\b(?:sorry|upset|struggling|worried|lost|failed|hurt|sad|stuck|scared|trouble|stress(?:ed)?|unhappy)\b|حزين|قلقان|مشكلة/iu.test(q)) return '200:comfort';
+    if (/\b(?:jokes?|make me laugh|tell me something funny)\b|نكتة|نكته|ضحكني/iu.test(q)) return '200:joke';
+    if (/^(?:who (?:are you|is amr(?: elharony)?)|مين عمرو|إنت مين|من أنت)[?.!؟ ]*$/iu.test(q)) return 'mini';
+    if (/^(?:love (?:you|this)|you(?:'re| are) (?:great|amazing)|بحبك)[!. ]*$/iu.test(q)) return '200:love';
     if (/\b(?:compare|versus|vs|difference between)\b|قارن|الفرق بين/iu.test(q)) return 'compare';
     if (/\b(?:podcasts?|spotify|listen|audio)\b|بودكاست/iu.test(q)) return 'listen';
     if (/\b(?:mentoring|mentor|coaching|prepare|checklist|steps)\b|خطوات|توجيه/iu.test(q)) return 'memo';
@@ -786,12 +809,24 @@
       sprite.style.background = surface || drawStill(image,slot,cols,rows) ? '' :
         'url("'+image.src+'") '+position+' / '+cols*100+'% '+rows*100+'% no-repeat';
     }
+    let activeAt=performance.now(), idleBeat=0, sneezed=false, nextFar=0;
+    const activity=()=>{activeAt=performance.now();idleBeat=0;};
+    function idlePose() {
+      if (inline || !window.AmrParts?.has('whistle')) return 'blink';
+      const seconds=(performance.now()-activeAt)/1000, hour=new Date().getHours();
+      const night=hour>=21 || hour<6;
+      if (seconds>=180 && !sneezed) {sneezed=true;return '200:sneeze';}
+      if (seconds>=120 && night && idleBeat<3) {idleBeat=3;return '200:doze';}
+      if (seconds>=60 && (night || hour>=18) && idleBeat<2) {idleBeat=2;return '200:yawn';}
+      if (seconds>=40 && idleBeat<1) {idleBeat=1;return '200:whistle';}
+      return 'blink';
+    }
     function idle() {
       clearTimeout(sleepTimer);
       if (quiet() || !live()) return;
       sleepTimer=setTimeout(() => {
         if (!live()) return;
-        if (available() && (inline || calm())) react('blink');
+        if (available() && (inline || calm())) react(idlePose());
         else idle();
       }, 5100+Math.random()*4400);
     }
@@ -805,8 +840,38 @@
         if (sequence===id+1 && calm() && cache.has('amr-character')) react('wink');
       },180);
     }
+    // One of the 200-sprite reactions, on its own canvas in place of the sheet.
+    let actor, actorBox;
+    function endAct() {
+      actor?.destroy(); actorBox?.remove();
+      actor=actorBox=undefined;
+      sprite.style.visibility='';
+    }
+    function act(name) {
+      const id=++sequence;
+      clearDetail();
+      clearTimeout(beatTimer);
+      clearTimeout(sleepTimer);
+      pose=name;
+      if (hold?.active && hold.name===name) {clearTimeout(hold.glance);hold.painted=true;}
+      actorBox=document.createElement('span');
+      actorBox.style.cssText=sprite.style.cssText;
+      actorBox.style.background='none';
+      figure.append(actorBox);
+      sprite.style.visibility='hidden';
+      actor=window.AmrParts.mount(actorBox,{view:'figure'});
+      actor.play(name.slice(4),4).then(()=>{ if (id===sequence && live()) play('rest'); });
+    }
     async function play(name,slotOverride) {
+      endAct();
       if (!live()) return;
+      // Existing drawings remain the fallback while the new sheets load.
+      if (!inline && window.AmrParts && !quiet()) {
+        const next = {shake:'startle', spin:'dizzy', sun:'hot', cold:'cold', coffee:'coffee',
+          read:'read', search:'find', call:'call', celebrate:'celebrate'}[name];
+        if (next && window.AmrParts.has(next)) name='200:'+next;
+      }
+      if (name.startsWith('200:') && !quiet() && window.AmrParts?.has(name.slice(4))) return act(name);
       if (name==='wink' && (quiet() || !(frame?.file==='amr-gaze' && frame.slot===4 ||
           frame?.file==='life/physical' && frame.slot===3))) return;
       const balance = name==='rest' && balancing();
@@ -917,7 +982,7 @@
       if (!Object.hasOwn(clips,name) || disposed) return;
       // Chat can update before the first intersection callback. Do not let
       // a scheduled greeting interrupt a reply or a listening gesture.
-      if (inline && !visible && !open && !document.hidden) {
+      if ((inline || name==='200:goodbye') && !visible && !open && !document.hidden) {
         pendingReaction=name;
         return;
       }
@@ -936,6 +1001,11 @@
       nextGaze=performance.now()+60;
       const r=host.getBoundingClientRect();
       const x=pendingPoint.x-r.left-r.width/2, y=pendingPoint.y-r.top-r.height*.19;
+      if (Math.abs(x)>window.innerWidth*.68 && performance.now()>nextFar && window.AmrParts?.has('look-far')) {
+        nextFar=performance.now()+30000;
+        react('200:look-far');
+        return;
+      }
       const axis=(v,was)=>Math.abs(v)>(was ? 14 : 24)?Math.sign(v):0;
       const slot=4+axis(x,gazeSlot%3!==1)+3*axis(y,gazeSlot<3||gazeSlot>5);
       if (slot!==gazeSlot || pose==='rest') { gazeSlot=slot;play('gaze',slot); }
@@ -996,6 +1066,7 @@
       releaseUntil=0;
       if (!live() || quiet() || inline) return;
       clearHover();
+      loadParts();
       const zone=targetAt(event);
       const repeat=zone===lastContact && performance.now()-lastRelease<5200;
       const index=repeat?(contactIndex+1)%sequences[zone].length:0;
@@ -1146,6 +1217,7 @@
     let greeted=false, greetTimer, weatherTimer;
     function reset() {
       ++sequence;
+      endAct();
       clearDetail();
       if (!inline) {
         if (quiet()) host.removeAttribute('aria-keyshortcuts');
@@ -1179,6 +1251,7 @@
     function setOpen(isOpen) {
       if (disposed || open===!!isOpen) return;
       open=!!isOpen;
+      if (open) pendingReaction=undefined;
       host.style.visibility=open?'hidden':'';
       host.style.pointerEvents=open?'none':'';
       if (open) host.setAttribute('aria-hidden','true');
@@ -1202,6 +1275,10 @@
       if (inside!==visible) {visible=inside;reset();}
     }):null;
     if (!inline) {
+      for (const type of ['pointerdown','pointermove','keydown','scroll','focus']) window.addEventListener(type,activity,opts);
+      document.addEventListener('submit',e=>{
+        if (window.AmrParts?.has('good-luck') && !e.target.closest?.('#amr-chat')) cue('200:good-luck',5000,true);
+      },opts);
       host.addEventListener('keydown',event=>{
         if (event.key!=='Enter' || !event.shiftKey || quiet() || !live()) return;
         event.preventDefault();
@@ -1234,11 +1311,19 @@
       },opts);
       document.addEventListener('selectionchange',noteSelection,opts);
       document.addEventListener('input',noteSearch,opts);
+      window.addEventListener('amr:scene-open',()=>{
+        if (window.AmrParts?.has('wow')) cue('200:wow',4500,true);
+      },opts);
       document.addEventListener('click',e=>{
         const target=e.target.closest?.('button,a[href]');
         if (!target || host.contains(target)) return;
         const label=target.getAttribute('aria-label') || target.getAttribute('title') || target.textContent || '';
         if (/remove|unsave|unbookmark/i.test(label)) return;
+        if (window.AmrParts?.has('call')) {
+          if (target.matches('a[href^="tel:"],a[href^="mailto:"]') || /contact|call amr/i.test(label)) return cue('200:call',4500,true);
+          if (/mentor|schedule|appointment/i.test(label)) return cue('200:meet',4500,true);
+          if (!window._AI3D && /\b3d\b|open scene/i.test(label)) return cue('200:wow',4500,true);
+        }
         if (/bookmark|save article|save for later/i.test(label)) cue('sign',4500,true);
         else if (/copy link|save contact/i.test(label)) cue('nod',4500,true);
         else if (/review|testimonials|recommendations/i.test(label)) cue('bashful');
@@ -1248,9 +1333,19 @@
         else if (/spotify|youtube|podcast/i.test(label)) cue('listen');
         else if (/books?|next article|read more/i.test(label)) cue('read');
       },opts);
+      let lastY=window.scrollY, nextRun=0, burstStart=0, burstY=lastY, fastScroll=false;
       window.addEventListener('scroll',()=>{
+        const now=performance.now();
+        if (now-lastScroll>160 || !live()) fastScroll=false;
+        if (now-lastScroll>160 || now-burstStart>200) {
+          burstStart=now;
+          burstY=lastY;
+        }
+        lastY=window.scrollY;
         if (!live()) return;
-        lastScroll=performance.now();
+        // A wheel or touch gesture usually spans several short frames.
+        if (Math.abs(lastY-burstY)>180 && !hold && window.AmrParts?.has('run')) fastScroll=true;
+        lastScroll=now;
         figure.amrGyro=null;
         figure.amrTilt=null;
         if (pose?.startsWith('gyro-')) react('rest');
@@ -1259,7 +1354,15 @@
         if (hold) endHold(true);
         if (!figure.hasAttribute('data-scrolling')) figure.dataset.scrolling='';
         clearTimeout(scrollTimer);
-        scrollTimer=setTimeout(()=>delete figure.dataset.scrolling,480);
+        scrollTimer=setTimeout(()=>{
+          delete figure.dataset.scrolling;
+          const fast=fastScroll;
+          fastScroll=false;
+          if (fast && performance.now()>nextRun && calm() && available()) {
+            nextRun=performance.now()+15000;
+            react(window.scrollY<2?'200:jump':'200:run');
+          }
+        },500);
       },opts);
       window.addEventListener('offline',()=>{offline=true;cue('offline',3500);},opts);
       window.addEventListener('online',()=>{if(offline){offline=false;if(!frame)reset();else cue('online');}},opts);
@@ -1280,5 +1383,5 @@
     else {visible=true;reset();}
     return controller;
   }
-  window.AmrSprite=Object.freeze({mount,replyPose});
+  window.AmrSprite=Object.freeze({mount,replyPose,loadParts});
 })();
