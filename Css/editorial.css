@@ -243,7 +243,7 @@
     padding:0 clamp(10px,1.5vw,20px); margin:-4px 0 8px; color:var(--accent);
   }
   #app .book-cell .book-store:hover { text-decoration:underline; text-underline-offset:3px }
-  #app .agile-volume:has(+ .book-store) > span { padding-bottom:4px }
+  #app .agile-volume:has(+ .book-store) > span, #app .book-link:has(+ .book-store) .lb { padding-bottom:4px }
   #app .book-cell .book-action:hover, .wrap .book .actions .book-action:hover { border-color:var(--accent) }
   #app .book-action[hidden], .wrap .book .book-action[hidden] { display:none !important }
   #app .book-shelf :is(.book-link, .agile-volume) {
@@ -288,6 +288,11 @@
     box-shadow: 0 6px 12px #10232929, 2px 2px 0 #ffffffe0;
     transform: rotate(-5deg);
   }
+  /* Js/book-shelf.js draws the same books in 3D over the flat covers. */
+  .wrap .art { position: relative }
+  [data-book-art].live img { visibility: hidden }
+  .book-live { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; animation: book-live .3s }
+  @keyframes book-live { from { opacity: 0 } }
   #app .book-shelf :is(.lb,.agile-volume > span) { display: flex; align-items: start; flex-direction: column; gap: 8px; margin: 0; padding: clamp(14px, 1.7vw, 22px) }
   #app .book-shelf :is(.lt,.agile-volume strong) { font: 400 clamp(21px, 2vw, 26px)/1.12 var(--reading); letter-spacing: -.035em; margin: 0; color: var(--text) }
   #app .book-shelf :is(.lsu,.agile-volume > span > span:last-child) { font: 500 14px/1.48 var(--ui); color: var(--sub); margin: 0 }

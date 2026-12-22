@@ -1,23 +1,18 @@
 // Turns the still artwork around the homepage portrait into a live 3D scene.
 // The still stays for reduced motion, data saving, weak devices and browsers
 // without hardware WebGL, and nothing else is downloaded for them.
+import { calm, comfortable, strained } from './webgl-ready.js';
+
 const host = document.getElementById('heroScene');
 const portrait = document.getElementById('pfw');
 const flip = document.getElementById('fc');
-const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const small = matchMedia('(max-width: 730px)');
 const REST = 5000; // Drifting stops this long after the last interaction.
 let live = null, starting = false, gaveUp = false;
 
 const theme = () => document.documentElement.dataset.amrTheme === 'dark' ? 'dark' : 'light';
-const strained = () => document.body.matches('.perf-serious, .perf-critical');
 
-function capable() {
-  if (calm.matches || gaveUp || strained() || navigator.connection?.saveData || navigator.deviceMemory < 3) return false;
-  const gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-  gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  return !!gl;
-}
+const capable = () => !gaveUp && comfortable();
 
 async function start() {
   if (live || starting || !capable()) return;

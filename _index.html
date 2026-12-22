@@ -337,7 +337,7 @@
     <script defer src="/Js/web-analytics.js"></script>
     <link rel="stylesheet" href="/Css/ask-amr.css">
     <link rel="stylesheet" href="/Css/editorial.css">
-    <script defer src="/Js/comic-preview.js"></script>
+    <script type="module" src="/Js/book-shelf.js"></script>
     <script type="module" src="/Js/hero-scene.js"></script>
 </head>
 
@@ -732,7 +732,7 @@
             <article class="book-cell">
                 <a href="https://bilingualexecutive.amrelharony.com/the-bilingual-executive/" target="_blank" rel="noopener" class="lk rv book-link">
                     <div class="ls"></div><div class="lm"></div>
-                    <div class="li"><img src="Assets/the-bilingual-executive.png" width="55" height="88" loading="lazy" decoding="async" alt=""></div>
+                    <div class="li" data-book-art="bilingual"><img src="Assets/the-bilingual-executive.png" width="55" height="88" loading="lazy" decoding="async" alt=""></div>
                     <div class="lb">
                         <div class="book-label">Book 01</div>
                         <h3 class="lt">The Bilingual Executive</h3>
@@ -740,12 +740,12 @@
                     </div>
                     <div class="la" aria-hidden="true">↗</div>
                 </a>
-                <button type="button" hidden class="book-action" id="badge3dPreview" aria-label="3D preview of The Bilingual Executive">3D preview</button>
+                <button type="button" hidden class="book-action" aria-label="Open The Bilingual Executive in 3D" aria-haspopup="dialog" data-book-open="bilingual">Open in 3D</button>
             </article>
             <article class="book-cell">
                 <a href="https://bilingualexecutive.amrelharony.com/human-ai/" target="_blank" rel="noopener" class="lk rv book-link">
                     <div class="ls"></div><div class="lm"></div>
-                    <div class="li"><img src="Assets/leading-human-ai-teams.jpg" width="55" height="88" loading="lazy" decoding="async" alt=""></div>
+                    <div class="li" data-book-art="human-ai"><img src="Assets/leading-human-ai-teams.jpg" width="55" height="88" loading="lazy" decoding="async" alt=""></div>
                     <div class="lb">
                         <div class="book-label">Book 02</div>
                         <h3 class="lt">Leading Human–AI Teams</h3>
@@ -753,22 +753,24 @@
                     </div>
                     <div class="la" aria-hidden="true">↗</div>
                 </a>
-                <a class="book-action" href="https://www.amazon.com/dp/B0HX13K5TC" target="_blank" rel="noopener noreferrer" aria-label="Leading Human–AI Teams on Amazon, opens in a new tab">Amazon ↗</a>
+                <a class="book-store" href="https://www.amazon.com/dp/B0HX13K5TC" target="_blank" rel="noopener noreferrer" aria-label="Leading Human–AI Teams on Amazon, opens in a new tab">Amazon ↗</a>
+                <button type="button" hidden class="book-action" aria-label="Open Leading Human–AI Teams in 3D" aria-haspopup="dialog" data-book-open="human-ai">Open in 3D</button>
             </article>
             <article class="book-cell">
                 <a href="https://agile.amrelharony.com/book" class="agile-volume">
-                    <div class="comic-art"><img src="/Assets/agile-at-work.webp" width="540" height="540" loading="lazy" alt=""></div>
+                    <div class="comic-art" data-book-art="agile-1"><img src="/Assets/agile-at-work.webp" width="540" height="540" loading="lazy" alt=""></div>
                     <span><span class="book-label">Vol. 1 · Comics</span><strong>Agile at Work</strong></span>
                 </a>
                 <a class="book-store" href="https://www.amazon.com/dp/B0HWR9FNDK" target="_blank" rel="noopener noreferrer" aria-label="Agile at Work, Volume 1 on Amazon, opens in a new tab">Amazon ↗</a>
-                <button type="button" hidden class="book-action" aria-label="3D preview of Agile at Work, Volume 1" aria-haspopup="dialog" data-comic-preview>3D preview</button>
+                <button type="button" hidden class="book-action" aria-label="Open Agile at Work, Volume 1 in 3D" aria-haspopup="dialog" data-book-open="agile-1">Open in 3D</button>
             </article>
             <article class="book-cell">
                 <a href="/books#agile-volume-2" class="agile-volume">
-                    <div class="comic-art"><img src="/Assets/agile-at-work-vol-2.jpg" width="2550" height="2550" loading="lazy" alt=""></div>
+                    <div class="comic-art" data-book-art="agile-2"><img src="/Assets/agile-at-work-vol-2.jpg" width="2550" height="2550" loading="lazy" alt=""></div>
                     <span><span class="book-label">Vol. 2 · Comics</span><strong>Who Invited AI to the Standup?</strong><span>AI and teamwork</span></span>
                 </a>
-                <a class="book-action" href="/books#team-exercise">Team exercise&nbsp;→</a>
+                <a class="book-store" href="/books#team-exercise">Team exercise&nbsp;→</a>
+                <button type="button" hidden class="book-action" aria-label="Open Agile at Work, Volume 2 in 3D" aria-haspopup="dialog" data-book-open="agile-2">Open in 3D</button>
             </article>
         </div>
         <p class="profile-note"><a href="/agentic-banking">Where should an AI agent stop? Try the banking case and review time calculator →</a></p>

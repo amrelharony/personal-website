@@ -237,7 +237,7 @@
     <link rel="stylesheet" href="/Css/pages.css">
     <link rel="stylesheet" href="/Css/ask-amr.css">
     <link rel="stylesheet" href="/Css/editorial.css">
-    <script defer src="/Js/comic-preview.js"></script>
+    <script type="module" src="/Js/book-shelf.js"></script>
     <script src="/Js/portfolio-context.js" defer></script>
     <script src="/Js/auth-manager.js" defer></script>
     <script src="/Js/amr-sprite.js" defer></script>
@@ -292,18 +292,19 @@
             <p>At Meridian Trust, a fictional bank, two questions keep coming up. What makes customers wait? And when AI handles a decision, who gets the final say?</p>
         <div class="shelf">
             <article>
-                <div class="art"><img src="/Assets/the-bilingual-executive.png" width="175" height="280" alt="The Bilingual Executive, Book 1"></div>
+                <div class="art" data-book-art="bilingual"><img src="/Assets/the-bilingual-executive.png" width="175" height="280" alt="The Bilingual Executive, Book 1"></div>
                 <div class="book">
                     <p class="label">Book 01 · Agile banking</p>
                     <h3>The Bilingual Executive</h3>
                     <p class="subtitle">How to Build the Agile Bank and Survive the Fintech Tsunami</p>
                     <p>Start here if a customer waits weeks for a decision that takes just a few minutes of work. Follow a loan application through the teams, data and approvals that determine its fate.</p>
                     <div class="actions"><a class="cta" href="https://bilingualexecutive.amrelharony.com/the-bilingual-executive/">Explore the 10 chapters ↗</a>
-                    <a href="https://bilingualexecutive.amrelharony.com/assets/book_summary.pdf">21-page summary (PDF)</a></div>
+                    <a href="https://bilingualexecutive.amrelharony.com/assets/book_summary.pdf">21-page summary (PDF)</a>
+                    <button type="button" hidden class="book-action" aria-label="Open The Bilingual Executive in 3D" aria-haspopup="dialog" data-book-open="bilingual">Open in 3D</button></div>
                 </div>
             </article>
             <article>
-                <div class="art"><img src="/Assets/leading-human-ai-teams.jpg" width="175" height="280" alt="Leading Human–AI Teams, Book 2"></div>
+                <div class="art" data-book-art="human-ai"><img src="/Assets/leading-human-ai-teams.jpg" width="175" height="280" alt="Leading Human–AI Teams, Book 2"></div>
                 <div class="book">
                     <p class="label">Book 02 · AI leadership</p>
                     <h3>Leading Human–AI Teams</h3>
@@ -311,6 +312,7 @@
                     <p>Start here if your team is delegating work to AI. Follow a banking investigation from the instructions an agent receives to the evidence a reviewer needs before taking action.</p>
                     <div class="actions"><a class="cta" href="https://bilingualexecutive.amrelharony.com/human-ai/">Read all 13 chapters free ↗</a>
                     <span><a href="https://bilingualexecutive.amrelharony.com/human-ai/leading-human-ai-teams.epub">Free EPUB</a> · <a href="https://bilingualexecutive.amrelharony.com/human-ai/leading-human-ai-teams.pdf">Free PDF</a></span>
+                    <button type="button" hidden class="book-action" aria-label="Open Leading Human–AI Teams in 3D" aria-haspopup="dialog" data-book-open="human-ai">Open in 3D</button>
                     <a class="book-action" href="https://www.amazon.com/dp/B0HX13K5TC" target="_blank" rel="noopener noreferrer" aria-label="Leading Human–AI Teams on Amazon, opens in a new tab">View on Amazon ↗</a></div>
                 </div>
             </article>
@@ -321,25 +323,26 @@
             <p>Each volume tells 26 stories about a team in Cairo. Pick a familiar moment and ask your colleagues what they would do next.</p>
             <div class="shelf">
                 <article>
-                    <div class="art"><img src="/Assets/agile-at-work.webp" width="540" height="540" loading="lazy" alt="Agile at Work, Volume 1"></div>
+                    <div class="art" data-book-art="agile-1"><img src="/Assets/agile-at-work.webp" width="540" height="540" loading="lazy" alt="Agile at Work, Volume 1"></div>
                     <div class="book">
                         <p class="label">Volume 01 · Teamwork</p>
                         <h3>Agile at Work</h3>
                         <p class="subtitle">26 Stories About Working Better Together</p>
                         <p>Has your daily standup turned into a status report? Start with one comic and let the team find the habit it wants to change.</p>
                         <div class="actions"><a class="cta" href="https://agile.amrelharony.com/book">Meet the team and browse the stories ↗</a><a href="https://agile.amrelharony.com/">Open the Agile Toolkit ↗</a>
-                        <button type="button" hidden class="book-action" aria-label="3D preview of Agile at Work, Volume 1" aria-haspopup="dialog" data-comic-preview>3D preview</button>
+                        <button type="button" hidden class="book-action" aria-label="Open Agile at Work, Volume 1 in 3D" aria-haspopup="dialog" data-book-open="agile-1">Open in 3D</button>
                         <a class="book-action" href="https://www.amazon.com/dp/B0HWR9FNDK" target="_blank" rel="noopener noreferrer" aria-label="Agile at Work, Volume 1 on Amazon, opens in a new tab">View on Amazon ↗</a></div>
                     </div>
                 </article>
                 <article id="agile-volume-2">
-                    <div class="art"><img src="/Assets/agile-at-work-vol-2.jpg" width="2550" height="2550" loading="lazy" alt="Agile at Work, Volume 2"></div>
+                    <div class="art" data-book-art="agile-2"><img src="/Assets/agile-at-work-vol-2.jpg" width="2550" height="2550" loading="lazy" alt="Agile at Work, Volume 2"></div>
                     <div class="book">
                         <p class="label">Volume 02 · AI and teamwork</p>
                         <h3>Who Invited AI to the Standup?</h3>
                         <p class="subtitle">Agile at Work, Volume 2</p>
                         <p>An AI assistant joins the team. It can write a convincing summary of the meeting. Who checks that everyone actually agreed?</p>
-                        <div class="actions"><a class="cta" href="#team-exercise">Try a 15-minute retrospective ↓</a></div>
+                        <div class="actions"><a class="cta" href="#team-exercise">Try a 15-minute retrospective ↓</a>
+                        <button type="button" hidden class="book-action" aria-label="Open Agile at Work, Volume 2 in 3D" aria-haspopup="dialog" data-book-open="agile-2">Open in 3D</button></div>
                     </div>
                 </article>
             </div>

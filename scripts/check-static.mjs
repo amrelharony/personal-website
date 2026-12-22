@@ -283,9 +283,12 @@ for (const path of pages) {
         fail(file+' missing or mismatched Amazon edition for '+title);
       }
     }
-    if (!source.includes('src="/Js/comic-preview.js"') ||
-        !cards.some(card=>card.includes('data-comic-preview') &&
-            card.includes('href="https://agile.amrelharony.com/book"'))) fail(file+' missing Volume 1 viewer');
+    if (!source.includes('src="/Js/book-shelf.js"')) fail(file+' missing the 3D books');
+    for (const [id, href] of [['bilingual', library+'the-bilingual-executive/'], ['human-ai', library+'human-ai/'],
+      ['agile-1', 'https://agile.amrelharony.com/book'], ['agile-2', '#team-exercise']]) {
+      if (!cards.some(card=>card.includes('data-book-art="'+id+'"') && card.includes('data-book-open="'+id+'"') &&
+          card.includes(href+'"'))) fail(file+' missing or mismatched 3D book '+id);
+    }
     for (const id of ['https://agile.amrelharony.com/book#book',site+'books#agile-volume-2']) {
       const work = graph.find(g=>g['@id']===id);
       if (work?.author?.['@id']!==personId || work?.isPartOf?.['@id']!==agile) fail(file+' missing Agile at Work author or series');

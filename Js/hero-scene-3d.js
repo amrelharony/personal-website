@@ -6,11 +6,12 @@
 // The photo itself is never drawn here: an invisible arch hides whatever moves
 // behind it.
 import {
-  AmbientLight, BackSide, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DirectionalLight, ExtrudeGeometry,
+  AmbientLight, BoxGeometry, CylinderGeometry, DirectionalLight, ExtrudeGeometry,
   Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping,
-  PCFShadowMap, PMREMGenerator, Path, PerspectiveCamera, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Scene,
+  PCFShadowMap, Path, PerspectiveCamera, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Scene,
   ShadowMaterial, Shape, ShapeGeometry, SphereGeometry, TextureLoader, TorusGeometry, Vector2, WebGLRenderer,
 } from './vendor/three-0.188.0/three.min.js';
+import { drawn, roundedBox, studio } from './studio-3d.js';
 
 export const SIZE = 364;
 // Room around the portrait, in the same units. Css/editorial.css repeats these as percentages.
@@ -34,44 +35,6 @@ function arch(half, corner, Type = Shape) {
   p.lineTo(half, 0);
   p.absarc(0, 0, half, 0, Math.PI, false);
   return p;
-}
-
-function roundedBox(w, h, r) {
-  const s = new Shape();
-  s.moveTo(-w / 2 + r, -h / 2);
-  s.lineTo(w / 2 - r, -h / 2); s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
-  s.lineTo(w / 2, h / 2 - r); s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
-  s.lineTo(-w / 2 + r, h / 2); s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
-  s.lineTo(-w / 2, -h / 2 + r); s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
-  return s;
-}
-
-function drawn(width, height, paint, color = true) {
-  const c = document.createElement('canvas');
-  c.width = width; c.height = height;
-  paint(c.getContext('2d'), width, height);
-  const t = new CanvasTexture(c);
-  if (color) t.colorSpace = SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
-
-// A small photo studio to reflect: a warm room with three softboxes.
-function studio(renderer) {
-  const room = new Scene();
-  room.add(new Mesh(new BoxGeometry(20, 20, 20), new MeshBasicMaterial({ color: '#8d9a94', side: BackSide })));
-  const box = (x, y, z, w, h, level) => {
-    const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ color: new Color(level, level * .97, level * .9), side: 2 }));
-    m.position.set(x, y, z); m.lookAt(0, 0, 0); room.add(m);
-  };
-  box(-6, 7, 5, 7, 5, 9);
-  box(8, 2, 5, 2.5, 9, 5);
-  box(0, -8, 4, 12, 3, 1.4);
-  const pmrem = new PMREMGenerator(renderer);
-  const env = pmrem.fromScene(room, .035).texture;
-  pmrem.dispose();
-  room.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
-  return env;
 }
 
 function makeBook(cover, w, h, d, spine) {
