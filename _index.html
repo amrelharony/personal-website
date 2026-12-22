@@ -340,6 +340,7 @@
     <script type="module" src="/Js/book-shelf.js"></script>
     <script type="module" src="/Js/hero-scene.js"></script>
     <script type="module" src="/Js/voices.js"></script>
+    <script type="module" src="/Js/event-ring.js"></script>
     <script type="module" src="/Js/career-path.js"></script>
     <script type="module" src="/Js/quote-wall.js"></script>
 </head>
@@ -826,6 +827,16 @@
         <p class="profile-note"><a href="/mentoring">Explore mentoring →</a><a href="https://adplist.org/mentors/amr-elharony" rel="me">ADPList profile ↗</a></p>
 
         <section class="tour" aria-labelledby="tourTitle">
+            <!-- Js/event-ring.js fills this from the event buttons below. After changing them, run scripts/bake-art.mjs. -->
+            <figure class="event-ring" id="event-ring" hidden>
+                <div class="ring-view" aria-hidden="true"></div>
+                <figcaption>
+                    <button type="button" data-turn="-1" aria-label="Previous event">←</button>
+                    <span class="ring-words" aria-live="polite"><strong></strong><span></span></span>
+                    <button type="button" data-turn="1" aria-label="Next event">→</button>
+                    <button type="button" class="ring-open"></button>
+                </figcaption>
+            </figure>
             <div class="tour-photo">
                 <a href="/speaking#the-agentic-bank"><img src="Assets/Confs/2026-devopsdays.jpg" width="1280" height="853" loading="lazy" alt="Explore the latest sessions, including The Agentic Bank at DevOpsDays Cairo"></a>
             </div>
