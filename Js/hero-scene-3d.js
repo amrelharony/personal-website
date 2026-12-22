@@ -1,4 +1,4 @@
-// The 3D arrangement around the homepage portrait. Loaded by hero-scene.js.
+// The 3D arrangement around Amr's portrait on the homepage, /mentoring and /ar. Loaded by hero-scene.js.
 //
 // One world unit is one CSS pixel of a 364px portrait, with the origin at its
 // centre. The camera uses an off-axis projection, so everything at z = 0 stays
@@ -130,7 +130,10 @@ function makeBubble(w, h, glyph, material, ink, tail) {
   return g;
 }
 
-export async function createScene(canvas, { compact = false, theme = 'light' } = {}) {
+// kind: 'books' for the four books, or 'mentoring' for a question, an answer and what comes of it.
+// mirror swaps left and right, for a page that reads from the right.
+export async function createScene(canvas, { compact = false, theme = 'light', kind = 'books', mirror = false } = {}) {
+  const flip = mirror ? -1 : 1, mentoring = kind === 'mentoring';
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
   renderer.outputColorSpace = SRGBColorSpace;
@@ -189,8 +192,9 @@ export async function createScene(canvas, { compact = false, theme = 'light' } =
     t.colorSpace = SRGBColorSpace; t.anisotropy = 4;
     return t;
   };
-  const [bilingual, agile, humanAi, agile2] = await Promise.all(['cover-bilingual.webp', 'cover-agile.webp',
+  const [bilingual, agile, humanAi, agile2] = await Promise.all(mentoring ? [] : ['cover-bilingual.webp', 'cover-agile.webp',
     ...(compact ? [] : ['cover-human-ai.webp', 'cover-agile-2.webp'])].map(load));
+  const { careerObjects } = mentoring ? await import('./career-objects-3d.js') : {};
 
   // A two-step plinth under the arch, open in the middle for the QR button.
   const FLOOR = -190, STEP = 34;
@@ -198,13 +202,13 @@ export async function createScene(canvas, { compact = false, theme = 'light' } =
   const slab = (w, h, d, x, y, z) => {
     const geo = new ExtrudeGeometry(roundedBox(w - 4, h - 4, 3), { depth: d - 4, bevelSize: 2, bevelThickness: 2, bevelSegments: 4 });
     const m = new Mesh(geo, stoneMat);
-    m.position.set(x, y, z - d / 2 + 2);
+    m.position.set(x * flip, y, z - d / 2 + 2);
     m.castShadow = m.receiveShadow = true;
     scene.add(m);
   };
   slab(452, 20, 104, -6, FLOOR - 10, 42);
   const line = new Mesh(new BoxGeometry(446, 2.4, 2), inlayMat);
-  line.position.set(-6, FLOOR - 10, 94.4);
+  line.position.set(-6 * flip, FLOOR - 10, 94.4);
   scene.add(line);
   if (!compact) {
     slab(122, STEP, 34, -168, FLOOR + STEP / 2, 26);
@@ -214,20 +218,37 @@ export async function createScene(canvas, { compact = false, theme = 'light' } =
   const micMat = new MeshPhysicalMaterial({ roughness: .38, clearcoat: .5, clearcoatRoughness: .3 });
   const bubbleMat = new MeshPhysicalMaterial({ roughness: .36, clearcoat: .5, clearcoatRoughness: .25 });
   const bubbleMat2 = bubbleMat.clone();
-  const arabic = makeBubble(62, 50, 'ع', bubbleMat, '#fff', 1);
-  const latin = makeBubble(54, 44, 'A', bubbleMat2, '#fff', -1);
+  // Each bubble points at him, whichever side it is on.
+  const arabic = makeBubble(62, 50, mentoring ? '?' : 'ع', bubbleMat, '#fff', flip);
+  const latin = makeBubble(54, 44, mentoring ? '!' : 'A', bubbleMat2, '#fff', mentoring ? -1 : -flip);
 
   // p: position, r: rotation, away: where it goes while the QR code is showing,
   // float: drift in pixels (0 for books, which stand on the plinth), size: reach of the pointer.
   const items = [];
-  const place = (object, p, r, away, { float = 0, scale = 1, spin = 0, size = 46 } = {}) => {
+  const place = (object, [x, ...p], [tilt, turn, roll], away, { float = 0, scale = 1, spin = 0, size = 46 } = {}) => {
+    p.unshift(x * flip);
+    const r = [tilt, turn * flip, roll * flip];
     object.scale.setScalar(scale);
     object.traverse(o => { if (o.isMesh && !o.userData.flat) o.castShadow = o.receiveShadow = true; });
     scene.add(object);
     items.push({ object, p, r, away, float, spin, size, lift: 0, phase: items.length * 1.9 });
   };
   const stand = (book, h, x, z, r, away, base = FLOOR) => place(book, [x, base + h / 2, z], r, away, { size: h * .5 });
-  if (compact) {
+  if (mentoring) {
+    const t = THEMES.light, solid = (color, roughness = .5, metalness = 0) => new MeshPhysicalMaterial({ color, roughness, metalness, clearcoat: metalness ? 0 : .25, clearcoatRoughness: .4 });
+    const make = careerObjects({ gold: solid(t.inlay, .32, .6), green: solid('#1c8475'), deep: solid('#12464e'), sand: solid('#ead9b4'), paper: solid('#fffaf0', .8), top: solid('#fdf8ec', .6), note: solid('#fdf8ec', .6), glass: solid('#e8f4f0', .1) }, []);
+    const show = (name, x, z, r, scale, base = FLOOR) => { const o = make(name); place(o, [x, base, z], r, [0, 0, 0], { scale, size: 40 }); };
+    if (compact) {
+      show('cap', -150, 52, [0, .3, 0], 1.7); show('coins', 142, 56, [0, -.3, 0], 1.7);
+      place(arabic, [-172, 134, 34], [.06, .36, .1], [0, 0, 0], { float: 5, scale: 1.25 });
+      place(latin, [180, 104, 30], [.04, -.4, -.08], [0, 0, 0], { float: 6, scale: 1.25 });
+    } else {
+      show('board', -176, 26, [0, .42, 0], 1.5, FLOOR + STEP); show('cap', -122, 66, [0, .3, 0], 1.6);
+      show('rocket', 172, 24, [0, -.3, 0], 1.6, FLOOR + STEP + 18); show('coins', 112, 68, [0, -.25, 0], 1.5);
+      place(arabic, [-190, 116, 44], [.06, .4, .08], [0, 0, 0], { float: 6, scale: 1.12 });
+      place(latin, [194, 98, 40], [.03, -.4, -.07], [0, 0, 0], { float: 5, scale: 1.12 });
+    }
+  } else if (compact) {
     stand(makeBook(bilingual, 112, 178, 26, '#14264a'), 178, -158, 60, [0, .36, 0], [-72, 0, 0]);
     stand(makeBook(agile, 134, 134, 16, '#d9962e'), 134, 142, 60, [0, -.3, 0], [104, 0, 0]);
     place(arabic, [-172, 134, 34], [.06, .36, .1], [-12, 6, 0], { float: 5, scale: 1.25 });
@@ -243,7 +264,7 @@ export async function createScene(canvas, { compact = false, theme = 'light' } =
     place(makeMic(micMat), [206, 44, 20], [.14, -.2, -.3], [4, 0, 0], { float: 5, scale: .84 });
   }
 
-  let bounds = { l: -half - PAD.left, r: half + PAD.right, t: half + PAD.top, b: -half - PAD.bottom };
+  const bounds = { l: -half - (mirror ? PAD.right : PAD.left), r: half + (mirror ? PAD.left : PAD.right), t: half + PAD.top, b: -half - PAD.bottom };
   const state = { x: 0, y: 0, away: 0, px: -999, py: -999 };
 
   function setTheme(name) {

@@ -1,10 +1,11 @@
-// Turns the still artwork around the homepage portrait into a live 3D scene.
+// Puts a live 3D scene around Amr's portrait. On the homepage it takes over from still artwork,
+// and on /mentoring and /ar from the plain photo.
 // The still stays for reduced motion, data saving, weak devices and browsers
 // without hardware WebGL, and nothing else is downloaded for them.
 import { calm, comfortable, strained } from './webgl-ready.js';
 
-const host = document.getElementById('heroScene');
-const portrait = document.getElementById('pfw');
+const host = document.querySelector('.hero-scene');
+const portrait = host?.parentElement;
 const flip = document.getElementById('fc');
 const small = matchMedia('(max-width: 730px)');
 const REST = 5000; // Drifting stops this long after the last interaction.
@@ -22,7 +23,7 @@ async function start() {
     const compact = small.matches;
     const canvas = document.createElement('canvas');
     const { createScene } = await import('./hero-scene-3d.js');
-    scene = await createScene(canvas, { compact, theme: theme() });
+    scene = await createScene(canvas, { compact, theme: theme(), kind: host.dataset.kind, mirror: document.dir === 'rtl' });
     // Preferences or the layout may have changed during the download.
     if (calm.matches || compact !== small.matches) scene.dispose();
     else live = run(scene, canvas, compact);
@@ -45,7 +46,7 @@ function run(scene, canvas, compact) {
   const off = new AbortController();
   const on = (target, type, fn) => target.addEventListener(type, fn, { signal: off.signal, passive: true });
   const { state } = scene;
-  const goal = { x: 0, y: 0, away: 0 };
+  const goal = { x: 0, y: 0, away: 0 }, flipped = () => Number(!!flip?.classList.contains('flipped')); // Only the homepage portrait has a QR code on its back.
   let pointerX = 0, pointerY = 0, awakeUntil = 0, energy = 0, clock = 0;
   let frame = 0, last = 0, visible = false, slow = 0, counted = 0, elapsed = 0, ratio = Math.min(devicePixelRatio || 1, 2);
 
@@ -112,17 +113,17 @@ function run(scene, canvas, compact) {
   const sight = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); });
   const layout = new ResizeObserver(size);
   const themes = new MutationObserver(() => { scene.setTheme(theme()); scene.render(clock, energy); });
-  const flips = new MutationObserver(() => { goal.away = flip.classList.contains('flipped') ? 1 : 0; wake(); });
+  const flips = new MutationObserver(() => { goal.away = flipped(); wake(); });
   const load = new MutationObserver(() => { if (strained()) stop(); });
 
-  goal.away = flip.classList.contains('flipped') ? 1 : 0;
+  goal.away = flipped();
   size();
   host.replaceChildren(canvas);
   host.classList.add('live');
   sight.observe(host);
   layout.observe(host);
   themes.observe(document.documentElement, { attributeFilter: ['data-amr-theme'] });
-  flips.observe(flip, { attributeFilter: ['class'] });
+  if (flip) flips.observe(flip, { attributeFilter: ['class'] });
   load.observe(document.body, { attributeFilter: ['class'] });
 
   return () => {
@@ -135,7 +136,7 @@ function run(scene, canvas, compact) {
   };
 }
 
-if (host && portrait && flip) {
+if (host) {
   calm.addEventListener('change', () => calm.matches ? stop() : start());
   small.addEventListener('change', () => { stop(); start(); });
   // Wait for the page itself, then for a quiet moment with the hero on screen.

@@ -567,7 +567,13 @@
   .wrap .feature h1 { max-width: 14ch }
   .wrap .feature { padding: clamp(32px, 4vw, 58px) 0 }
   .wrap .feature .intro { padding: 0 }
-  .wrap .mentor-hero figure { width: min(85%, 345px); margin: 0 auto }
+  .wrap .mentor-hero figure { width: min(68%, 330px); margin: 0 auto }
+  /* The same arch as on the homepage. Until it is ready, and without 3D, these pages show the photo alone. */
+  .arch { position: relative; aspect-ratio: 1; margin-block: 8% 22% }
+  .arch img { display: block; width: 100%; height: 100% }
+  .arch .hero-scene { background: none !important; opacity: 0; transition: opacity .6s }
+  .arch .hero-scene.live { opacity: 1 }
+  [dir=rtl] .arch .hero-scene { inset-inline: -30.769% -17.582% }
   .wrap .mentor-hero img { border-radius: 50% 50% 15px 15px }
   .wrap aside { background: var(--wash); border-radius: 16px }
   .wrap .shelf article { border-radius: 16px }
@@ -735,7 +741,7 @@
     .tour-photo img { max-height: 320px; object-fit: cover }
     .community-row { grid-template-columns: 1fr }
     .wrap .feature { grid-template-columns: 1fr; gap: 32px }
-    .wrap .mentor-hero figure { width: min(80%, 265px) }
+    .wrap .mentor-hero figure { width: min(60%, 230px) }
     .wrap .feature h1 { max-width: 20ch }
   }
   @media (max-width: 730px) {
