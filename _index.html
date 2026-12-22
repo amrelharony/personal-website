@@ -899,138 +899,259 @@
             <h2 class="ndt">Professional experience</h2>
             <div class="ndl"></div>
         </div>
-        <!-- Js/career-path-3d.js draws the objects these captions name. -->
+        <div class="career">
         <figure class="career-path" id="career-path" hidden>
+            <div class="path-years" role="group" aria-label="Choose a stage of Amr’s career"></div>
             <div class="path-view" aria-hidden="true"></div>
-            <div class="path-years" role="group" aria-label="Choose a stage of Amr’s career">
-                <button type="button" aria-pressed="false">2014–16</button>
-                <button type="button" aria-pressed="false">2019–22</button>
-                <button type="button" aria-pressed="false">2023–24</button>
-                <button type="button" aria-pressed="false">2025</button>
-                <button type="button" aria-pressed="true">2026</button>
+            <div class="path-turn">
+                <button type="button" data-turn="1">← Earlier</button>
+                <span></span>
+                <button type="button" data-turn="-1">Later →</button>
             </div>
-            <figcaption class="path-captions" aria-live="polite">
-                <p hidden><strong>Security and economics.</strong> The bank stands for an economics degree and internships at the Central Bank of Egypt and the Egyptian Exchange. The shield is for digital security in the Egyptian Armed Forces.</p>
-                <p hidden><strong>Projects and fintech.</strong> The frame is the PMP, earned while managing banking projects at Banque Misr. The coins are for digital finance at Frankfurt School.</p>
-                <p hidden><strong>A doctorate and data.</strong> The cap is a doctorate in digital transformation from Helwan University. The bars are for corporate banking data analysis at Banque Misr.</p>
-                <p hidden><strong>Agile teams and stages.</strong> The board is Scrum and Kanban with Banque Misr’s data analytics team. The microphone is for Techne Summit, DevOpsDays Cairo and Africa FinTech Forum.</p>
-                <p><strong>Two books and a community.</strong> The books are The Bilingual Executive and Leading Human–AI Teams. The microphone is for Fintech Bilinguals.</p>
-            </figcaption>
+            <div class="path-card">
+                <p class="path-when"></p>
+                <div class="path-detail" aria-live="polite"></div>
+                <div class="path-things" role="group" aria-label="On this step"></div>
+            </div>
+            <button type="button" class="path-list" aria-expanded="false" aria-controls="career-list">Show everything as a list</button>
         </figure>
-        <div class="tl-wrap rv">
+        <!-- Js/career-path.js shows these entries as 3D objects. data-object names one in Js/career-objects-3d.js. -->
+        <div class="tl-wrap rv" id="career-list">
             <div class="tl-line"></div>
             <div class="tl-item tl-era">
                 <div class="tl-dot" style="border-color:var(--accent);"></div>
                 <div class="tl-yr">2026</div>
-                <div class="tl-txt"><strong>Author, Founder & Data Leader</strong></div>
+                <div class="tl-txt"><strong>Author, Founder &amp; Data Leader</strong></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="hourglass" data-name="Scrum Master">
+                <div class="tl-dot"></div>
+                <div class="tl-txt">Scrum Master at Banque Misr, supporting data analytics teams with agile delivery.</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Scrum Master, Banque Misr</strong> <span class="tl-expand-date">May 2025 – Present</span>
+                    <p>Works between the technical data teams and business stakeholders, and turns strategic goals into work the team can act on.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Hybrid Scrum/Kanban</span><span class="tl-expand-metric">Flow Metrics</span><span class="tl-expand-metric">PMP® + PSM II + ICP-ATF</span></div>
+                </div></div>
+            </div>
+            <div class="tl-item tl-sub" data-object="lectern" data-name="Talks and panels">
                 <div class="tl-dot"></div>
                 <div class="tl-txt"><a class="portfolio-link" href="/speaking#sessions-2026">Nine panels and two talks</a> on banking, AI and careers across seven events from August to December.</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Eleven sessions on stage</strong> <span class="tl-expand-date">Aug – Dec 2026</span>
+                    <p>Presented The Agentic Bank at DevOpsDays Cairo and Fintech Hiring in the AI Era at the 25th ITIDA Employment Fair.</p>
+                    <p>Five discussions at the 10DX Intelligent Banking Summit covered AI in production, inclusion, banking competition, payments and security. <a class="portfolio-link" href="/speaking#sessions-2026">Browse all 11 sessions</a></p>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="book1" data-name="The Bilingual Executive">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Scrum Master at Banque Misr, supporting data analytics teams with agile delivery.
-                </div>
+                <div class="tl-txt">Published <strong>"The Bilingual Executive"</strong> (print, ebook &amp; audiobook), launched at the Greek Campus</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Book 1: The Bilingual Executive</strong> <span class="tl-expand-date">2026</span>
+                    <p>Explore how a bank changes the way it builds products, manages data and approves decisions. <a class="portfolio-link" href="https://bilingualexecutive.amrelharony.com/the-bilingual-executive/">Open the ten-chapter reading guide and free summary</a></p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Print</span><span class="tl-expand-metric">Ebook</span><span class="tl-expand-metric">Audiobook</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
-                <div class="tl-dot"></div>
-                <div class="tl-txt">Published <strong>"The Bilingual Executive"</strong> (print, ebook & audiobook),
-                    launched at the Greek Campus</div>
-            </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="book2" data-name="Leading Human–AI Teams">
                 <div class="tl-dot"></div>
                 <div class="tl-txt">Wrote <a class="portfolio-link" href="https://bilingualexecutive.amrelharony.com/human-ai/">Leading Human–AI Teams</a>, the second book in the series, with 13 free chapters.</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Book 2: Leading Human–AI Teams</strong> <span class="tl-expand-date">2026</span>
+                    <p>At Meridian Trust, AI agents investigate cases. Who can act on their findings? <a class="portfolio-link" href="https://bilingualexecutive.amrelharony.com/human-ai/">Read the 13 free chapters or download the PDF or EPUB</a></p>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="podcast" data-name="Fintech Bilinguals">
                 <div class="tl-dot"></div>
                 <div class="tl-txt">Founder and host of <strong>Fintech Bilinguals</strong>, a Cairo community for banking and technology professionals.</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Founder and host, Fintech Bilinguals</strong> <span class="tl-expand-date">Feb 2026 – Present</span>
+                    <p>Amr interviews people who build and run financial services about the decisions they make across banking and technology teams.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Interview host</span><span class="tl-expand-metric">Bilingual</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="database" data-name="Data management (CDMP)">
                 <div class="tl-dot"></div>
                 <div class="tl-txt">Certified Data Management Professional (CDMP)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Certified Data Management Professional</strong> <span class="tl-expand-date">DAMA · 2026</span>
+                    <p>The certificate covers how an organisation governs, models and looks after its data. <a class="portfolio-link" href="#secCerts">See all certifications</a></p>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="star" data-name="Certified ScrumMaster">
                 <div class="tl-dot"></div>
                 <div class="tl-txt">Certified ScrumMaster (CSM) — Scrum Alliance</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Certified ScrumMaster</strong> <span class="tl-expand-date">Scrum Alliance · 2026</span>
+                    <p>Adds Scrum Alliance to the agile certifications from Scrum.org, Scaled Agile, PMI and ICAgile. <a class="portfolio-link" href="#secCerts">See all certifications</a></p>
+                </div></div>
             </div>
-
             <div class="tl-item tl-era">
                 <div class="tl-dot" style="border-color:var(--accent2);"></div>
                 <div class="tl-yr">2025</div>
-                <div class="tl-txt"><strong>Agile Mastery & Industry Voice</strong></div>
+                <div class="tl-txt"><strong>Agile Mastery &amp; Industry Voice</strong></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="board" data-name="Scrum and Kanban">
                 <div class="tl-dot"></div>
                 <div class="tl-txt">Championed hybrid Scrum/Kanban framework for data analytics at Banque Misr</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>A hybrid Scrum and Kanban framework</strong> <span class="tl-expand-date">Banque Misr · from May 2025</span>
+                    <p>Championed the framework for the data analytics team, using flow metrics to find and remove bottlenecks and make delivery more predictable.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Agile Methodologies</span><span class="tl-expand-metric">Servant Leadership</span><span class="tl-expand-metric">Flow Metrics</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="medals" data-name="Seven certifications">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Earned <strong>SAFe® 6 SM, PSM II, PSPO II, PSK I, PMI-ACP, ICAgile-ATF</strong>,
-                    Jira Cloud Management</div>
+                <div class="tl-txt">Earned <strong>SAFe® 6 SM, PSM II, PSPO II, PSK I, PMI-ACP, ICAgile-ATF</strong>, Jira Cloud Management</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Seven certifications in one year</strong> <span class="tl-expand-date">2025</span>
+                    <p>SAFe® 6 Scrum Master, PSM II, PSPO II, PSK I, PMI-ACP, ICAgile Agile Team Facilitation and Jira Cloud Management. <a class="portfolio-link" href="#secCerts">See all certifications</a></p>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="microphone" data-name="Panels and keynotes">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Panels & keynotes at <strong>Techne Summit, DevOpsDays Cairo, Africa FinTech
-                        Forum</strong></div>
+                <div class="tl-txt">Panels &amp; keynotes at Techne Summit, DevOpsDays Cairo, Africa FinTech Forum</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Panels and keynotes</strong> <span class="tl-expand-date">Jul – Oct 2025</span>
+                    <p>Moderated at Africa FinTech Forum on Egypt’s $100 billion digital payments industry, and at Techne Summit Alexandria on virtual cards.</p>
+                    <p>Spoke at DevOpsDays Cairo on AI and DevOps in Egyptian fintech. <a class="portfolio-link" href="/speaking#sessions">See the photos</a></p>
+                </div></div>
             </div>
-
             <div class="tl-item tl-era">
-                <div class="tl-dot" style="border-color:var(--accent3);"></div>
+                <div class="tl-dot" style="border-color:#d6a43c;"></div>
                 <div class="tl-yr">2023–24</div>
-                <div class="tl-txt"><strong>Doctorate & The Data Pivot</strong></div>
+                <div class="tl-txt"><strong>Doctorate &amp; The Data Pivot</strong></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="cap" data-name="Doctorate">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Earned <strong>Doctorate (DBA)</strong> in Digital Transformation — Helwan
-                    University</div>
+                <div class="tl-txt">Earned <strong>Doctorate (DBA) in Digital Transformation</strong> — Helwan University</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Doctorate in Digital Transformation</strong> <span class="tl-expand-date">Helwan University · Dec 2023</span>
+                    <p>Doctoral research on banking innovation, fintech and AI-driven transformation. The thesis is “The Relationship Between E-HRM Systems and Employee Satisfaction in Banking.”</p>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="bars" data-name="Data analyst">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Pivoted to Corporate Banking Data Analyst at Banque Misr + Datacamp Pro
-                    certification</div>
+                <div class="tl-txt">Pivoted to <strong>Corporate Banking Data Analyst</strong> at Banque Misr + Datacamp Pro certification</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Corporate Banking Data Analyst, Banque Misr</strong> <span class="tl-expand-date">Jun 2021 – May 2025</span>
+                    <p>Moved from project management into a hands-on data role to learn the bank’s core data.</p>
+                    <p>Designed and delivered BI reports and dashboards for senior leadership that influenced corporate banking strategy.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">BI Dashboards</span><span class="tl-expand-metric">DataCamp Certified</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="bubbles" data-name="Mentoring">
                 <div class="tl-dot"></div>
-                <div class="tl-txt"><strong>2,240+ coaching minutes</strong> as ADPList Top Mentor · Won Banque Misr
-                    "Best Learner Award"</div>
+                <div class="tl-txt">2,300+ coaching minutes as ADPList Top Mentor</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Leadership and technology mentor, ADPList</strong> <span class="tl-expand-date">Oct 2023 – Present</span>
+                    <p>A Top 50 Mentor in Project Management on ADPList, with 2,300+ minutes of coaching for people in fintech, data and digital transformation. <a class="portfolio-link" href="/mentoring">Explore mentoring</a></p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Top 50 PM Mentor</span><span class="tl-expand-metric">2,300+ Minutes</span></div>
+                </div></div>
             </div>
-
+            <div class="tl-item tl-sub" data-object="trophy" data-name="Best Learner Award">
+                <div class="tl-dot"></div>
+                <div class="tl-txt">Won Banque Misr "Best Learner Award"</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Best Learner Award, Banque Misr</strong> <span class="tl-expand-date">Dec 2023</span>
+                    <p>Bank leadership recognised a commitment to continuous learning in digital transformation and agile methods.</p>
+                </div></div>
+            </div>
             <div class="tl-item tl-era">
-                <div class="tl-dot" style="border-color:#eab308;"></div>
+                <div class="tl-dot" style="border-color:#7f77dd;"></div>
                 <div class="tl-yr">2019–22</div>
-                <div class="tl-txt"><strong>Project Management & FinTech Foundations</strong></div>
+                <div class="tl-txt"><strong>Project Management &amp; FinTech Foundations</strong></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="certificate" data-name="Banking projects">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Managed complex banking projects at Banque Misr · Earned <strong>PMP</strong> (Sep
-                    2022)</div>
+                <div class="tl-txt">Managed complex banking projects at Banque Misr · Earned <strong>PMP</strong> (Sep 2022)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Project Management Professional, Banque Misr</strong> <span class="tl-expand-date">Feb 2020 – Jun 2021</span>
+                    <p>Led complex, cross-functional banking projects from start to finish, managing scope, schedule and budget in a regulated bank.</p>
+                    <p>Data integrity turned out to decide whether projects succeeded, which led to the move into data analytics.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">PMP® Certified</span><span class="tl-expand-metric">Cross-Functional Delivery</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="coins" data-name="Digital finance">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Certified Expert in Digital Finance — Frankfurt School of Finance & Management</div>
+                <div class="tl-txt"><strong>Certified Expert in Digital Finance</strong> — Frankfurt School of Finance &amp; Management</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Certified Expert in Digital Finance</strong> <span class="tl-expand-date">Frankfurt School · Aug 2019</span>
+                    <p>An executive programme on AI-driven finance, platform economics and digital banking strategy.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">AI Finance</span><span class="tl-expand-metric">Digital Banking</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="rocket" data-name="Fintech advisor">
                 <div class="tl-dot"></div>
-                <div class="tl-txt"><strong>MBA in Entrepreneurship</strong> (2019) · Pro bono consulting for Egyptian
-                    FinTech Association</div>
+                <div class="tl-txt">Pro bono consulting for Egyptian FinTech Association</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Fintech consultant (pro bono), EFA</strong> <span class="tl-expand-date">Oct 2019 – Present</span>
+                    <p>Advises Egyptian fintech startups on going to market, testing business models and regulatory compliance.</p>
+                    <p>Runs industry roundtables that bring startups, banks and investors together.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Startup Advisory</span><span class="tl-expand-metric">Pro Bono</span></div>
+                </div></div>
             </div>
-
+            <div class="tl-item tl-sub" data-object="briefcase" data-name="MBA">
+                <div class="tl-dot"></div>
+                <div class="tl-txt"><strong>MBA in Entrepreneurship</strong> (2019)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>MBA in Entrepreneurship</strong> <span class="tl-expand-date">Helwan University · May 2019</span>
+                    <p>Specialised in startup strategy, product development and digital finance, with a business model for fintech startup growth in the MENA region.</p>
+                </div></div>
+            </div>
+            <div class="tl-item tl-era">
+                <div class="tl-dot" style="border-color:#4d9a8b;"></div>
+                <div class="tl-yr">2016–19</div>
+                <div class="tl-txt"><strong>Business Banking &amp; Credit</strong></div>
+            </div>
+            <div class="tl-item tl-sub" data-object="scales" data-name="Credit analyst">
+                <div class="tl-dot"></div>
+                <div class="tl-txt"><strong>SMEs Credit Analyst</strong> at Banque Misr (2017–2020)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>SMEs Credit Analyst, Banque Misr</strong> <span class="tl-expand-date">Nov 2017 – Feb 2020</span>
+                    <p>Assessed the financial health of corporate clients, managed portfolio risk and recommended lending decisions.</p>
+                    <p>Learning what drives a client’s business became useful later in technology delivery.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Credit Risk Analysis</span><span class="tl-expand-metric">Financial Statements</span></div>
+                </div></div>
+            </div>
+            <div class="tl-item tl-sub" data-object="shop" data-name="Business banking">
+                <div class="tl-dot"></div>
+                <div class="tl-txt"><strong>Business Banking Officer</strong> at Banque Misr (2016–2017)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Business Banking Officer, Banque Misr</strong> <span class="tl-expand-date">Nov 2016 – Nov 2017</span>
+                    <p>Advised a varied portfolio of business clients on their finances as an Accredited Small Business Consultant.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Client Advisory</span><span class="tl-expand-metric">SME Portfolio</span></div>
+                </div></div>
+            </div>
             <div class="tl-item tl-era">
                 <div class="tl-dot" style="border-color:#22c55e;"></div>
                 <div class="tl-yr">2014–16</div>
-                <div class="tl-txt"><strong>Security & Economic Roots</strong></div>
+                <div class="tl-txt"><strong>Security &amp; Economic Roots</strong></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="shield" data-name="Digital security">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">IT Officer — Egyptian Armed Forces, commanding digital security operations
-                    (2015–2016)</div>
+                <div class="tl-txt">IT Officer — Egyptian Armed Forces, commanding digital security operations (2015–2016)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Technology Officer, Egyptian Armed Forces</strong> <span class="tl-expand-date">Jan 2015 – Mar 2016</span>
+                    <p>Commanded IT and digital security operations for a mission-critical unit, with 100% uptime of its vital systems.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">100% Uptime</span><span class="tl-expand-metric">Leadership Commendation</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="bank" data-name="Internships">
                 <div class="tl-dot"></div>
-                <div class="tl-txt"><strong>BA in International Economics</strong> — Helwan University (2014) ·
-                    Internships at Central Bank of Egypt, EGX, Nissan</div>
+                <div class="tl-txt">Internships at Central Bank of Egypt, EGX, Nissan</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Finance and banking internships</strong> <span class="tl-expand-date">Jul 2011 – Jul 2014</span>
+                    <p>Hands-on experience of corporate finance, capital markets and regulatory supervision at four institutions.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Central Bank of Egypt</span><span class="tl-expand-metric">Egyptian Exchange</span><span class="tl-expand-metric">MCDR</span><span class="tl-expand-metric">Nissan</span></div>
+                </div></div>
             </div>
+            <div class="tl-item tl-sub" data-object="globe" data-name="Economics degree">
+                <div class="tl-dot"></div>
+                <div class="tl-txt"><strong>BA in International Economics</strong> — Helwan University (2014)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>BA in International Economics</strong> <span class="tl-expand-date">Helwan University · May 2014</span>
+                    <p>A grounding in global finance, macroeconomics and international trade.</p>
+                </div></div>
+            </div>
+        </div>
         </div>
 
         <!-- Skills Cloud -->
