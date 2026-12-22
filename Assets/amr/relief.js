@@ -126,6 +126,7 @@ export function relief(sprite, { inline = false, still = () => false } = {}) {
 
   // Rounds the outline like a pillow: wide parts stand out further than narrow ones.
   let formed = false;
+  const under = { at: 0, to: 0 }; // The middle of the base.
   function round(source) {
     pen.clearRect(0, 0, NX, NY);
     pen.imageSmoothingQuality = 'high';
@@ -137,6 +138,10 @@ export function relief(sprite, { inline = false, still = () => false } = {}) {
       swell[i] = inside(i) ? swell[i] + 1.7 * ((swell[i - 1] + swell[i + 1] + swell[i - NX] + swell[i + NX] + 2 * STEP * STEP) / 4 - swell[i]) : 0;
     }
     formed = true;
+    // Where his shoes are. Some drawings, such as the scarf in the wind, stand well to one side.
+    let sum = 0, count = 0;
+    for (let y = Math.floor((FLOOR - 12) / STEP); y < FLOOR / STEP; y++) for (let x = 0; x < NX; x++) if (inside(y * NX + x)) { sum += (x + .5) * STEP - W / 2; count++; }
+    if (count > 6) under.to = Math.abs(sum / count) > 12 ? clamp(sum / count, -40, 40) : 0;
     for (let i = 0; i < swell.length; i++) form[i * 4] = (Math.sqrt(Math.max(0, swell[i]) + 9) - 3) * .92;
     for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
       const i = y * NX + x, z = (a, b) => form[(clamp(y + b, 0, NY - 1) * NX + clamp(x + a, 0, NX - 1)) * 4];
@@ -184,17 +189,21 @@ export function relief(sprite, { inline = false, still = () => false } = {}) {
     const [c, s, d, e] = [Math.cos(yaw.at), Math.sin(yaw.at), Math.cos(.15 + pitch.at), Math.sin(.15 + pitch.at)];
     // Columns of the turn, then the view that keeps the drawing at its own size.
     const turn = [c, s * e, -s * d, 0, d, e, s, -c * e, c * d];
-    const view = lift => {
+    under.at = quiet || late > 14 || Math.abs(under.to - under.at) < .3 ? under.to : under.at + (under.to - under.at) * .25;
+    if (under.at !== under.to) moving = true;
+    const view = (lift, across = 0) => {
       const middle = LOW + TALL / 2, m = new Float32Array(16);
       for (let k = 0; k < 3; k++) {
         m[k * 4] = turn[k * 3] * 2 / WIDE * FAR; m[k * 4 + 1] = turn[k * 3 + 1] * 2 / TALL * FAR;
         m[k * 4 + 2] = -turn[k * 3 + 2] * 2; m[k * 4 + 3] = -turn[k * 3 + 2];
       }
-      m[13] = (turn[4] * lift - middle) * 2 / TALL * FAR; m[14] = -turn[5] * lift * 2; m[15] = FAR - turn[5] * lift;
+      m[12] = turn[0] * across * 2 / WIDE * FAR;
+      m[13] = (turn[1] * across + turn[4] * lift - middle) * 2 / TALL * FAR;
+      m[15] = FAR - turn[2] * across - turn[5] * lift; m[14] = (m[15] - FAR) * 2;
       return m;
     };
     gl.useProgram(base.p);
-    gl.uniformMatrix4fv(base.names.view, false, view(0)); gl.uniformMatrix3fv(base.names.turn, false, turn);
+    gl.uniformMatrix4fv(base.names.view, false, view(0, under.at)); gl.uniformMatrix3fv(base.names.turn, false, turn);
     gl.uniform1f(base.names.dark, shade * (1 - clamp(hop.at / 40, 0, .7)));
     point(base.names.at, 3, stand, 36); point(base.names.slope, 3, stand, 36, 12); point(base.names.tint, 3, stand, 36, 24);
     gl.drawArrays(gl.TRIANGLES, 0, standCount);
