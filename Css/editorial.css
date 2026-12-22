@@ -336,6 +336,37 @@
   #app .conf-badge:hover { border-color: var(--accent); color: var(--accent) }
   #app .conf-badge::before, #app .conf-badge i { display: none }
   .tl-wrap, #app .tc-section { max-width: 820px; margin-inline: auto }
+  .career-path { margin: 4px 0 30px }
+  .career-path[hidden] { display: none }
+  .path-view {
+    aspect-ratio: 2.55;
+    border-radius: 18px;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 30%, #fffdf6, #dce9e3 90%);
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  [data-amr-theme=dark] .path-view { background: radial-gradient(ellipse at 50% 30%, #2c4d52, #142b31 90%) }
+  .path-view canvas { width: 100%; height: 100%; display: block }
+  .path-years { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-block: 12px }
+  .path-years button {
+    min-height: 44px;
+    padding: 0 4px;
+    font: 600 15px var(--ui);
+    white-space: nowrap;
+    color: var(--text);
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .path-years button:hover { border-color: var(--accent) }
+  .path-years button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--bg) }
+  .path-captions { font: 400 16px/1.55 var(--ui); color: var(--sub); max-width: 760px }
+  .path-captions p { margin: 0 }
+  .path-captions strong { color: var(--text) }
   #app .tl-txt { font: 400 16px/1.55 var(--ui); color: var(--sub) }
   #app .tl-yr { font-size: 13px }
   #app .tl-era .tl-txt { font-size: 18px }
@@ -368,7 +399,7 @@
   .wrap .art img { box-shadow: 0 8px 14px #10232925, 2px 2px #fff }
   .wrap .book h3 { font-size: clamp(26px, 2.7vw, 36px) }
   .wrap :is(section,.rows,aside) p { font-size: 17px }
-  .wrap p.label { font-size: 11px }
+  .wrap p.label { font-size: 12px }
   .wrap :is(.talks,.split,.rows) h3 { line-height: 1.26; letter-spacing: -.02em }
   footer.wrap { padding-bottom: 150px }
   .wrap .actions a:not(.cta), footer.wrap a { color: var(--accent) }
@@ -409,7 +440,18 @@
   #app :is(.tl-filter-btn,.tc-cat) { text-transform: capitalize }
   #app .tl-filters { justify-content: start; gap: 7px }
   #app .always-cta-row { grid-column: 1 / -1; margin: 0; max-width: 580px }
-  #app .always-cta::after { display: none }
+  #app .always-cta {
+    font: 600 14px/1.35 var(--ui) !important;
+    letter-spacing: 0 !important;
+    text-transform: none;
+    color: var(--text) !important;
+    text-shadow: none !important;
+    background: var(--bg2) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: none !important;
+  }
+  #app .always-cta:is(:hover,:focus-visible) { border-color: var(--accent) !important; color: var(--accent) !important }
+  #app .always-cta::before, #app .always-cta::after { display: none }
   #app :is(.cert-org, .cert-name, .sk-title, .sk-count, .sk-chip, .tc-quote, .tl-yr, .tl-expand) {
     font-family: var(--ui);
     letter-spacing: normal;
@@ -422,6 +464,18 @@
   #app :is(.sk-chip,.sk-count,.tc-cat-count) { color: var(--accent); background: var(--wash); font-size: 13px }
   #app .tc-quote { font-size: 17px; line-height: 1.6 }
   #app .tc-cat-count { margin-inline-start: 6px }
+  /* Small print. Nothing a visitor needs to read goes under 12px. */
+  #app .tc-name { font: 600 15px/1.35 var(--ui) }
+  #app .tc-role { font: 400 13px/1.4 var(--ui); white-space: normal }
+  #app .tc-cat-badge { font: 550 12px/1.3 var(--ui); letter-spacing: 0; text-transform: none; padding: 4px 8px; border-radius: 6px }
+  #app :is(.tc-counter, .tl-progress-label, .xp-text, .xp-level-badge, .weather-temp, .st span, .foot, .foot span) { font: 500 12px/1.4 var(--ui); letter-spacing: 0; text-transform: none; opacity: 1 }
+  #app .tl-progress-label { min-width: 36px }
+  #app .tl-item-expand.open { max-height: 900px }
+  #app .tl-expand-content { padding: 16px; background: var(--bg2); border-color: var(--border) }
+  #app :is(.tl-expand-content, .tl-expand-content p) { font: 400 15px/1.55 var(--ui); color: var(--sub) }
+  #app :is(.tl-expand-date, .tl-expand-metric, .tl-expand-skills) { font: 500 13px/1.4 var(--ui); letter-spacing: 0; color: var(--sub) }
+  #app .tl-expand-metric { background: var(--wash); border-color: var(--border); padding: 4px 9px }
+  #app .tl-expand-skills { border-color: var(--border) }
   #app .ch-tab { padding-inline: 26px }
   #app .content-hub-tabs { gap: 8px }
   #app .smart-cta { position: static; transform: none; background: none; padding: 0; display: none }
@@ -498,7 +552,7 @@
     /* Keep the portrait arch and fit the entire square, including the QR quiet zone, below its curve. */
     .author-hero .fb { padding: 19% 11% 3% }
     #app .book-shelf :is(.lb,.agile-volume > span) { padding: 13px }
-    #app .book-shelf .book-label { font-size: 10px; letter-spacing: .085em }
+    #app .book-label { font-size: 12px; letter-spacing: .05em }
     #app .book-shelf :is(.li,.comic-art) { aspect-ratio: 1.08 }
     #app .book-shelf :is(.lsu,.agile-volume > span > span:last-child) { font-size: 13px }
     #app .book-shelf :is(.lt,.agile-volume strong) { font-size: 21px; overflow-wrap: anywhere }
@@ -518,11 +572,15 @@
     .wrap p { line-height: 1.57 }
     .wrap .book .actions { gap: 10px }
     .author-hero .qb { min-width: 27px; min-height: 27px; inset: auto 0 -15px; background: var(--bg2); border: 1px solid var(--border) }
-    #app .author-hero .rt { text-transform: none; font-size: clamp(11px, 2.8vw, 14px); letter-spacing: 0 !important }
+    #app .author-hero .rt { text-transform: none; font-size: clamp(12px, 3.1vw, 14px); letter-spacing: 0 !important }
     #app .author-hero .rt + .rt::before { margin-inline: 5px }
     .author-hero .imp-label { max-width: 10ch; font-size: 12px }
     .author-hero .imp-item:last-child { padding-inline-end: 8% }
     #app .tl-filters { gap: 6px }
+    .path-view { aspect-ratio: 1.08 }
+    .path-years { gap: 5px }
+    .path-years button { font-size: clamp(12px, 3.35vw, 14px); padding: 0 }
+    .path-captions { font-size: 15px; min-height: 7.8em }
     #app :is(.tl-filter-btn,.tc-cat) { font-size: 13px; padding-inline: 10px }
     #app .tl-txt { font-size: 15px }
     #app .community-actions .lk { padding-right: 28px }
@@ -548,15 +606,15 @@
     .author-hero .profile-nav { gap: 8px }
     .hero-art { width: 26vw }
     #app .book-shelf :is(.lt,.agile-volume strong) { font-size: 17px }
-    #app .book-shelf .book-label { font-size: 9px }
   }
   @media (max-width: 365px) {
-    #app .author-hero .rt { font-size: 10px }
+    #app .author-hero .rt { font-size: 11px }
+    #app .author-hero .rt + .rt::before { margin-inline: 2px }
     .author-hero .profile-nav a { font-size: 12px }
     .portfolio-bar nav a { font-size: 12px }
     .portfolio-bar nav { gap: 10px }
     #app .sk-title { font-size: 14px }
-    .author-hero .imp-label { font-size: 11px }
+    .author-hero .imp-label { font-size: 12px }
   }
   @media (max-width: 730px) and (max-height: 700px) {
     .author-hero { padding-block: 18px 24px }
@@ -566,7 +624,7 @@
     .author-hero .imp-item:last-child { padding-inline-end: 0 }
     .author-hero .imp-item + .imp-item { padding-inline-start: 9px }
     .author-hero .imp-num { font-size: 22px }
-    .author-hero .imp-label { font-size: 11px }
+    .author-hero .imp-label { font-size: 12px }
     #app .author-hero .imp { margin-top: 19px }
     #app #books { align-items: center }
     .shelf-link { margin-inline-end: 70px; min-height: 44px; display:inline-flex; align-items:center; padding-block: 8px }
@@ -577,7 +635,7 @@
   .portfolio-bar .top-btns.expanded { max-height:calc(100dvh - 70px); overscroll-behavior:contain }
 }
 @media print {
-  .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context { display: none !important }
+  .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context, .career-path { display: none !important }
 }
 
 @media screen {

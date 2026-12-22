@@ -63,6 +63,10 @@
   launcher.setAttribute('aria-haspopup', 'dialog');
   launcher.setAttribute('aria-controls', 'amr-chat');
   launcher.append(create('span', 'amr-caption', 'Ask Amr'));
+  // Only small screens style this class. See Css/ask-amr.css.
+  const stepAside = () => launcher.classList.toggle('amr-aside', scrollY > 240);
+  addEventListener('scroll', stepAside, { passive: true });
+  stepAside();
   const panel = create('dialog');
   panel.id = 'amr-chat';
   panel.setAttribute('aria-labelledby', 'amr-title');

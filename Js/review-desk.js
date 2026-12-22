@@ -69,7 +69,8 @@ function run(compact, createDesk) {
     frame = 0;
     if (!dealt) return;
     // On a slow device, show the answer without the flight.
-    if (last && now - last > 70 && ++late > 8) animate = false;
+    if (last && now - last > 70) late += (now - last) / 70;
+    if (late > 9) animate = false;
     const moves = animate && !calm.matches;
     let turning = false;
     for (const k in goal) {

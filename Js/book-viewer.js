@@ -9,6 +9,7 @@ import { drawn, studio } from './studio-3d.js';
 import { calm } from './webgl-ready.js';
 
 const RAD = Math.PI / 180, FOV = 26;
+const touch = matchMedia('(hover: none) and (pointer: coarse)');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const icon = path => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 
@@ -52,7 +53,10 @@ const STYLE = `
   .stage:active { cursor:grabbing }
   canvas { position:absolute; inset:0; width:100%; height:100%; display:block; opacity:0; transition:opacity .35s }
   .ready canvas { opacity:1 }
-  .hint { position:absolute; bottom:10px; inset-inline:6px; font-size:13px; color:var(--muted); text-align:center; pointer-events:none; transition:opacity .3s }
+  .hint {
+    position:absolute; bottom:10px; inset-inline:8px; margin:auto; width:fit-content; padding:4px 12px; border-radius:12px;
+    font-size:13px; color:var(--ink); background:color-mix(in srgb,var(--paper) 84%,transparent); text-align:center; pointer-events:none; transition:opacity .3s;
+  }
   .used .hint { opacity:0 }
   .notice { position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:10px; color:var(--muted) }
   .ready .notice { display:none }
@@ -73,10 +77,20 @@ const STYLE = `
     .tools { flex-wrap:wrap; justify-content:center }
     .zoom { display:none }
   }
+  /* A phone on its side has no height to spare, so the buttons move beside the book. */
   @media (orientation:landscape) and (max-height:520px) {
-    header, footer { padding-block:5px }
-    header span { display:none }
-    h2 { font-size:18px }
+    dialog[open] { grid-template:auto minmax(0,1fr) / minmax(0,1fr) 236px }
+    .stage { grid-area:1 / 1 / 3 / 2 }
+    header { align-items:start; border:0; padding:12px 14px 6px }
+    header span { font-size:11px; letter-spacing:.04em }
+    h2 { font-size:19px }
+    footer { flex-flow:column; justify-content:end; align-items:stretch; border:0; padding:6px 14px 12px; gap:8px; overflow-y:auto }
+    .turns { flex-wrap:wrap; justify-content:space-between }
+    .turns button { flex:1 1 0; min-width:0; padding-inline:4px }
+    #place { order:-1; flex:1 0 100% }
+    .tools { flex-wrap:wrap }
+    .tools :is(button, a) { flex:1 1 auto }
+    .zoom { display:none }
   }
 `;
 
@@ -104,7 +118,7 @@ export function openBook(id, opener) {
       <div class="stage" tabindex="0" role="group" aria-label="3D book. Left and right arrows turn pages. Hold Shift with an arrow to rotate. Plus and minus zoom, 0 resets.">
         <canvas aria-hidden="true"></canvas>
         <div class="notice"><span role="status">Loading the book…</span><button type="button" id="retry" hidden>Try again</button></div>
-        <div class="hint">Tap the book to open it · Drag to turn it around</div>
+        <div class="hint">${touch.matches ? 'Tap to open · Swipe to turn pages · Pinch to zoom' : 'Click the book to open it · Drag to turn it around'}</div>
         <div class="sr" id="reading" aria-live="polite"></div>
       </div>
       <footer>
@@ -303,12 +317,17 @@ export function openBook(id, opener) {
 
   // Dragging, pinching and tapping.
   const pointers = new Map();
-  let travelled = 0;
+  let travelled = 0, startX = 0, startY = 0, swiping = false;
   const spread = () => { const [a, b] = [...pointers.values()]; return Math.max(1, Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)); };
   stage.onpointerdown = e => {
     if (e.button !== 0 || pointers.size >= 2 || e.target.closest('button')) return;
     stage.setPointerCapture(e.pointerId);
-    if (!pointers.size) travelled = 0;
+    if (!pointers.size) {
+      travelled = 0;
+      startX = e.clientX; startY = e.clientY;
+      // On an open book a finger turns pages, a mouse tilts the book.
+      swiping = e.pointerType === 'touch' && goal.turned > 0 && goal.zoom === 1;
+    }
     pointers.set(e.pointerId, e);
   };
   stage.onpointermove = e => {
@@ -318,16 +337,22 @@ export function openBook(id, opener) {
     pointers.set(e.pointerId, e);
     const dx = e.clientX - old.clientX, dy = e.clientY - old.clientY;
     travelled += Math.abs(dx) + Math.abs(dy);
-    if (before) { travelled = 99; return zoom(spread() / before); }
+    if (before) { travelled = 99; swiping = false; return zoom(spread() / before); }
     if (travelled < 6) return;
     if (goal.zoom > 1) {
       const mx = stage.clientWidth * (goal.zoom - 1) / 2, my = stage.clientHeight * (goal.zoom - 1) / 2;
       goal.x = clamp(goal.x + dx, -mx, mx); goal.y = clamp(goal.y + dy, -my, my);
       wake();
-    } else rotate(dx * .35, dy * .25);
+    } else if (swiping) rotate(dx * .09, 0);
+    else rotate(dx * .35, dy * .25);
   };
   stage.onpointerup = e => {
-    if (!pointers.delete(e.pointerId) || travelled >= 6 || !model) return;
+    if (!pointers.delete(e.pointerId) || !model) return;
+    if (travelled >= 6) {
+      if (!swiping) return;
+      const dx = e.clientX - startX, dy = e.clientY - startY;
+      return turn(Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy) ? 0 : dx < 0 ? 1 : -1);
+    }
     const box = stage.getBoundingClientRect();
     turn(stop && e.clientX < box.left + box.width / 2 ? -1 : 1);
   };
