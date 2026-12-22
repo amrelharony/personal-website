@@ -101,7 +101,7 @@
       <div class="amr-messages"></div>
       <div class="amr-related"></div>
       <section class="amr-offer" aria-labelledby="amr-tilt-question" hidden>
-        <div><strong id="amr-tilt-question">Let Amr lean with your phone?</strong>
+        <div><strong id="amr-tilt-question">Let Amr react to tilts and turns?</strong>
           <small>Motion stays on this device.</small></div>
         <button type="button" class="amr-allow">${icon('phone')}Allow tilt</button>
         <button type="button" class="amr-later">Not now</button>
@@ -257,7 +257,7 @@
         hint('Tilt disabled.');
       } else if (await sprite.enableMotion()) {
         if (panel.open && !pending && !input.value) inline?.react('nod');
-        hint('Tilt is on. Close chat and lean the top of your phone left or right.', 7500);
+        hint('Tilt is on. Close chat, then gently turn or tip your phone to see Amr react.', 7500);
       } else {
         hint('Tilt is off. Check motion access, then try Chat options.', 6000);
       }
