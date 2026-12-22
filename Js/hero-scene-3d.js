@@ -14,7 +14,7 @@ import {
 
 export const SIZE = 364;
 // Room around the portrait, in the same units. Css/editorial.css repeats these as percentages.
-export const PAD = { left: 112, right: 56, top: 66, bottom: 74 };
+export const PAD = { left: 112, right: 64, top: 66, bottom: 74 };
 const VIEW = 1150;
 
 const THEMES = {
@@ -226,8 +226,27 @@ export async function createScene(canvas, { compact = false, theme = 'light' } =
     t.colorSpace = SRGBColorSpace; t.anisotropy = 4;
     return t;
   };
-  const [bilingual, humanAi, agile] = await Promise.all(
-    [load('cover-bilingual.webp'), compact ? null : load('cover-human-ai.webp'), compact ? null : load('cover-agile.webp')]);
+  const [bilingual, agile2, humanAi, agile] = await Promise.all(['cover-bilingual.webp', 'cover-agile-2.webp',
+    ...(compact ? [] : ['cover-human-ai.webp', 'cover-agile.webp'])].map(load));
+
+  // A two-step plinth under the arch, open in the middle for the QR button.
+  const FLOOR = -190, STEP = 34;
+  const stoneMat = new MeshPhysicalMaterial({ roughness: .55, clearcoat: .2, clearcoatRoughness: .5 });
+  const slab = (w, h, d, x, y, z) => {
+    const geo = new ExtrudeGeometry(roundedBox(w - 4, h - 4, 3), { depth: d - 4, bevelSize: 2, bevelThickness: 2, bevelSegments: 4 });
+    const m = new Mesh(geo, stoneMat);
+    m.position.set(x, y, z - d / 2 + 2);
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+  };
+  slab(452, 20, 104, -6, FLOOR - 10, 42);
+  const line = new Mesh(new BoxGeometry(446, 2.4, 2), inlayMat);
+  line.position.set(-6, FLOOR - 10, 94.4);
+  scene.add(line);
+  if (!compact) {
+    slab(122, STEP, 34, -168, FLOOR + STEP / 2, 26);
+    slab(112, STEP + 18, 34, 158, FLOOR + STEP / 2 + 9, 26);
+  }
 
   const micMat = new MeshPhysicalMaterial({ roughness: .38, clearcoat: .5, clearcoatRoughness: .3 });
   const bubbleMat = new MeshPhysicalMaterial({ roughness: .36, clearcoat: .5, clearcoatRoughness: .25 });
@@ -235,34 +254,38 @@ export async function createScene(canvas, { compact = false, theme = 'light' } =
   const arabic = makeBubble(62, 50, 'ع', bubbleMat, '#fff', 1);
   const latin = makeBubble(54, 44, 'A', bubbleMat2, '#fff', -1);
 
-  // p: position, r: rotation, away: where it goes while the QR code is showing.
+  // p: position, r: rotation, away: where it goes while the QR code is showing,
+  // float: drift in pixels (0 for books, which stand on the plinth), size: reach of the pointer.
   const items = [];
-  const place = (object, p, r, away, float, scale = 1) => {
+  const place = (object, p, r, away, { float = 0, scale = 1, spin = 0, size = 46 } = {}) => {
     object.scale.setScalar(scale);
     object.traverse(o => { if (o.isMesh && !o.userData.flat) o.castShadow = o.receiveShadow = true; });
     scene.add(object);
-    items.push({ object, p, r, away, float, phase: items.length * 1.9 });
+    items.push({ object, p, r, away, float, spin, size, lift: 0, phase: items.length * 1.9 });
   };
+  const stand = (book, h, x, z, r, away, base = FLOOR) => place(book, [x, base + h / 2, z], r, away, { size: h * .5 });
   if (compact) {
-    place(makeBook(bilingual, 100, 160, 22, '#14264a'), [-198, -112, 46], [-.08, .5, .13], [-18, 0, 0], 5);
-    place(makeCoin(37), [176, 112, 30], [.12, -.5, .12], [14, 10, 0], 6);
-    place(arabic, [-172, 134, 34], [.06, .36, .1], [-12, 6, 0], 5, 1.25);
+    stand(makeBook(bilingual, 112, 178, 26, '#14264a'), 178, -158, 60, [0, .36, 0], [-72, 0, 0]);
+    stand(makeBook(agile2, 134, 134, 16, '#1f3a5f'), 134, 142, 60, [0, -.3, 0], [104, 0, 0]);
+    place(arabic, [-172, 134, 34], [.06, .36, .1], [-12, 6, 0], { float: 5, scale: 1.25 });
+    place(makeCoin(37), [178, 112, 30], [.12, -.5, .12], [8, 10, 0], { float: 6, spin: 1 });
   } else {
-    place(makeBook(humanAi, 80, 128, 19, '#0d7168'), [-236, -76, -8], [-.05, .62, .2], [0, 0, 0], 4);
-    place(makeBook(bilingual, 86, 138, 21, '#14264a'), [-184, -128, 62], [-.1, .44, .06], [-34, -4, 0], 5);
-    place(makeBook(agile, 92, 92, 11, '#d9962e'), [170, 170, -30], [.08, -.42, -.2], [5, 8, 0], 5);
-    place(makeCoin(25), [187, 72, 40], [.14, -.55, .1], [5, 0, 0], 7);
-    place(arabic, [-186, 126, 44], [.06, .4, .08], [-22, 8, 0], 6);
-    place(latin, [-226, 74, 8], [.02, .5, -.07], [-6, 0, 0], 5);
-    place(makeMic(micMat), [186, -62, 34], [.14, -.2, -.26], [5, 0, 0], 5, .92);
+    stand(makeBook(humanAi, 92, 148, 22, '#0d7168'), 148, -186, 26, [0, .5, 0], [-10, 0, 0], FLOOR + STEP);
+    stand(makeBook(bilingual, 90, 144, 24, '#14264a'), 144, -134, 68, [0, .3, 0], [-52, 0, 0]);
+    stand(makeBook(agile, 104, 104, 13, '#d9962e'), 104, 172, 26, [0, -.42, 0], [6, 0, 0], FLOOR + STEP + 18);
+    stand(makeBook(agile2, 114, 114, 15, '#1f3a5f'), 114, 122, 68, [0, -.2, 0], [72, 0, 0]);
+    place(arabic, [-184, 128, 44], [.06, .4, .08], [-22, 8, 0], { float: 6 });
+    place(latin, [-224, 74, 8], [.02, .5, -.07], [-6, 0, 0], { float: 5 });
+    place(makeCoin(30), [184, 132, 40], [.14, -.45, .1], [5, 4, 0], { float: 7, spin: 1 });
+    place(makeMic(micMat), [206, 44, 20], [.14, -.2, -.3], [4, 0, 0], { float: 5, scale: .84 });
   }
 
   let bounds = { l: -half - PAD.left, r: half + PAD.right, t: half + PAD.top, b: -half - PAD.bottom };
-  const state = { x: 0, y: 0, away: 0 };
+  const state = { x: 0, y: 0, away: 0, px: -999, py: -999 };
 
   function setTheme(name) {
     const t = THEMES[name] || THEMES.light;
-    frameMat.color.set(t.frame); inlayMat.color.set(t.inlay); micMat.color.set(t.mic);
+    frameMat.color.set(t.frame); stoneMat.color.set(t.frame); inlayMat.color.set(t.inlay); micMat.color.set(t.mic);
     bubbleMat.color.set(t.bubble); bubbleMat2.color.set(t.bubble2);
     arabic.children[1].material.color.set(t.glyph); latin.children[1].material.color.set(t.glyph2);
     wall.material.color.set(t.shadow); wall.material.opacity = t.wall;
@@ -283,10 +306,22 @@ export async function createScene(canvas, { compact = false, theme = 'light' } =
     camera.projectionMatrix.makePerspective((bounds.l - cx) * k, (bounds.r - cx) * k, (bounds.t - cy) * k, (bounds.b - cy) * k,
       near, 2200, camera.coordinateSystem);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
-    for (const { object, p, r, away, float, phase } of items) {
+    // The light leans with the view, so highlights and shadows travel across the covers.
+    key.position.set(-260 + state.x * 240, 420 + state.y * 90, 620);
+    for (const [i, item] of items.entries()) {
+      const { object, p, r, away, float, spin, size, phase } = item;
       const a = Math.sin(time * .9 + phase) * energy, b = Math.cos(time * .7 + phase * 1.3) * energy;
-      object.position.set(p[0] + away[0] * state.away, p[1] + a * float + away[1] * state.away, p[2] + b * 3);
-      object.rotation.set(r[0] + b * .05 - state.y * .1, r[1] + a * .1 + state.x * .2, r[2] + b * .035);
+      // Objects hop up one after another when the scene opens, and when the pointer is over them.
+      const since = Math.min(1, Math.max(0, (time - .25 - i * .13) / .9));
+      const hop = Math.sin(since * Math.PI);
+      const near2 = Math.hypot(state.px - p[0], state.py - p[1]) < size ? 1 : 0;
+      item.lift += (near2 - item.lift) * .12;
+      const up = Math.max(hop, item.lift) * (1 - state.away);
+      const drift = float ? 1 : 0;
+      object.position.set(p[0] + away[0] * state.away, p[1] + a * float + up * 13 + away[1] * state.away, p[2] + drift * b * 3 + up * 16);
+      object.rotation.set(r[0] + drift * (b * .05 - state.y * .1),
+        r[1] * (1 - item.lift * .7) + drift * a * .1 + state.x * (float ? .2 : .13) + spin * Math.PI * 2 * (1 - (1 - since) ** 3),
+        r[2] + drift * b * .035);
     }
     renderer.render(scene, camera);
   }

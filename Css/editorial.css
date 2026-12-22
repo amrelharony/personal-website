@@ -175,13 +175,13 @@
   .hero-scene {
     position: absolute;
     z-index: 3;
-    inset: -18.132% -15.385% -20.33% -30.769%;
+    inset: -18.132% -17.582% -20.33% -30.769%;
     pointer-events: none;
     transition: opacity .3s;
     background: url("../Assets/hero/still-light.webp") center / 100% 100% no-repeat;
-    -webkit-mask: linear-gradient(to right, transparent, #000 2%, #000 93%, transparent), linear-gradient(to bottom, #000 95%, transparent);
+    -webkit-mask: linear-gradient(to right, transparent, #000 2%, #000 97%, transparent), linear-gradient(to bottom, #000 95%, transparent);
     -webkit-mask-composite: source-in;
-    mask: linear-gradient(to right, transparent, #000 2%, #000 93%, transparent), linear-gradient(to bottom, #000 95%, transparent);
+    mask: linear-gradient(to right, transparent, #000 2%, #000 97%, transparent), linear-gradient(to bottom, #000 95%, transparent);
     mask-composite: intersect;
   }
   html[data-amr-theme=dark] .hero-scene { background-image: url("../Assets/hero/still-dark.webp") }
@@ -194,8 +194,9 @@
   .author-hero #qri { width: 100% !important; height: 100% !important }
   .author-hero .qb {
     height: 36px;
-    width: auto;
-    inset: auto 12px 12px auto;
+    width: fit-content;
+    inset: auto 0 12px;
+    margin-inline: auto;
     padding-inline: 10px;
     gap: 6px;
     font: 600 12px var(--ui);
@@ -450,6 +451,7 @@
   @media (min-width: 731px) and (max-width: 1000px) {
     /* Leave room for the objects that reach out from the portrait towards the text. */
     .hero-art { padding-inline-start: 4.5vw }
+    .author-hero .qb { bottom: 0 }
   }
   @media (max-width: 930px) {
     .book-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)) }
@@ -510,7 +512,7 @@
     .wrap .intro { padding-block: 34px }
     .wrap p { line-height: 1.57 }
     .wrap .book .actions { gap: 10px }
-    .author-hero .qb { min-width: 27px; min-height: 27px; inset: auto -5px -6px auto; background: var(--bg2); border: 1px solid var(--border) }
+    .author-hero .qb { min-width: 27px; min-height: 27px; inset: auto 0 -15px; background: var(--bg2); border: 1px solid var(--border) }
     #app .author-hero .rt { text-transform: none; font-size: clamp(11px, 2.8vw, 14px); letter-spacing: 0 !important }
     #app .author-hero .rt + .rt::before { margin-inline: 5px }
     .author-hero .imp-label { max-width: 10ch; font-size: 12px }

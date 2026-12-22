@@ -52,7 +52,7 @@ function run(scene, canvas, compact) {
   const { state } = scene;
   const goal = { x: 0, y: 0, away: 0 };
   let pointerX = 0, pointerY = 0, awakeUntil = 0, energy = 0, clock = 0;
-  let frame = 0, last = 0, visible = false, slow = 0, counted = 0, ratio = Math.min(devicePixelRatio || 1, 2);
+  let frame = 0, last = 0, visible = false, slow = 0, counted = 0, elapsed = 0, ratio = Math.min(devicePixelRatio || 1, 2);
 
   function size() {
     const width = host.clientWidth, height = host.clientHeight;
@@ -84,14 +84,17 @@ function run(scene, canvas, compact) {
     clock += dt;
     scene.render(clock, energy);
 
-    // Halve the work when frames run late, then fall back to the still.
+    // When frames run late, halve the resolution, then fall back to the still.
     counted++;
+    elapsed += gap;
     if (gap > 45) slow++;
-    if (counted === 60) {
-      if (slow > 30) {
-        if (ratio > 1) { ratio = 1; size(); } else { gaveUp = true; return stop(); }
+    if (counted === 60 || elapsed > 2000) {
+      if (slow > counted / 2) {
+        if (ratio === 1 || elapsed / counted > 90) { gaveUp = true; return stop(); }
+        ratio = 1;
+        size();
       }
-      counted = slow = 0;
+      counted = slow = elapsed = 0;
     }
     const settling = energy > .004 || Object.keys(goal).some(k => Math.abs(goal[k] - state[k]) > .002);
     if (visible && !document.hidden && (awake || settling)) frame = requestAnimationFrame(tick);
@@ -102,6 +105,9 @@ function run(scene, canvas, compact) {
     const box = portrait.getBoundingClientRect();
     pointerX = Math.max(-1, Math.min(1, (e.clientX - box.left - box.width / 2) / (innerWidth / 2)));
     pointerY = Math.max(-1, Math.min(1, -(e.clientY - box.top - box.height / 2) / innerHeight));
+    // The same point in portrait units, so an object can answer the pointer.
+    state.px = (e.clientX - box.left - box.width / 2) * 364 / box.width;
+    state.py = -(e.clientY - box.top - box.height / 2) * 364 / box.height;
     aim();
   });
   on(window, 'scroll', () => { if (visible) aim(); });
