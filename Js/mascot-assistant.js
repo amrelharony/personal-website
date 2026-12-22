@@ -372,6 +372,7 @@
     const current = () => pending === controller;
     displayWelcome(false);
     inline?.react('think');
+    inline?.prepareReply?.(question);
     related.replaceChildren();
     message('user', question);
     const reply = message('assistant', 'Thinking…');
