@@ -123,15 +123,15 @@
   clips.offline = clips.caution;
   clips.online = clips.approve;
 
-  // Reactions put together from his 200 sprites, see Js/amr-parts.js. Each entry
-  // is the drawing to show until those sprites are here, or if they never come.
+  // Reactions of the large Amr, whose arms and body bend, see Js/amr-parts.js. Each entry
+  // is the drawing to show until he is loaded, or if he can't be.
   for (const [name,instead] of Object.entries({joke:'play',no:'attentive','fist-bump':'high-five',strong:'lapels',
     shoes:'balance',jump:'high-five',walk:'balance',celebrate:'celebrate',comfort:'listen',
     goodbye:'wave',come:'wave','good-luck':'approve','look-far':'glance',run:'balance',wow:'play',
-    whistle:'balance',yawn:'night',doze:'night',sneeze:'blink',meet:'watch',find:'search',call:'call',
-    coffee:'coffee',cold:'cold',hot:'sun',startle:'shake',dizzy:'spin',read:'read',write:'write',love:'birthday'})) clips['200:'+name]=clips[instead];
+    whistle:'balance',yawn:'night',doze:'night',sneeze:'blink',meet:'watch',
+    startle:'shake',dizzy:'spin',love:'birthday'})) clips['200:'+name]=clips[instead];
   let parts;
-  // About 900 kB, so only for visitors who touch Amr or open the chat.
+  // About 650 kB, so only for visitors who touch Amr or open the chat.
   function loadParts() {
     if (navigator.connection?.saveData) return Promise.resolve(false);
     return parts ||= new Promise(done=>{
@@ -840,7 +840,7 @@
         if (sequence===id+1 && calm() && cache.has('amr-character')) react('wink');
       },180);
     }
-    // One of the 200-sprite reactions, on its own canvas in place of the sheet.
+    // A reaction of the large Amr, on its own canvas in place of the sheet.
     let actor, actorBox;
     function endAct() {
       actor?.destroy(); actorBox?.remove();
@@ -865,10 +865,10 @@
     async function play(name,slotOverride) {
       endAct();
       if (!live()) return;
-      // Existing drawings remain the fallback while the new sheets load.
+      // Movements are better on the large Amr. The drawings with something in his hands,
+      // such as the coffee, the book or the phone, stay: he has none of these yet.
       if (!inline && window.AmrParts && !quiet()) {
-        const next = {shake:'startle', spin:'dizzy', sun:'hot', cold:'cold', coffee:'coffee',
-          read:'read', search:'find', call:'call', celebrate:'celebrate'}[name];
+        const next = {shake:'startle', spin:'dizzy', celebrate:'celebrate'}[name];
         if (next && window.AmrParts.has(next)) name='200:'+next;
       }
       if (name.startsWith('200:') && !quiet() && window.AmrParts?.has(name.slice(4))) return act(name);
@@ -1320,7 +1320,7 @@
         const label=target.getAttribute('aria-label') || target.getAttribute('title') || target.textContent || '';
         if (/remove|unsave|unbookmark/i.test(label)) return;
         if (window.AmrParts?.has('call')) {
-          if (target.matches('a[href^="tel:"],a[href^="mailto:"]') || /contact|call amr/i.test(label)) return cue('200:call',4500,true);
+          if (target.matches('a[href^="tel:"],a[href^="mailto:"]') || /contact|call amr/i.test(label)) return cue('call',4500,true);
           if (/mentor|schedule|appointment/i.test(label)) return cue('200:meet',4500,true);
           if (!window._AI3D && /\b3d\b|open scene/i.test(label)) return cue('200:wow',4500,true);
         }

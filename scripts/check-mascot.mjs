@@ -193,29 +193,39 @@ test("declined, cancelled and reduced-motion visits never subscribe", async () =
   }
 });
 
-test("every reaction of the large Amr finds its sprites", () => {
+test("every reaction of the large Amr finds its drawings", () => {
   const folder = new URL("../Assets/amr-200/", import.meta.url);
-  assert(existsSync(folder), "Missing Amr sprite folder");
-  const { files, sprites, reactions } = JSON.parse(readFileSync(new URL("parts.json", folder), "utf8"));
-  assert.equal(Object.keys(sprites).length, 200);
+  assert(existsSync(folder), "Missing folder of the large Amr");
+  const { files, bodies, arms, poses, sprites, speech, reactions } = JSON.parse(readFileSync(new URL("parts.json", folder), "utf8"));
+  const sheets = Object.values(files).map(({ name }) => name);
+  assert.deepEqual(readdirSync(folder).sort(), ["parts.json", ...sheets].sort(), "A file is missing or not used");
+  assert(sheets.reduce((sum, name) => sum + readFileSync(new URL(name, folder)).length, 0) < 800000, "The drawings exceed 800 kB");
+  for (const name of ["pocket", "free", "folded"]) assert(bodies[name], "Missing the body " + name);
+  for (const [name, { joints, arm = name }] of Object.entries({ ...arms, ...poses })) {
+    assert(arms[arm], name + " needs the arm " + arm);
+    assert(joints.length === 4 && joints.flat().every(Number.isFinite), name + " needs a shoulder, an elbow, a wrist and a fingertip");
+  }
+  for (const mouth of Object.keys(speech)) assert(sprites[mouth], "He can't speak without " + mouth);
+
+  const read = name => readFileSync(new URL("../Js/" + name, import.meta.url), "utf8");
+  const win = {};
+  runInNewContext(read("amr-parts.js"), { window: win, document: { baseURI: "https://example.test/" }, matchMedia: () => ({}), navigator: {}, URL });
+  const { REST } = win.AmrParts;
   assert.equal(Object.keys(reactions).length, 58);
-  let initialBytes = 0;
-  for (const { name } of Object.values(files)) {
-    const bytes = readFileSync(new URL(name, folder)).length;
-    if (name.startsWith("react-")) assert(bytes < 250000, name + " exceeds 250 kB");
-    else initialBytes += bytes;
-  }
-  assert(initialBytes < 1000000, "Initial sheets exceed 1 MB");
-  for (const [id, sprite] of Object.entries(sprites)) {
-    assert(files[sprite.file], id + " has no sheet");
-    if (id.startsWith("arm-") && id !== "arm-back") assert(sprite.wrist, id + " needs a cuff");
-  }
-  for (const [name, { steps, still, end, replaces }] of Object.entries(reactions)) {
-    assert(steps[still] && end > steps.at(-1)[0], name + " has no still picture or no end");
+  for (const [name, { steps, still, end, loop, replaces }] of Object.entries(reactions)) {
+    assert(steps[still] && end > steps.at(-1)[0] && (loop === null || steps[loop]), name + " has no still picture, no end or no loop");
     assert(!replaces || script.includes(replaces), name + " replaces the unknown reaction " + replaces);
-    for (const [, words] of steps) for (const word of words.split(" ")) {
-      if (/^(?:body|face|tilt:-?[\d.]+)$/.test(word)) continue;
-      for (const part of word.split(":").at(-1).split("+")) assert(sprites[part], name + " needs the sprite " + part);
+    let state = REST;
+    for (const [i, [time, words]] of steps.entries()) {
+      const [next, moves] = win.AmrParts.read(state, words), said = `${name}: "${words}" `;
+      assert(!i || time > steps[i - 1][0], said + "comes too early");
+      assert.deepEqual(Object.keys(next), Object.keys(REST), said + "has an unknown word");
+      for (const [key, value] of Object.entries(next)) if (typeof REST[key] === "number") assert(Number.isFinite(value), said + "needs a number for " + key);
+      for (const side of ["left", "right"]) assert(arms[next[side]] || side === "right" && next[side] === "pocket", said + "needs the arm " + next[side]);
+      for (const part of ["head", "eyes", "brows", "nose", "mouth"]) assert(!next[part] || sprites[next[part]], said + "needs the drawing " + next[part]);
+      for (const [move, much] of moves) assert(/^(?:nod|shake|hop)$/.test(move) ? much > 0 : /^(?:wave|beat)$/.test(move) && /^(?:left|right|both)$/.test(much), said + "has the unknown movement " + move);
+      state = next;
     }
   }
+  for (const [, name] of (script + read("mascot-assistant.js")).matchAll(/(?:'200:|actor\??\.play\(')([a-z-]+)'/g)) assert(reactions[name], "The site plays the unknown reaction " + name);
 });

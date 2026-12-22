@@ -148,7 +148,7 @@
   const spriteConfig = { assets: '/Assets/amr/', site: 'portfolio' };
   const sprite = window.AmrSprite?.mount(launcher, spriteConfig);
   let inline, opener, pending, voice, hintTimer;
-  // The large Amr, from hair to shoes, put together from his 200 sprites. The small figure stays if they can't be loaded.
+  // The large Amr, from hair to shoes, who moves. The small figure stays if he can't be loaded.
   let actor, spoken = 0, touched, times = 0, peekTimer, invitationTimer, lastFailure;
   function schedulePeek() {
     clearTimeout(peekTimer);
