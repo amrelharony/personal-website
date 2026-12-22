@@ -164,7 +164,7 @@ try {
 
 // The 3D books. Every leaf that turns has two pages, and the last page lies on the block.
 for (const [id, book] of Object.entries(BOOKS)) {
-  for (const file of [book.front, book.small, book.spine, book.back, ...book.pages.map(page => page.image)]) {
+  for (const file of [book.front, book.small, book.spine, book.back, book.peek, ...book.pages.map(page => page.image)]) {
     if (file && !existsSync(join(ROOT, 'Assets', file))) fail('3D book ' + id + ' is missing Assets/' + file);
   }
   if (book.pages.length % 2 === 0) fail('3D book ' + id + ' needs an odd number of pages');

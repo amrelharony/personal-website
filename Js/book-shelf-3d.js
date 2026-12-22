@@ -33,7 +33,10 @@ export async function createShelf(hosts) {
 
   const cards = await Promise.all(hosts.map(async host => {
     const id = host.dataset.bookArt, book = BOOKS[id], h = 420;
-    const title = drawn(Math.round(h * book.ratio), h, (c, a, b) => paintPage(c, a, b, book, book.pages[0], 1));
+    // The page that shows when the cover lifts.
+    const peek = book.peek && Object.assign(new Image(), { src: '/Assets/' + book.peek });
+    await peek?.decode().catch(() => {});
+    const title = drawn(Math.round(h * book.ratio), h, (c, a, b) => paintPage(c, a, b, book, book.pages[0], 1, peek?.naturalWidth && peek));
     const model = await makeBook(id, { small: true, pages: [title] });
     const holder = new Group();
     holder.add(model.group);

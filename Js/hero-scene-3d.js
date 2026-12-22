@@ -45,7 +45,7 @@ function makeBook(cover, w, h, d, spine) {
   }) });
   paper.map.wrapS = paper.map.wrapT = RepeatWrapping;
   paper.map.rotation = Math.PI / 2;
-  const front = new MeshPhysicalMaterial({ map: cover, roughness: .42, clearcoat: .35, clearcoatRoughness: .3 });
+  const front = new MeshPhysicalMaterial({ map: cover, roughness: .5, clearcoat: .18, clearcoatRoughness: .4, envMapIntensity: .6 });
   const board = 2.2;
   const pages = new Mesh(new BoxGeometry(w - 5, h - 6, d - board * 2), paper);
   pages.position.x = -1;

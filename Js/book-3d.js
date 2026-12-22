@@ -78,7 +78,8 @@ export async function makeBook(id, { small = false, pages = [] } = {}) {
   const add = (mesh, x, y, z) => {
     mesh.position.set(x, y, z); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); return mesh;
   };
-  const gloss = map => new MeshPhysicalMaterial({ map, roughness: .44, clearcoat: .4, clearcoatRoughness: .28 });
+  // Satin rather than glossy, so the studio lights don't wash out dark covers.
+  const gloss = map => new MeshPhysicalMaterial({ map, roughness: .55, clearcoat: .16, clearcoatRoughness: .4, envMapIntensity: .5, color: new Color(1.1, 1.1, 1.08) });
   const paper = (map = null) => new MeshStandardMaterial({ map, color: map ? '#fff' : '#f6efdf', roughness: .92 });
 
   const lines = drawn(4, 128, (c, w, h) => {
@@ -97,7 +98,7 @@ export async function makeBook(id, { small = false, pages = [] } = {}) {
   const back = add(new Mesh(new BoxGeometry(W, H, .3), [cloth, cloth, cloth, cloth, paper(), backArt ? gloss(backArt) : cloth]), 0, 0, -D / 2);
   back.scale.z = 1;
   // The spine's inner face is paper coloured, since a hairline of it can show in the fold.
-  add(new Mesh(new BoxGeometry(.3, H, D + .3), [paper(), gloss(spineArt), cloth, cloth, cloth, cloth]), -W / 2 - .15, 0, 0);
+  const spine = add(new Mesh(new BoxGeometry(.3, H, 1), [paper(), gloss(spineArt), cloth, cloth, cloth, cloth]), -W / 2 - .15, 0, 0);
 
   const inside = new MeshStandardMaterial({ color: new Color(book.endpaper), roughness: .85 });
   const sheets = [makeSheet(W, H, gloss(cover), inside, .55)];
@@ -106,12 +107,17 @@ export async function makeBook(id, { small = false, pages = [] } = {}) {
 
   // turned: how far through the book, where 1 is the open cover and each further unit one leaf.
   function open(turned) {
+    const n = sheets.length;
     sheets.forEach((s, i) => {
       const t = Math.min(1, Math.max(0, turned - i));
       s.userData.turn(t);
-      // The stack order reverses once a sheet has crossed over.
-      s.position.set(-W / 2, 0, D / 2 + .12 + ((sheets.length - i) * (1 - t) + i * t) * .14);
+      // The stack order reverses once a sheet has crossed over. The closed cover overlaps the spine.
+      s.position.set(-W / 2 - (i ? 0 : .15 * (1 - t)), 0, D / 2 + .03 + ((n - i) * (1 - t) + i * t) * .28 / n);
     });
+    // The spine meets the closed cover, then sinks below the open pages.
+    const bottom = -D / 2 - .15, top = D / 2 + .3 - .46 * Math.min(1, turned);
+    spine.scale.z = top - bottom;
+    spine.position.z = (top + bottom) / 2;
   }
   open(0);
 

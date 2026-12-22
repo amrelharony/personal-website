@@ -1,8 +1,9 @@
 // What each 3D book looks like and what its preview pages say. The words come
 // from this site, the printed back covers and the books' own public pages.
-// Sample pages are images of the book's real pages, at the book's proportions:
+// Sample pages are images of the book's real pages, at the book's proportions (square for
+// Agile at Work):
 //   pdftoppm -f 11 -l 11 -singlefile -scale-to-x 1000 -scale-to-y 1600 -png book.pdf 11
-// saved as lossless WebP. Keep even numbers on the left, and an odd count of pages.
+// saved as lossless WebP for text and quality 77 for comics. Keep even numbers on the left, and an odd count of pages.
 const exec = { cloth: '#142644', endpaper: '#2f8a84', ink: '#14294a', accent: '#0b7a70' };
 const comic = { ratio: 1, ink: '#1b1f24', accent: '#b5481f' };
 const sample = (id, number, about) => ({ number, image: `books/${id}/${number}.webp`, about });
@@ -70,17 +71,22 @@ export const BOOKS = {
   },
   'agile-2': {
     ...comic, depth: 4.4, cloth: '#1d3a5c', endpaper: '#7fb4d8', accent: '#1f5f94',
-    label: 'Volume 2', title: 'Who Invited AI to the Standup?', spineText: 'AGILE AT WORK   ·   WHO INVITED AI TO THE STANDUP?   ·   2',
-    front: 'books/agile-2-front.webp', small: 'books/agile-2-front-small.webp',
+    label: 'Volume 2', total: 64, title: 'Who Invited AI to the Standup?', spineText: 'AGILE AT WORK   ·   WHO INVITED AI TO THE STANDUP?   ·   2',
+    front: 'books/agile-2-front.webp', small: 'books/agile-2-front-small.webp', back: 'books/agile-2-back.webp',
+    peek: 'books/agile-2/3-small.webp',
     link: { href: '/books#team-exercise', text: 'Try the team exercise' },
     pages: [
-      { title: 'Who Invited AI to the Standup?', sub: 'Agile at Work, Volume 2', by: true },
-      { head: 'A new teammate', big: 'An AI assistant joins the team.',
-        text: ['It can write a convincing summary of the meeting. Who checks that everyone actually agreed?'] },
-      { head: 'A team exercise · 3 minutes', big: '“We agreed to release on Friday.”',
-        text: ['Imagine an AI note says so. Each person writes down what they remember agreeing to.'] },
-      { head: 'Then · 7 minutes', big: 'Compare the answers.', text: ['Which words turned a suggestion into a commitment? Who needs to weigh in?'] },
-      { head: 'Finally · 5 minutes', big: 'Rewrite the note together.', text: ['Name one person to confirm the decision before the team shares it.'] },
+      sample('agile-2', 3, 'Cairo, 8:59 AM. A robot face smiles from a laptop at the head of an empty meeting table. Any questions? Amr: Who invited the AI assistant to our standup? Assistant: I did. You asked me to invite everyone who worked on the sprint. Amr: Fair enough. Where is everyone else?'),
+      sample('agile-2', 4, 'Contents. 1. The Bot-to-Bot Standup. 2. The Short Version. 3. Lost in Three Summaries. 4. Just Here to Listen. 5. The Bot Heard Friday. 6. Just Add Sparkles. 7. The Wrong Customer. 8. Three Perfect Files. 9. Four Hundred Yeses. 10. A Personal Touch. 11. Amal, Now in English. 12. Retired, Still Answering. 13. An Open-Book Test.'),
+      sample('agile-2', 5, 'Contents, after the break. 14. A Second Opinion. 15. Human in the Loop. 16. Read-Only, More or Less. 17. Green in Thirty Seconds. 18. Closed for Lunch. 19. No, Thank You. 20. The Price of a Space. 21. The Ballad of Sir Select. 22. The Invisible Copilot. 23. The Loyalty Discount. 24. Under the Desk. 25. All Quiet in Production. 26. Over a Cup of Ahwa. Then What would you do? and Read. Reflect. Pass it on.'),
+      sample('agile-2', 6, 'Episode 1, The Bot-to-Bot Standup. Raccoon: Let’s send our AI assistants to standup today. Meeting bot: All three assistants present. Any blockers? Meeting bot: Standup complete in forty seconds. Summary sent.'),
+      sample('agile-2', 7, 'Amr: We just got fifteen minutes of our morning back! Monkey: I read the summary. You’ll love what I did. I booked forty-five minutes to go over it together! The lesson: Post routine updates before standup. Use the time together to decide how to tackle anything blocking the sprint goal. Ask your squad: What did we decide at yesterday’s standup that we couldn’t decide in a message?'),
+      sample('agile-2', 14, 'Episode 5, The Bot Heard Friday. Raccoon: Our new AI turns meeting promises into deadlines. Camel: Inshallah, we could explore the redesign next quarter. Let’s see. Meeting bot: Six tickets created. All due this Friday.'),
+      sample('agile-2', 15, 'Camel: I said we might explore it. Where did Friday come from? Raccoon: I’ve switched it off. I’ll cancel all six. Camel: By Friday, inshallah? The lesson: Let the assistant draft action items privately. Ask each owner to confirm the work and date before creating a ticket. Ask your squad: Which dates in our last meeting notes did the owners actually agree to?'),
+      sample('agile-2', 26, 'Episode 11, Amal, Now in English. Parrot: Amal wants the app in English. Leave her name alone. Raccoon: Easy. I told the AI to translate every word on the screen. Beaver: Every word? That box under the photo is her name.'),
+      sample('agile-2', 27, 'Raccoon: Oh. Amal means hope in Arabic. Now the app calls her Hope. Amal, on the phone: I changed my language. I’m still Amal. Parrot: To get her name back, she has to request a name change. The lesson: Tell the translator which fields to leave alone. Test a few customer profiles to make sure names survive the switch. Ask your squad: Which fields in our app should stay exactly the same in every language?'),
+      sample('agile-2', 56, 'Episode 26, Over a Cup of Ahwa. Ox: Three days. Nineteen theories from the AI. Checkout still fails. Turtle: Here, have some coffee. Walk me through one payment. Ox: The bank takes three seconds to reply. We wait for two.'),
+      sample('agile-2', 57, 'Ox: Oh. We’ve already hung up when the bank calls back. I fixed the timing. The test passed before the coffee got cold! AI assistant: Hypothesis twenty. Have you tried changing banks? The lesson: When the guesses start repeating, draw the sequence with a colleague. Turn the first mismatch you spot into a test. Ask your squad: Which stubborn problem could we walk through together over a cup of coffee?'),
     ],
   },
 };

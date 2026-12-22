@@ -142,7 +142,7 @@ export function openBook(id, opener) {
       if (narrow) {
         if (left) list.push({ turned: t, side: -1, name: `Page ${no(left)}${of}`, read: [left] });
         list.push({ turned: t, side: 1, name: `Page ${no(right)}${of}`, read: [right] });
-      } else list.push({ turned: t, side: 0, name: left ? `Pages ${no(left)}–${no(right)}` : 'Page 1', read: left ? [left, right] : [right] });
+      } else list.push({ turned: t, side: 0, name: left ? `Pages ${no(left)}–${no(right)}` : `Page ${no(right)}`, read: left ? [left, right] : [right] });
     }
     return list;
   }
@@ -200,7 +200,7 @@ export function openBook(id, opener) {
   }
   const size = innerWidth < 760 ? 1200 : 1600;
   function texture(page, i, image) {
-    const h = page.image && !image ? 160 : size;
+    const h = !page.image ? size : image ? Math.min(size, image.naturalHeight) : 160;
     const t = drawn(Math.round(h * book.ratio), h, (c, a, b) => paintPage(c, a, b, book, page, i + 1, image));
     t.anisotropy = 8;
     return t;
