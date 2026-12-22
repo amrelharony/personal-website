@@ -298,6 +298,19 @@
   #app .book-shelf :is(.lsu,.agile-volume > span > span:last-child) { font: 500 14px/1.48 var(--ui); color: var(--sub); margin: 0 }
 
   /* The interview exercise in 3D on the mentoring page. */
+  /* The four books on a stand, beside the introduction on wide screens and below it on narrow ones. */
+  .wrap .book-stand { margin: 26px 0 0; min-width: 0 }
+  .book-stand[hidden] { display: none }
+  .stand-view { aspect-ratio: 1.3; touch-action: pan-y }
+  .stand-view canvas { width: 100%; height: 100%; display: block }
+  .book-stand figcaption { font: 400 14px/1.4 var(--ui); color: var(--sub); text-align: center }
+  @media (min-width: 640px) {
+    .wrap .intro:has(> .book-stand:not([hidden])) { display: grid; grid-template-columns: 1fr min(47%, 520px); grid-template-rows: 1fr auto auto auto 1fr; column-gap: clamp(20px, 3.5vw, 40px); padding-block: 26px 30px }
+    .intro > .book-stand { grid-area: 1 / 2 / -1 }
+    .intro:has(> .book-stand:not([hidden])) > :not(.book-stand) { grid-column: 1 }
+    .intro:has(> .book-stand:not([hidden])) > .label { align-self: end }
+    .wrap .intro > .book-stand { margin: 0 }
+  }
   .wrap .finishers { margin: 22px 0 26px }
   .finishers[hidden] { display: none }
   .finishers-view {
@@ -840,7 +853,7 @@
   .portfolio-bar .top-btns.expanded { max-height:calc(100dvh - 70px); overscroll-behavior:contain }
 }
 @media print {
-  .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context, .career-path, .quote-wall, .voices, .event-ring, .finishers { display: none !important }
+  .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context, .career-path, .quote-wall, .voices, .event-ring, .finishers, .book-stand { display: none !important }
   .event-ring ~ .tour-photo { display: block !important }
 }
 
