@@ -170,6 +170,32 @@
 }
 #amr-chat .amr-intro p { margin: 7px 0 0; color: var(--amr-muted); font-size: 16px; line-height: 1.45; text-wrap: balance }
 #amr-chat .amr-starters { display: grid; gap: 10px }
+#amr-chat .amr-offer:not([hidden]) {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 8px;
+  background: var(--amr-card);
+  border: 1px solid var(--amr-border);
+  padding: 12px;
+  border-radius: 16px;
+  text-align: center;
+  font-size: 14px;
+}
+#amr-chat .amr-offer > div { grid-column: 1 / -1 }
+#amr-chat .amr-offer small { display: block; color: var(--amr-muted); font-size: 13px }
+#amr-chat .amr-offer .amr-allow { background: var(--amr-accent); color: var(--amr-inverse); gap: 5px }
+#amr-chat .amr-offer .amr-later { border: 1px solid var(--amr-border) }
+#amr-chat .amr-hello:has(.amr-offer:not([hidden])) { gap: 14px }
+@container (max-height: 650px) {
+  #amr-chat .amr-hello:has(.amr-offer:not([hidden])) { gap: 10px; padding-bottom: 0 }
+  #amr-chat .amr-hello:has(.amr-offer:not([hidden])) .amr-host { width: 54px; height: 84px }
+  #amr-chat .amr-hello:has(.amr-offer:not([hidden])) .amr-intro h2 { font-size: 22px }
+  #amr-chat .amr-hello:has(.amr-offer:not([hidden])) .amr-intro p { font-size: 14px; margin-top: 3px }
+  #amr-chat .amr-offer:not([hidden]) { padding: 8px; gap: 5px }
+  #amr-chat .amr-hello:has(.amr-offer:not([hidden])) .amr-starters button { min-height: 46px; padding: 7px 10px }
+}
 #amr-chat .amr-starters button {
   display: grid;
   grid-template-columns: 20px 1fr 18px;
@@ -293,6 +319,10 @@ body:has(.amr-launcher) .trophy-toast { bottom: calc(54px + env(safe-area-inset-
   }
 }
 @container (min-width: 570px) and (max-height: 490px) {
+  #amr-chat .amr-hello:has(.amr-offer:not([hidden])) { display: grid; grid-template-columns: 35% 1fr; gap: 8px 14px }
+  #amr-chat .amr-hello:has(.amr-offer:not([hidden])) .amr-intro { grid-row: span 2; width: 100% }
+  #amr-chat .amr-offer:not([hidden]) { padding: 6px; gap: 5px }
+  #amr-chat .amr-hello:has(.amr-offer:not([hidden])) .amr-starters button { padding: 6px 10px }
   #amr-chat .amr-hello { flex-direction: row; align-items: center; gap: 20px; padding: 0 }
   #amr-chat .amr-intro { width: 37%; flex-direction: column; gap: 4px; text-align: center }
   #amr-chat .amr-intro h2 { font-size: 22px }

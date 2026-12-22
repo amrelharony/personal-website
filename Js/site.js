@@ -241,9 +241,13 @@ loadCrossWindow().catch(e=>{console.warn('[crossWindow] Load failed:',e.message)
 addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;},{passive:true});
 addEventListener('touchmove',e=>{if(e.touches[0]){mouse.x=e.touches[0].clientX;mouse.y=e.touches[0].clientY;}},{passive:true});
 addEventListener('touchend',()=>{mouse.x=-9999;mouse.y=-9999;});
-// Amr's explicit tilt control requests motion permission on iOS. Keep the
-// particle effect passive so a first tap on the site never opens a prompt.
-if (window.DeviceOrientationEvent) addEventListener('deviceorientation',oG);
+// The landing page used to subscribe before the visitor opted in to tilt.
+let pageTilt=false;
+window.addEventListener('amr:tilt',({detail})=>{
+    pageTilt=detail.enabled && detail.available;
+    if (pageTilt && window.DeviceOrientationEvent) addEventListener('deviceorientation',oG);
+    else { removeEventListener('deviceorientation',oG); gy.x=gy.y=0; }
+});
 function oG(e){if(e.gamma!=null)gy.x=e.gamma;if(e.beta!=null)gy.y=e.beta;}
 
 // ═══ CURSOR ═══
@@ -376,7 +380,7 @@ function revealContact(){
     if(D&&!reducedMotion){secret.querySelectorAll('.si').forEach(el=>{el.addEventListener('mousemove',e=>{const r=el.getBoundingClientRect();el.style.transform=`translate(${(e.clientX-(r.left+r.width/2))*.35}px,${(e.clientY-(r.top+r.height/2))*.35}px)`;});el.addEventListener('mouseleave',()=>{el.style.transition='transform .5s cubic-bezier(.16,1,.3,1),color .3s';el.style.transform='';setTimeout(()=>el.style.transition='color .3s,transform .3s cubic-bezier(.16,1,.3,1)',.5e3);});});}
     setTimeout(()=>{[hint,deskHint].forEach(h=>{if(h){h.style.opacity='0';setTimeout(()=>h.style.display='none',400);}});},3000);
 }
-function enableNearbyHints(){isNearby=true;if(isMobile){const sh=document.getElementById('shakeHint');if(sh)sh.style.display='block';initShake();}}
+function enableNearbyHints(){isNearby=true;if(isMobile)initShake();}
 if(!isMobile){const dh=document.getElementById('deskHint');if(dh)dh.style.display='block';}
 if(params.has('s')){setTimeout(()=>revealContact(),3500);}else{
     const CAIRO_LAT=30.0444,CAIRO_LNG=31.2357,RADIUS_KM=25;
@@ -475,7 +479,14 @@ function initShake() {
         }
     }
 
-    if (window.DeviceMotionEvent) window.addEventListener('devicemotion', handleMotion);
+    function syncShake(){
+        const active=pageTilt && !!window.DeviceMotionEvent && !contactRevealed;
+        if (active) window.addEventListener('devicemotion',handleMotion);
+        else window.removeEventListener('devicemotion',handleMotion);
+        if (hint && !contactRevealed) hint.style.display=active?'block':'none';
+    }
+    window.addEventListener('amr:tilt',syncShake);
+    syncShake();
 }
 function flashSection(){}
 document.addEventListener('keydown',e=>{

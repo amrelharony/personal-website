@@ -99,6 +99,12 @@
       </div>
       <div class="amr-messages"></div>
       <div class="amr-related"></div>
+      <section class="amr-offer" aria-labelledby="amr-tilt-question" hidden>
+        <div><strong id="amr-tilt-question">Let Amr lean with your phone?</strong>
+          <small>Motion stays on this device.</small></div>
+        <button type="button" class="amr-allow">${icon('phone')}Allow tilt</button>
+        <button type="button" class="amr-later">Not now</button>
+      </section>
     </div>
     <form class="amr-compose">
       <div class="amr-hint" role="status"></div>
@@ -128,6 +134,9 @@
   const more = find('.amr-more');
   const options = find('#amr-options');
   const motion = find('.amr-motion');
+  const offer = find('.amr-offer');
+  const allow = find('.amr-allow');
+  const later = find('.amr-later');
   const clear = find('.amr-clear');
   const confirm = find('.amr-confirm');
   const spriteConfig = { assets: '/Assets/amr/', site: 'portfolio' };
@@ -177,12 +186,19 @@
     launcher.setAttribute('aria-expanded', 'true');
     sprite?.setOpen(true);
     displayWelcome(!messages.childElementCount);
+    if (sprite?.motionStatus().offer && !input.value && !pending) {
+      if (!welcome.hidden) find('.amr-intro').after(offer);
+      else feed.append(offer);
+      offer.hidden=false;
+      sprite.markOffered();
+    }
     resizeChat();
     bottom();
     if (matchMedia('(pointer:fine)').matches) input.focus({ preventScroll: true });
   }
   function closeChat() {
     if (!panel.open) return;
+    offer.hidden=true;
     setOptions(false);
     stopVoice(true);
     inline?.destroy();
@@ -215,33 +231,46 @@
   window.visualViewport?.addEventListener('scroll', resizeChat);
   window.addEventListener('resize', resizeChat);
 
-  function tiltOn() {
-    try { return localStorage.getItem('amr-tilt-v1') === 'on'; } catch { return false; }
-  }
   function updateMotionLabel() {
-    motion.querySelector('span').textContent = tiltOn() ? 'Disable tilt' : 'Enable tilt';
+    const state=sprite?.motionStatus();
+    motion.hidden=!state?.available && !state?.enabled;
+    motion.querySelector('span').textContent = state?.enabled ? 'Disable tilt' : 'Enable tilt';
+    if (!state?.available || state.enabled) offer.hidden=true;
   }
-  motion.hidden = !sprite || !window.DeviceOrientationEvent || !navigator.maxTouchPoints;
-  motion.addEventListener('click', async () => {
-    const on = tiltOn();
-    motion.disabled = true;
+  updateMotionLabel();
+  window.addEventListener('amr:tilt', updateMotionLabel);
+  later.addEventListener('click',()=>{
+    sprite.disableMotion();
+    offer.hidden=true;
+    more.focus({preventScroll:true});
+    hint('You can enable tilt in Chat options.');
+  });
+  async function toggleMotion() {
+    if (motion.disabled) return;
+    const on=sprite.motionStatus().enabled;
+    motion.disabled=allow.disabled=later.disabled=true;
+    const fromOffer=!offer.hidden && options.hidden;
     try {
       if (on) {
         sprite.disableMotion();
         hint('Tilt disabled.');
       } else if (await sprite.enableMotion()) {
-        hint('Close chat and lean your phone left or right to try tilt.', 6500);
+        if (panel.open && !pending && !input.value) inline?.react('nod');
+        hint('Tilt enabled. Lean your phone gently to try it.', 5500);
       } else {
-        hint('Tilt needs motion access and standard motion settings.', 6000);
+        hint('Tilt is off. Check motion access, then try Chat options.', 6000);
       }
     } catch {
       hint('Tilt is unavailable in this browser.');
     } finally {
-      motion.disabled = false;
+      motion.disabled=allow.disabled=later.disabled=false;
+      offer.hidden=true;
       setOptions(false);
-      if (panel.open) more.focus();
+      if (panel.open && (!fromOffer || document.activeElement!==input)) more.focus({preventScroll:true});
     }
-  });
+  }
+  motion.addEventListener('click',toggleMotion);
+  allow.addEventListener('click',toggleMotion);
   clear.addEventListener('click', () => {
     confirm.hidden = false;
     clear.hidden = true;
@@ -305,6 +334,7 @@
           await navigator.clipboard.writeText(body.innerText);
           buttonLabel(copy, 'Answer copied', 'check');
           announce.textContent = 'Answer copied.';
+          if (!pending) inline?.react('nod');
           setTimeout(() => buttonLabel(copy, 'Copy answer', 'copy'), 1800);
         } catch { hint('Select the answer to copy it.'); }
       });
@@ -335,6 +365,8 @@
   function ask(question) {
     if (pending || voice || !question.trim()) return;
     const controller = pending = new AbortController();
+    offer.hidden=true;
+    const grateful=/^(?:thanks?|thank you|شكرا|شكرًا)(?:[.!، ,؟]*| so much[.! ]*)$/iu.test(question.trim());
     const { signal } = controller;
     let streaming = false;
     const current = () => pending === controller;
@@ -386,7 +418,10 @@
       announce.textContent = reply.textContent;
       suggest(result, question);
       if (sticky) bottom();
-      if (!panel.open || !streaming) (panel.open ? inline : sprite)?.react('talk');
+      if (panel.open && !input.value && !voice) {
+        if (grateful) inline?.react('thanks');
+        else if (!streaming) inline?.react('talk');
+      }
       window.VDna?.addXp?.(2);
     }
     signal.addEventListener('abort', () => failed(), { once: true });
@@ -408,9 +443,11 @@
     const choice = event.target.closest('button');
     if (choice) ask(choice.textContent);
   });
-  input.addEventListener('input', () => {
+  input.addEventListener('input', event => {
     syncComposer();
-    if (input.value.length === 1 && !pending) inline?.react('write');
+    if (pending || voice) return;
+    if (!input.value) inline?.react('rest');
+    else if (input.value.length===(event.data?.length || 1) || event.inputType==='insertFromPaste') inline?.react('write');
   });
   input.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing && !event.shiftKey) {

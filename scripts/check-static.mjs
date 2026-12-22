@@ -10,6 +10,7 @@
 // Usage: node scripts/check-static.mjs
 
 import './check-analytics.mjs';
+import './check-mascot.mjs';
 import './check-voip.mjs';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
