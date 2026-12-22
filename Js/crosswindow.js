@@ -508,9 +508,9 @@
       pctx.clearRect(0, 0, pcvs.width, pcvs.height);
     }
 
-    if (Object.keys(peers).length > 0 || _cwRafRunning) requestAnimationFrame(frame);
-    else { _cwRafRunning = false; return; }
-    if (window._suspended) return;
+    // With no other window open there is nothing to draw. A message from one starts the loop again.
+    if (keys.length > 0) requestAnimationFrame(frame);
+    else _cwRafRunning = false;
   }
   var _cwRafRunning = false;
   function ensureLoop() { if (!_cwRafRunning) { _cwRafRunning = true; lastT = performance.now(); requestAnimationFrame(frame); } }
