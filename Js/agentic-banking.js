@@ -6,6 +6,8 @@
   const rate = form.elements.namedItem('exceptions');
   const rates = Array.from(form.querySelectorAll('[data-rate]'));
   function update() {
+    // Js/review-desk.js draws the same numbers.
+    form.dispatchEvent(new Event('review'));
     for (const button of rates) {
       button.setAttribute('aria-pressed', String(rate.valueAsNumber === Number(button.dataset.rate)));
     }

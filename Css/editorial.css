@@ -592,3 +592,19 @@
     letter-spacing: normal;
   }
 }
+
+/* Moving between pages: the navigation stays put, its underline slides to the new
+   tab, and the heading and portrait glide into place. Other browsers just load. Each page opts in from the <style> at the
+   top of its head, because browsers can check before this file has arrived. */
+@media screen {
+  [data-amr-network] { view-transition-name: site-header }
+  .portfolio-bar { view-transition-name: portfolio-bar }
+  .portfolio-bar nav a[aria-current]::after { view-transition-name: tab-line }
+  :is(.author-hero, .intro) h1 { view-transition-name: page-title; width: fit-content }
+  :is(.author-hero .hero-art, .mentor-hero figure) { view-transition-name: portrait }
+  ::view-transition-group(*) { animation-duration: .38s; animation-timing-function: cubic-bezier(.3, .7, .2, 1) }
+  ::view-transition-group(tab-line) { z-index: 1 }
+  /* Headings differ in length, so fade the words instead of stretching them. */
+  ::view-transition-old(page-title), ::view-transition-new(page-title) { height: 100%; width: auto; object-fit: none; object-position: 0 0; overflow: visible }
+  [dir=rtl]::view-transition-old(page-title), [dir=rtl]::view-transition-new(page-title) { object-position: 100% 0 }
+}

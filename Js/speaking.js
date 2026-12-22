@@ -50,7 +50,8 @@
     index = (next + visible.length) % visible.length;
     const card = visible[index];
     const photo = card.querySelector('img');
-    image.src = photo.src;
+    // The page shows a smaller copy. The link holds the full photo.
+    image.src = photo.closest('a').href;
     image.alt = photo.alt;
     viewer.querySelector('#session-index').textContent = (index + 1) + ' / ' + visible.length;
     viewer.querySelector('#session-title').textContent = card.querySelector('h3').textContent;

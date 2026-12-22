@@ -16,6 +16,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './check-navigation.mjs';
+import './check-review-plan.mjs';
 import { canSkip } from './deployment.mjs';
 import { BOOKS } from '../Js/book-pages.js';
 
@@ -73,8 +74,11 @@ const html = read('_index.html');
   const formats = { all: cards.length, panel: 0, talk: 0, conversation: 0 };
   let previous = '9999';
   for (const [, kind, card] of cards) {
-    const photo = card.match(/<img src="\/([^"]+)"/)?.[1];
-    if (!remaining.delete(photo) || !card.includes('href="/' + photo + '"')) fail('Incorrect session photo ' + photo);
+    // The card links to the full photo and may show a smaller copy with the same name.
+    const photo = card.match(/class="session-photo" href="\/([^"]+)"/)?.[1];
+    const shown = card.match(/<img src="\/([^"]+)"/)?.[1];
+    const copy = photo?.replace(/Confs\/(.+)\.\w+$/, 'Confs/small/$1.webp');
+    if (!remaining.delete(photo) || ![photo, copy].includes(shown) || !existsSync(join(ROOT, shown))) fail('Incorrect session photo ' + photo);
     const date = card.match(/<time datetime="(\d{4}-(?:0[1-9]|1[012]))"/)?.[1];
     const title = card.match(/<h3 itemprop="name">([^<]+)<\/h3>/)?.[1];
     if (!date || date > previous || !title || !html.includes(title)) fail('Missing or unordered session metadata ' + photo);

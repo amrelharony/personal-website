@@ -9,6 +9,7 @@ scripts/*
 !scripts/check-analytics.mjs
 !scripts/check-mascot.mjs
 !scripts/check-voip.mjs
+!scripts/check-review-plan.mjs
 !scripts/stage-public.mjs
 !scripts/deployment.mjs
 Assets/mascot-hq/

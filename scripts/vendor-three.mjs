@@ -14,8 +14,8 @@ const ESBUILD = '0.28.2';
 const classes = [
   'ACESFilmicToneMapping', 'AmbientLight', 'BackSide', 'BoxGeometry', 'BufferAttribute', 'BufferGeometry',
   'CanvasTexture', 'Color', 'CylinderGeometry', 'DirectionalLight', 'DoubleSide', 'ExtrudeGeometry', 'Group',
-  'HemisphereLight', 'LatheGeometry', 'Mesh', 'MeshBasicMaterial', 'MeshPhysicalMaterial', 'MeshStandardMaterial',
-  'NeutralToneMapping', 'PCFShadowMap', 'PMREMGenerator', 'Path', 'PerspectiveCamera', 'PlaneGeometry',
+  'HemisphereLight', 'InstancedMesh', 'LatheGeometry', 'Matrix4', 'Mesh', 'MeshBasicMaterial', 'MeshPhysicalMaterial', 'MeshStandardMaterial',
+  'NeutralToneMapping', 'PCFShadowMap', 'PMREMGenerator', 'Path', 'PerspectiveCamera', 'PlaneGeometry', 'Quaternion',
   'RepeatWrapping', 'SRGBColorSpace', 'Scene', 'ShadowMaterial', 'Shape', 'ShapeGeometry', 'SphereGeometry',
   'TextureLoader', 'TorusGeometry', 'Vector2', 'Vector3', 'WebGLRenderer',
 ];
