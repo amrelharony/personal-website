@@ -82,6 +82,7 @@
         <button type="button" class="amr-erase">Clear</button>
       </div>
       <small class="amr-usage" hidden></small>
+      <small class="amr-gestures">Hold the Ask Amr label on the page to meet a little bird, or focus it and press Shift+Enter. Try holding his hand or shoes twice.</small>
       <small>Up to 10 exchanges are saved here for 7 days. Avoid sharing private details.</small>
     </div>
     <div class="amr-feed" role="region" aria-label="Conversation" tabindex="0">
@@ -366,7 +367,6 @@
     if (pending || voice || !question.trim()) return;
     const controller = pending = new AbortController();
     offer.hidden=true;
-    const grateful=/^(?:thanks?|thank you|شكرا|شكرًا)(?:[.!، ,؟]*| so much[.! ]*)$/iu.test(question.trim());
     const { signal } = controller;
     let streaming = false;
     const current = () => pending === controller;
@@ -419,7 +419,8 @@
       suggest(result, question);
       if (sticky) bottom();
       if (panel.open && !input.value && !voice) {
-        if (grateful) inline?.react('thanks');
+        const gesture = window.AmrSprite?.replyPose?.(question);
+        if (gesture) inline?.react(gesture);
         else if (!streaming) inline?.react('talk');
       }
       window.VDna?.addXp?.(2);

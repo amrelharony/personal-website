@@ -142,6 +142,9 @@
 #amr-chat .amr-confirm span { display: block }
 #amr-chat .amr-erase { color: var(--amr-warning); margin-left: 16px }
 #amr-options small { display: block; font-size: 12px; padding: 8px 10px 6px; color: var(--amr-muted) }
+@media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
+  #amr-options .amr-gestures { display: none }
+}
 #amr-chat .amr-feed {
   flex: 1;
   overflow-y: auto;
