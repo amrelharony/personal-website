@@ -23,6 +23,7 @@
       button.setAttribute('aria-pressed', String(button.dataset.filter === kind));
     }
     for (const card of cards) card.hidden = !visible.includes(card);
+    archive.dispatchEvent(new Event('sessions')); // The 3D stage plays the same list.
   }
   year.addEventListener('change', () => applyFilters(filters.querySelector('[aria-pressed=true]').dataset.filter));
   filters.addEventListener('click', event => {

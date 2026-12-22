@@ -8,6 +8,7 @@ import {
   PCFShadowMap, PerspectiveCamera, PlaneGeometry, SRGBColorSpace, Scene, ShadowMaterial, Shape, SphereGeometry,
   TextureLoader, TorusGeometry, Vector3, WebGLRenderer,
 } from './vendor/three-0.188.0/three.min.js';
+import { paperAmr } from './paper-amr-3d.js';
 import { drawn, roundedBox, studio } from './studio-3d.js';
 
 const COUNT = 5, PITCH = 184, WIDE = 142, DEEP = 118, LOW = 46, RISE = 25;
@@ -36,36 +37,12 @@ function ground(x) {
   return heightOf(i) + RISE * level;
 }
 
-// Frames from the character sheet, each with a cream edge like a cut-out from a comic.
-const FRAMES = { stand: 0, walk: 4, stride: 5, wave: 3, read: 15 };
-const names = Object.keys(FRAMES);
-function cutouts(sheet) {
-  const w = 192, h = 256, k = sheet.naturalWidth / 4 / w;
-  const cell = (c, name, x) => c.drawImage(sheet, FRAMES[name] % 4 * w * k, Math.floor(FRAMES[name] / 4) * h * k, w * k, h * k, x + 5, 5, w - 10, h - 10);
-  const strip = tinted => drawn(w * names.length, h, c => {
-    names.forEach((name, i) => {
-      for (let a = 0; a < 16; a++) {
-        c.save();
-        c.translate(Math.cos(a * Math.PI / 8) * 4, Math.sin(a * Math.PI / 8) * 4);
-        cell(c, name, i * w);
-        c.restore();
-      }
-    });
-    c.globalCompositeOperation = 'source-in';
-    c.fillStyle = '#fffaf0'; c.fillRect(0, 0, w * names.length, h);
-    c.globalCompositeOperation = 'source-over';
-    if (!tinted) names.forEach((name, i) => cell(c, name, i * w));
-  });
-  return [strip(false), strip(true)].map(t => { t.repeat.set(1 / names.length, 1); return t; });
-}
-
 export async function createPath(canvas, { theme = 'light' } = {}) {
   const load = new TextureLoader();
   const image = src => load.loadAsync(src).then(t => { t.colorSpace = SRGBColorSpace; t.anisotropy = 4; return t; });
-  const sheet = new Image();
-  sheet.src = '/Assets/amr/amr-character.webp';
-  const [first, second] = await Promise.all([
-    image('/Assets/books/bilingual-front-small.webp'), image('/Assets/books/human-ai-front-small.webp'), sheet.decode(),
+  const [first, second, { card, pose }] = await Promise.all([
+    image('/Assets/books/bilingual-front-small.webp'), image('/Assets/books/human-ai-front-small.webp'),
+    paperAmr(['stand', 'walk', 'stride', 'wave', 'read'], TALL),
   ]);
 
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
@@ -243,17 +220,7 @@ export async function createPath(canvas, { theme = 'light' } = {}) {
   floor.position.y = -11;
   scene.add(base);
 
-  // Him: a printed front, a few plain layers behind for the thickness of the card, and a round foot.
-  const [print, plain] = cutouts(sheet);
-  const walker = new Group(), card = new Group();
-  const figure = new PlaneGeometry(TALL * .75, TALL);
-  const front = new Mesh(figure, new MeshStandardMaterial({ map: print, alphaTest: .5, alphaToCoverage: true, roughness: .8, side: 2 }));
-  front.position.z = 2.6;
-  const layers = new InstancedMesh(figure, new MeshStandardMaterial({ map: plain, alphaTest: .5, alphaToCoverage: true, roughness: .8, side: 2 }), 7), at = new Matrix4();
-  for (let i = 0; i < 7; i++) layers.setMatrixAt(i, at.makeTranslation(0, 0, i * .4));
-  front.castShadow = layers.castShadow = layers.receiveShadow = true;
-  card.add(front, layers);
-  card.position.y = TALL / 2 + .6;
+  const walker = new Group();
   walker.add(card, rod(15, 2.6, paint.green, 0, 0, 1));
   walker.position.z = LANE;
   scene.add(walker);
@@ -261,13 +228,6 @@ export async function createPath(canvas, { theme = 'light' } = {}) {
   const state = { x: 0, y: 0 };
   let selected = 0, from = 0, spot = 0, setOff = 0, time = 0, rising = 0, aspect = 2.6, near = false, last = 0;
   let look = null;
-
-  function pose(name, flip = false) {
-    for (const map of [print, plain]) {
-      map.repeat.x = (flip ? -1 : 1) / names.length;
-      map.offset.x = (names.indexOf(name) + (flip ? 1 : 0)) / names.length;
-    }
-  }
 
   const target = () => selected * PITCH + REST;
 

@@ -106,6 +106,7 @@
     <link rel="stylesheet" href="/Css/editorial.css">
     <link rel="stylesheet" href="/Css/speaking.css">
     <script src="/Js/speaking.js" defer></script>
+    <script type="module" src="/Js/talk-stage.js"></script>
     <script src="/Js/portfolio-context.js" defer></script>
     <script src="/Js/auth-manager.js" defer></script>
     <script src="/Js/amr-sprite.js" defer></script>
@@ -180,6 +181,20 @@
                     <button type="button" data-filter="conversation" aria-pressed="false">Conversations <span>3</span></button>
                 </div>
             </div>
+            <figure class="talk-stage" id="talk-stage" hidden>
+                <div class="stage-view" aria-hidden="true"></div>
+                <div class="stage-controls" role="group" aria-label="Browse sessions on the stage">
+                    <button type="button" data-turn="-1" aria-label="Previous session">←</button>
+                    <input type="range" min="0" value="0" step="1" aria-label="Session">
+                    <button type="button" data-turn="1" aria-label="Next session">→</button>
+                </div>
+                <figcaption>
+                    <p class="session-date"></p>
+                    <p class="stage-title"></p>
+                    <p class="session-event"></p>
+                    <div class="actions"><button type="button" class="stage-photo">View full photo</button></div>
+                </figcaption>
+            </figure>
             <div class="session-grid">
                 <article data-kind="talk" id="fintech-hiring" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-itida.jpg" itemprop="contentUrl" aria-label="View photo of Fintech Hiring in the AI Era">
