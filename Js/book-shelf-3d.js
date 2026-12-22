@@ -65,7 +65,7 @@ export async function createShelf(hosts) {
     holder.rotation.set(now.tilt, now.yaw, now.roll);
     holder.position.set(now.open * model.width * .3, now.lift * 1.5, now.lift * 4);
     // The book fills about three quarters of the card, whichever way is tighter.
-    const aspect = w / h, tall = model.height * 1.25, wide = model.width * 1.42;
+    const aspect = w / h, tall = model.height * (1.25 + now.open * .9), wide = model.width * 1.42;
     camera.aspect = aspect;
     camera.position.z = Math.max(tall / 2 / HALF, wide / 2 / HALF / aspect);
     camera.updateProjectionMatrix();

@@ -237,7 +237,7 @@
     color:var(--accent) !important; border:1px solid var(--border); text-decoration:none;
     cursor:pointer; touch-action:manipulation;
   }
-  #app .book-cell .book-action { margin:0 clamp(10px,1.5vw,20px) clamp(10px,1.5vw,20px); font-size:13px; padding:8px 4px }
+  #app .book-cell .book-action { position:relative; margin:0 clamp(10px,1.5vw,20px) clamp(10px,1.5vw,20px); font-size:13px; padding:8px 4px }
   #app .book-cell .book-store {
     display:flex; align-items:center; min-height:44px; font:600 14px var(--ui);
     padding:0 clamp(10px,1.5vw,20px); margin:-4px 0 8px; color:var(--accent);
