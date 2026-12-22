@@ -166,5 +166,6 @@ export function createFinishers(canvas, { theme = 'light', weeks }) {
     renderer.dispose();
   }
   setTheme(theme);
-  return { state, enter, compare, setTheme, resize, render, dispose };
+  const compile = () => renderer.compileAsync(scene, camera);
+  return { compile, state, enter, compare, setTheme, resize, render, dispose };
 }

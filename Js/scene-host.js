@@ -1,8 +1,8 @@
 // Runs a 3D scene inside a page: loads it when it gets close to the screen, draws only
 // while something moves, and follows the size and theme of the page.
 //
-// A scene has state, resize(), setTheme(), dispose() and render(), which draws one frame
-// and says whether anything is still moving.
+// A scene has state, compile(), resize(), setTheme(), dispose() and render(), which draws one
+// frame and says whether anything is still moving.
 import { calm, comfortable, possible, strained } from './webgl-ready.js';
 
 export const theme = () => document.documentElement.dataset.amrTheme === 'dark' ? 'dark' : 'light';
@@ -29,14 +29,15 @@ export function hostScene(figure, view, canvas, scene, enter) {
   const off = new AbortController();
   const on = (target, type, fn) => target.addEventListener(type, fn, { signal: off.signal, passive: true });
   const lean = { x: 0, y: 0 };
-  let animate = comfortable(), visible = false, entered = false, frame = 0, last = 0, late = 0;
+  let animate = comfortable(), visible = false, ready = false, entered = false, frame = 0, last = 0, late = 0;
   const moves = () => animate && !calm.matches;
 
   function draw(now) {
     frame = 0;
     if (!entered) return;
-    // On a slow device, skip to the end of every movement.
-    if (last && now - last > 70) late += (now - last) / 70;
+    // On a slow device, skip to the end of every movement. One long pause alone, such as the first frame, doesn't count as slow.
+    if (last && now - last > 70) late += Math.min(3, (now - last) / 70);
+    else if (last) late = Math.max(0, late - .05);
     if (late > 9) animate = false;
     let leaning = false;
     for (const k in lean) {
@@ -50,6 +51,12 @@ export function hostScene(figure, view, canvas, scene, enter) {
   function wake() { if (!off.signal.aborted) frame ||= requestAnimationFrame(draw); }
   // A pointer's place in the view, as fractions from its top left.
   const place = e => { const box = view.getBoundingClientRect(); return [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height]; };
+
+  function begin() {
+    if (!visible || !ready || off.signal.aborted) return;
+    if (!entered) { entered = true; enter(performance.now(), moves()); }
+    wake();
+  }
 
   on(view, 'pointermove', e => {
     if (e.pointerType === 'touch' || !moves()) return;
@@ -68,8 +75,7 @@ export function hostScene(figure, view, canvas, scene, enter) {
   });
   const sight = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (visible && !entered) { entered = true; enter(performance.now(), moves()); }
-    if (visible) wake();
+    begin();
   }, { threshold: .4 });
   const layout = new ResizeObserver(() => {
     if (!view.clientWidth || off.signal.aborted) return;
@@ -81,6 +87,8 @@ export function hostScene(figure, view, canvas, scene, enter) {
   view.replaceChildren(canvas);
   layout.observe(view);
   sight.observe(view);
+  // The first frame would freeze the page while the shaders are prepared, so get them ready first.
+  scene.compile().catch(() => {}).then(() => { ready = true; begin(); });
   themes.observe(document.documentElement, { attributeFilter: ['data-amr-theme'] });
   // live: whether the scene has been seen yet. moving: whether a change should be animated.
   return { on, wake, place, live: () => entered && !off.signal.aborted, moving: () => moves() && visible };

@@ -336,8 +336,9 @@ export async function createStage(canvas, { theme = 'light', sessions }) {
   }
 
   setTheme(theme);
+  const compile = () => renderer.compileAsync(scene, camera);
   return {
-    state, show, go, drag, hit, setTheme, resize, render, dispose,
+    compile, state, show, go, drag, hit, setTheme, resize, render, dispose,
     at: () => now,
     point(index) { const was = hover; hover = index < 0 ? -1 : order[index]; return was !== hover; },
     whenLoaded(fn) { changed = fn; },

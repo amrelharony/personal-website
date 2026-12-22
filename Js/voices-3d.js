@@ -222,5 +222,6 @@ export function createVoices(canvas, { theme = 'light', names }) {
     renderer.dispose();
   }
   setTheme(theme);
-  return { state, enter, talk, hit, feel, setTheme, resize, render, dispose };
+  const compile = () => renderer.compileAsync(scene, camera);
+  return { compile, state, enter, talk, hit, feel, setTheme, resize, render, dispose };
 }

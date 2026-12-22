@@ -171,8 +171,9 @@ export async function createRing(canvas, { theme = 'light', count, start = 0 }) 
     renderer.dispose();
   }
   setTheme(theme);
+  const compile = () => renderer.compileAsync(scene, camera);
   return {
-    state, enter, go, drag, drop, hit, setTheme, resize, render, dispose,
+    compile, state, enter, go, drag, drop, hit, setTheme, resize, render, dispose,
     at: () => place,
     point(i) { const was = hover; hover = i; return was !== i; },
   };

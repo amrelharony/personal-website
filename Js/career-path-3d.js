@@ -312,8 +312,9 @@ export async function createPath(canvas, { theme = 'light', stages }) {
   }
 
   setTheme(theme);
+  const compile = () => renderer.compileAsync(scene, camera);
   return {
-    state, enter, go, setTheme, resize, render, hit, dispose,
+    compile, state, enter, go, setTheme, resize, render, hit, dispose,
     keepClear(share) { beside = share; },
     point(at) { const was = hover; hover = at && at.thing >= 0 ? at.stage * 100 + at.thing : -1; return was !== hover; },
   };

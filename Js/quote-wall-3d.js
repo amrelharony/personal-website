@@ -336,8 +336,9 @@ export async function createWall(canvas, { theme = 'light', notes }) {
   }
 
   setTheme(theme);
+  const compile = () => renderer.compileAsync(scene, camera);
   return {
-    state, show, go, drag, hit, nearest, enter, setTheme, resize, render, dispose,
+    compile, state, show, go, drag, hit, nearest, enter, setTheme, resize, render, dispose,
     at: () => now,
     // How many columns a drag across the whole height of the view covers.
     reach: () => tall() / COLUMN,
