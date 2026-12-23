@@ -406,7 +406,7 @@
   // prewritten knowledge-base entries below contain trusted HTML.
   function formatAnswer(node, text) {
     node.replaceChildren();
-    const token = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>()]+[^\s<>().,!?;:]|\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/gi;
+    const token = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>()]+[^\s<>().,!?;:]|\*\*([^*\n]+)\*\*|\*([^\s*](?:[^*\n]*[^\s*])?)\*/gi;
     let last = 0;
     for (const match of text.matchAll(token)) {
       node.append(text.slice(last, match.index));
@@ -421,6 +421,13 @@
       last = match.index + match[0].length;
     }
     node.append(text.slice(last));
+  }
+  // An answer that is still being written: marks that are open at its end are closed or left out for now, so nobody sees them.
+  function draft(text) {
+    text = text.replace(/[*\s]+$/, '').replace(/\[([^\]\n]*)(?:\](?:\([^\s)]*)?)?$/, '$1');
+    const marks = text.replace(/(^|\s)\*(?=\s)/g, '$1').match(/\*\*?/g) || [];          // a star between spaces is none
+    const open = mark => marks.filter(it => it === mark).length % 2;
+    return text + (open('**') ? '**' : open('*') ? '*' : '');
   }
   function message(role, text = '') {
     const row = create('div', 'amr-message amr-' + role);
@@ -587,7 +594,7 @@
       say(text.slice(spoken));
       spoken = text.length;
       reply.classList.remove('amr-waiting');
-      reply.textContent = text;
+      formatAnswer(reply, draft(text));
       if (sticky) bottom();
     }, done, failed, signal).catch(failed);
   }

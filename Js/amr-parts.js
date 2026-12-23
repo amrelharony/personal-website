@@ -55,7 +55,7 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '6';                 // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '7';                 // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'more', 'whole-1', 'whole-2'];          // in this order they come. The others come when they are needed, see bring()
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
@@ -912,13 +912,14 @@
     }
 
     // Which picture of the body is there. Usually it changes on the way to the new pose. But where a hand goes into the pocket, to the
-    // head or in front of the body, he moves with single arms until the hands have arrived. When he sits down, his legs change first.
+    // head or in front of the body, he moves with single arms until the hands have arrived. When he sits down, his legs change first,
+    // and he gets up on his own legs at once. A runner who turns back faces the visitor on the way.
     function stand(ms) {
       const { now } = stance, final = bodyOf(state), first = name => POCKETS[name] || data.bodies[name].late, legs = data.bodies[final].hem || data.bodies[final].leg ? final : '', walks = data.bodies[now].leg || data.bodies[final].leg;
       base.wait = legs === base.now ? 0 : base.wait + ms;
-      if ((base.wait > 105 || walks) && base.age > base.ms * 1.6) change(base, legs, 90);
+      if ((base.wait > (legs ? 105 : 0) || walks) && base.age > base.ms * 1.6) change(base, legs, 90);
       unseated = !!data.bodies[now].leg || unseated && ['left', 'right'].some(side => hypot(arms[side].along.x - poses.hang.seat[0], arms[side].across.x - poses.hang.seat[1]) > 8);
-      const through = now !== 'free' && final !== 'free' && now !== final && !(POCKETS[now] && POCKETS[final]) && (first(now) || first(final));
+      const through = now !== 'free' && final !== 'free' && now !== final && !(POCKETS[now] && POCKETS[final]) && (first(now) || first(final) || RUNS[now] && RUNS[final]);
       const want = through ? 'free' : final;
       if (want === now) { waiting = 0; return; }
       waiting += ms;

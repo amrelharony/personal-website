@@ -65,6 +65,18 @@ test("chat matches the question and reserves playful greetings for direct messag
   } finally { actor.destroy(); }
 });
 
+test("bold words and links show without their marks while an answer is being written", () => {
+  const chat = read("Js/mascot-assistant.js"), start = chat.indexOf("  function draft(text) {");
+  const draft = runInNewContext(`(${chat.slice(start, chat.indexOf("\n  }", start) + 4)})`), token = runInNewContext(chat.match(/const token = (\/.*);/)[1]);
+  const show = (text) => text.replace(token, (all, words, address, bold, italic) => words || bold || italic || "");
+  const text = "They cover **agile delivery**, *data* and **digital finance**.\n* one\n* two **three**\nSee [Fintech Bilinguals](https://example.test/show) or https://example.test/all, or 2 * 3. *Good luck!*";
+  for (let end = 1; end <= text.length; end++) {
+    const shown = show(draft(text.slice(0, end))).replace(/(^|\s)\*(?=\s|$)/g, "$1");           // bullets and the multiplication sign stay
+    assert.doesNotMatch(shown, /[*[\]]/, "after " + end + " letters");
+  }
+  assert.equal(draft(text), text);
+});
+
 test("gyro distinguishes all axes, rejects noise, ignores the return and remaps landscape", () => {
   const create = runInNewContext(between("function createGyro()", "// How the phone is held") + "\ncreateGyro");
   const sweep = (alpha, beta, gamma, angle=0) => {
