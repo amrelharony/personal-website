@@ -9,7 +9,7 @@ import {
 } from '/Js/vendor/three-0.188.0/three.min.js';
 import { drawn, roundedBox, studio } from '/Js/studio-3d.js';
 
-const GREEN = '#0b6f63', NAVY = '#143f4b', SAGE = '#3b8577', CREAM = '#f3e9d2';
+export const GREEN = '#0b6f63', NAVY = '#143f4b', SAGE = '#3b8577', CREAM = '#f3e9d2';
 const bank = 'M3.5 9.5 12 4.5l8.5 5zM5 20h14M6.5 12.5v4.5M12 12.5v4.5M17.5 12.5v4.5';
 export const MEDALS = [
   // Certificates, in the order of the page.
@@ -86,7 +86,10 @@ function faceOf(color, icon) {
   return new MeshPhysicalMaterial({ map, metalnessMap: metal, roughnessMap: metal, metalness: 1, roughness: 1, normalMap: slope, clearcoat: .55, clearcoatRoughness: .12 });
 }
 
-export function bake(size) {
+export const bake = size => strike(MEDALS, size);
+
+// Draws a list of medals into one picture, `across` in a row.
+export function strike(list, size, across = list.length) {
   const canvas = document.createElement('canvas'), big = size * 3;
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
   renderer.setSize(big, big, false); renderer.setClearColor(0, 0);
@@ -105,10 +108,10 @@ export function bake(size) {
   const gold = new MeshStandardMaterial({ color: '#dcab55', metalness: .85, roughness: .27 });
 
   const sheet = document.createElement('canvas');
-  sheet.width = size * MEDALS.length; sheet.height = size;
+  sheet.width = size * across; sheet.height = size * Math.ceil(list.length / across);
   const c = sheet.getContext('2d');
   c.imageSmoothingQuality = 'high';
-  MEDALS.forEach(([kind, color, icon], i) => {
+  list.forEach(([kind, color, icon], i) => {
     const rim = outline(kind, OUT), inner = outline(kind, IN), medal = new Group();
     rim.holes.push(new Path(inner.getPoints(40).reverse()));
     const edge = new Mesh(new ExtrudeGeometry(rim, { depth: 14, bevelSize: 3, bevelThickness: 4, bevelSegments: 5, curveSegments: 40 }), gold);
@@ -123,7 +126,7 @@ export function bake(size) {
     medal.scale.setScalar(kind === 'shield' ? 1 : 1.04);
     scene.add(medal);
     renderer.render(scene, camera);
-    c.drawImage(canvas, 0, 0, big, big, i * size, 0, size, size);
+    c.drawImage(canvas, 0, 0, big, big, i % across * size, Math.floor(i / across) * size, size, size);
     scene.remove(medal);
   });
   return sheet;

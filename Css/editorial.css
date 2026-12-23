@@ -859,7 +859,7 @@
   .portfolio-bar .top-btns.expanded { max-height:calc(100dvh - 70px); overscroll-behavior:contain }
 }
 @media print {
-  .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context, .career-path, .quote-wall, .voices, .event-ring, .finishers, .book-stand { display: none !important }
+  .portfolio-bar, [data-amr-network], .amr-launcher, .portfolio-context, .career-path, .quote-wall, .voices, .event-ring, .finishers, .book-stand, .live-doors { display: none !important }
   .event-ring ~ .tour-photo { display: block !important }
 }
 

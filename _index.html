@@ -337,6 +337,7 @@
     <script defer src="/Js/web-analytics.js"></script>
     <link rel="stylesheet" href="/Css/ask-amr.css">
     <link rel="stylesheet" href="/Css/editorial.css">
+    <link rel="stylesheet" href="/Css/popups.css">
     <script type="module" src="/Js/book-shelf.js"></script>
     <script type="module" src="/Js/hero-scene.js"></script>
     <script type="module" src="/Js/voices.js"></script>
@@ -435,24 +436,21 @@
 
     <div data-nosnippet id="shareOverlay" role="dialog" aria-modal="true" aria-label="Share"
         onclick="if(event.target===this)closeShare()">
-        <div class="share-panel" style="position:relative">
-            <button onclick="closeShare()" aria-label="Close"
-                style="position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--sub);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;z-index:2;transition:all .3s"
-                onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'"
-                onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--sub)'"><i
-                    class="fa-solid fa-xmark"></i></button>
-            <div class="share-card-preview"><canvas id="shareCanvas" class="share-canvas" width="600" height="340"
-                    aria-hidden="true"></canvas>
-                <div class="share-copied" id="shareCopied">✓ Copied!</div>
+        <div class="share-panel">
+            <button type="button" class="share-close pop-close" onclick="closeShare()" aria-label="Close"></button>
+            <h2 class="share-title">Share this page</h2>
+            <div class="share-card-preview"><canvas id="shareCanvas" class="share-canvas" width="1200" height="675"
+                    role="img" aria-label="A card with the name, the books and the web address of Amr Elharony"></canvas>
+                <div class="share-copied" id="shareCopied" role="status">Copied</div>
             </div>
             <div class="share-tabs" role="tablist" aria-label="Share options">
                 <button class="share-tab active" data-tab="platforms" role="tab" aria-selected="true"
                     aria-controls="share-platforms"><i class="fa-solid fa-share-nodes"
-                        style="margin-right:4px"></i>Share</button>
+                        style="margin-right:6px"></i>Send</button>
                 <button class="share-tab" data-tab="qr" role="tab" aria-selected="false" aria-controls="share-qr"><i
-                        class="fa-solid fa-qrcode" style="margin-right:4px"></i>QR Code</button>
+                        class="fa-solid fa-qrcode" style="margin-right:6px"></i>QR code</button>
                 <button class="share-tab" data-tab="card" role="tab" aria-selected="false" aria-controls="share-card"><i
-                        class="fa-solid fa-download" style="margin-right:4px"></i>Save Card</button>
+                        class="fa-solid fa-download" style="margin-right:6px"></i>Save</button>
             </div>
             <div class="share-platforms share-tab-content active" data-content="platforms" id="share-platforms"
                 role="tabpanel">
@@ -483,11 +481,11 @@
                     </button>
                     <button class="share-plat" data-platform="copy">
                         <div class="share-plat-icon"><i class="fa-solid fa-link"></i></div>
-                        <div class="share-plat-name">Copy Link</div>
+                        <div class="share-plat-name">Copy link</div>
                     </button>
                     <button class="share-plat" data-platform="native">
                         <div class="share-plat-icon"><i class="fa-solid fa-arrow-up-from-bracket"></i></div>
-                        <div class="share-plat-name">More...</div>
+                        <div class="share-plat-name">More</div>
                     </button>
                 </div>
             </div>
@@ -501,15 +499,14 @@
             <div class="share-card-section share-tab-content" data-content="card" id="share-card" role="tabpanel">
                 <div class="share-dl-grid">
                     <button class="share-dl-btn primary" onclick="downloadShareCard()"><i class="fa-solid fa-image"></i>
-                        Save as PNG</button>
+                        Save the card</button>
                     <button class="share-dl-btn" onclick="copyShareImage()"><i class="fa-solid fa-copy"></i> Copy
-                        Image</button>
+                        the card</button>
                 </div>
                 <a href="Assets/Amr_Elharony_Resume.pdf" download class="share-dl-btn share-resume-btn"
                     style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;width:100%;text-decoration:none"><i
-                        class="fa-solid fa-file-pdf"></i> Download Resume</a>
+                        class="fa-solid fa-file-pdf"></i> Download my CV</a>
             </div>
-            <div class="share-close" onclick="closeShare()">[ TAP OR ESC TO CLOSE ]</div>
         </div>
     </div>
 
@@ -546,6 +543,8 @@
     <div data-nosnippet id="gameOverlay" role="dialog" aria-modal="true" aria-label="FinTech Trader game"
         onclick="if(event.target===this)closeGame()">
         <div class="game-win">
+            <button type="button" class="mg-close pop-close" onclick="closeGame()" aria-label="Close"></button>
+            <div class="mg-title-bar"><h2 class="mg-title">FinTech Trader</h2></div>
             <div class="game-hud">
                 <div class="game-hud-item">
                     <div class="game-hud-val" id="hudPortfolio">$0</div>
@@ -576,37 +575,37 @@
             </div>
             <div class="game-msg" id="gameMsg">Collect 💰 coins to grow your portfolio</div>
             <div class="game-hint">Arrow keys · R restart · ESC close</div>
-            <div id="gameTouchHint"
-                style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#58a6ff;padding:8px 14px;text-align:center;opacity:1;transition:opacity 1s">
-                👆 Swipe anywhere to move</div>
-            <div class="game-btns"><button class="game-btn" onclick="restartSnake()">↻ New Trade</button><button
-                    class="game-btn" onclick="closeGame()">✕ Close</button></div>
+            <div id="gameTouchHint" class="game-hint" style="transition:opacity 1s">Swipe anywhere to move</div>
+            <div class="game-btns"><button class="game-btn" onclick="restartSnake()">New trade</button><button
+                    class="game-btn" onclick="closeGame();setTimeout(window._openArcade,300)">All games</button></div>
         </div>
     </div>
     <!-- Keyboard Shortcuts Overlay -->
     <div data-nosnippet id="shortcutOverlay" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts"
         onclick="if(event.target===this)closeShortcuts()">
         <div class="shortcut-panel">
-            <div class="sc-title">⌨️ Keyboard Shortcuts</div>
-            <div class="sc-row"><span class="sc-key">1–6</span><span class="sc-desc">📍 Jump to Sections</span></div>
-            <div class="sc-row"><span class="sc-key">S</span><span class="sc-desc">🔊 Sound On/Off</span></div>
-            <div class="sc-row"><span class="sc-key">G</span><span class="sc-desc">🌍 Guestbook</span></div>
-            <div class="sc-row"><span class="sc-key">A</span><span class="sc-desc">🕹️ Arcade</span></div>
-            <div class="sc-row"><span class="sc-key">T</span><span class="sc-desc">🏆 Trophy Case</span></div>
-            <div class="sc-row"><span class="sc-key">V</span><span class="sc-desc">🎙️ Voice Navigation</span></div>
-            <div class="sc-row"><span class="sc-key">D</span><span class="sc-desc">🌗 Dark / Light Mode</span></div>
-            <div class="sc-row"><span class="sc-key">C</span><span class="sc-desc">🔓 Reveal Contacts</span></div>
-            <div class="sc-row"><span class="sc-key">Z</span><span class="sc-desc">🧘 Zen Mode</span></div>
-            <div class="sc-row"><span class="sc-key">M</span><span class="sc-desc">💚 Matrix Rain</span></div>
-            <div class="sc-row"><span class="sc-key">/</span><span class="sc-desc">💬 Cursor Chat</span></div>
-            <div class="sc-row"><span class="sc-key">`</span><span class="sc-desc">💻 Terminal</span></div>
-            <div class="sc-row"><span class="sc-key">B</span><span class="sc-desc">📰 Articles Feed</span></div>
-            <div class="sc-row"><span class="sc-key">⌘K</span><span class="sc-desc">🔍 Command Palette</span></div>
-            <div class="sc-row"><span class="sc-key">P</span><span class="sc-desc">🔐 Biometric Passkey</span></div>
-            <div class="sc-row"><span class="sc-key">↑↑↓↓</span><span class="sc-desc">🤫 Easter Egg</span></div>
-            <div class="sc-row"><span class="sc-key">?</span><span class="sc-desc">⌨️ This panel</span></div>
-            <div class="sc-row"><span class="sc-key">ESC</span><span class="sc-desc">✕ Close any overlay</span></div>
-            <div class="sc-close" onclick="closeShortcuts()">[ PRESS ? OR ESC TO CLOSE ]</div>
+            <button type="button" class="sc-close pop-close" onclick="closeShortcuts()" aria-label="Close"></button>
+            <h2 class="sc-title">Keyboard shortcuts</h2>
+            <div class="sc-list">
+                <div class="sc-row"><span class="sc-key">1–6</span><span class="sc-desc">Jump to a section</span></div>
+                <div class="sc-row"><span class="sc-key">⌘K</span><span class="sc-desc">Search the site</span></div>
+                <div class="sc-row"><span class="sc-key">D</span><span class="sc-desc">Light or dark</span></div>
+                <div class="sc-row"><span class="sc-key">S</span><span class="sc-desc">Sound on or off</span></div>
+                <div class="sc-row"><span class="sc-key">B</span><span class="sc-desc">Articles</span></div>
+                <div class="sc-row"><span class="sc-key">C</span><span class="sc-desc">Contact details</span></div>
+                <div class="sc-row"><span class="sc-key">G</span><span class="sc-desc">Visitor wall</span></div>
+                <div class="sc-row"><span class="sc-key">A</span><span class="sc-desc">Games</span></div>
+                <div class="sc-row"><span class="sc-key">T</span><span class="sc-desc">Trophy case</span></div>
+                <div class="sc-row"><span class="sc-key">V</span><span class="sc-desc">Move by voice</span></div>
+                <div class="sc-row"><span class="sc-key">Z</span><span class="sc-desc">Quiet mode</span></div>
+                <div class="sc-row"><span class="sc-key">M</span><span class="sc-desc">Matrix rain</span></div>
+                <div class="sc-row"><span class="sc-key">/</span><span class="sc-desc">Write beside your pointer</span></div>
+                <div class="sc-row"><span class="sc-key">`</span><span class="sc-desc">Terminal</span></div>
+                <div class="sc-row"><span class="sc-key">P</span><span class="sc-desc">Passkey</span></div>
+                <div class="sc-row"><span class="sc-key">↑↑↓↓</span><span class="sc-desc">A small secret</span></div>
+                <div class="sc-row"><span class="sc-key">?</span><span class="sc-desc">This list</span></div>
+                <div class="sc-row"><span class="sc-key">Esc</span><span class="sc-desc">Close what is open</span></div>
+            </div>
         </div>
     </div>
     <!-- Trophy Case Overlay -->
@@ -1585,6 +1584,19 @@
         <!-- Personalized Recommendation -->
         <div data-nosnippet id="recContainer" style="margin-bottom:16px;"></div>
 
+        <div data-nosnippet class="live-doors">
+            <button type="button" onclick="loadGlobe().then(()=>window._launchGlobe())">
+                <img class="in-light" src="/Assets/live/globe-light.webp" width="456" height="410" alt="" loading="lazy">
+                <img class="in-dark" src="/Assets/live/globe-dark.webp" width="456" height="410" alt="" loading="lazy">
+                <b>Where visitors come from</b><span>Spin the globe</span>
+            </button>
+            <button type="button" onclick="loadDataMesh().then(()=>window._launchTrades())">
+                <img class="in-light" src="/Assets/live/trades-light.webp" width="574" height="153" alt="" loading="lazy">
+                <img class="in-dark" src="/Assets/live/trades-dark.webp" width="574" height="153" alt="" loading="lazy">
+                <b>Live trades</b><span>Bitcoin, ether and solana right now</span>
+            </button>
+        </div>
+
         <button class="vcb rv" style="margin-bottom:24px;" onclick="openShare()"><i class="fa-solid fa-share-nodes"
                 aria-hidden="true"></i><span>Share My Profile</span></button>
 
@@ -1649,7 +1661,7 @@
         <style>
             .sa,.tl-item,.cert-card {opacity:1!important;transform:none!important;visibility:visible!important}
             .weather-widget,.top-btns,.st,.ticker-wrap,.ph,.shake-hint,.desk-hint,.tc-section,#secTestimonials,
-            .content-hub-tabs,.ch-feed,.xp-footer,.live-console,.vcb,.qb,.smart-cta {display:none!important}
+            .content-hub-tabs,.ch-feed,.xp-footer,.live-console,.live-doors,.vcb,.qb,.smart-cta {display:none!important}
             .pf,.conf-badge{cursor:default}
         </style>
     </noscript>

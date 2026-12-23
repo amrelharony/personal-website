@@ -118,7 +118,7 @@
     setTimeout(() => blip(1800, 0.02, panVal, 'square', 0.03), 25);
   }, true);
 
-  const overlayIds = ['arcadeOverlay','miniGameOverlay','guestbookOverlay','shortcutOverlay','termOverlay','gameOverlay','shareOverlay','viewer3dOverlay','easterEgg'];
+  const overlayIds = ['arcadeOverlay','miniGameOverlay','guestbookOverlay','shortcutOverlay','termOverlay','gameOverlay','shareOverlay','easterEgg'];
   const overlayObs = new MutationObserver((mutations) => {
     if (!enabled) return;
     for (const m of mutations) {

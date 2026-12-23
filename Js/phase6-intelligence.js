@@ -531,7 +531,7 @@
     const container = document.getElementById('gbEntries');
     if (!container) return;
     if (entries.length === 0) {
-      container.innerHTML = '<div class="gb-empty">No entries yet — be the first! ✨</div>';
+      container.innerHTML = '<div class="gb-empty">Nobody has signed yet. You can be the first.</div>';
       return;
     }
     container.innerHTML = entries.map(e => {
@@ -550,7 +550,7 @@
   async function renderGBEntriesFromSupabase() {
     const container = document.getElementById('gbEntries');
     if (!container) return;
-    container.innerHTML = '<div class="gb-empty" style="opacity:.5">Loading entries...</div>';
+    container.innerHTML = '<div class="gb-empty">Loading the wall…</div>';
     const entries = await fetchGBEntries();
     renderGBRows(entries);
     if (window._sono) window._sono.guestbookOpen(entries);
@@ -562,17 +562,17 @@
     overlay.addEventListener('click', e => { if(e.target===overlay) closeGuestbook(); });
     overlay.innerHTML = `
       <div class="gb-panel">
-        <div class="gb-title">🌍 Visitor Wall</div>
-        <div class="gb-subtitle">Leave your mark — say hi!</div>
-        <div style="text-align:center"><button type="button" class="gb-globe-btn" id="gbGlobeBtn">🌐 View Globe</button></div>
+        <button type="button" class="gb-close pop-close" onclick="window._closeGuestbook()" aria-label="Close"></button>
+        <h2 class="gb-title">Visitor wall</h2>
+        <p class="gb-subtitle">Pick a symbol, leave your name, and say hello.</p>
         <div class="gb-form" id="gbForm">
           <div class="gb-emoji-row" id="gbEmojiRow"></div>
-          <input class="gb-name-input" id="gbName" placeholder="Your name" maxlength="30">
-          <input class="gb-msg-input" id="gbMsg" placeholder="Quick message (optional)" maxlength="100">
-          <button class="gb-submit" id="gbSubmit" disabled>Sign the Wall</button>
+          <input class="gb-name-input" id="gbName" placeholder="Your name" aria-label="Your name" maxlength="30">
+          <input class="gb-msg-input" id="gbMsg" placeholder="A short message, if you like" aria-label="A short message" maxlength="100">
+          <button class="gb-submit" id="gbSubmit" disabled>Sign the wall</button>
         </div>
+        <button type="button" class="gb-world" id="gbGlobeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg><span><b>See where visitors come from</b><span id="gbGlobeNote">A globe with the latest visits to this site</span></span></button>
         <div class="gb-entries" id="gbEntries"></div>
-        <div class="gb-close" onclick="window._closeGuestbook()">[ ESC or tap to close ]</div>
       </div>`;
     document.body.appendChild(overlay);
 
@@ -589,15 +589,15 @@
       emojiRow.appendChild(btn);
     });
 
-    document.getElementById('gbGlobeBtn').addEventListener('click', function(){
-      var btn=this;
-      if(window._launchGlobe){window._closeGuestbook();setTimeout(window._launchGlobe,300);return;}
-      if(typeof loadGlobe!=='function'){if(window.UniToast)window.UniToast('Globe unavailable');return;}
-      btn.textContent='Loading...';btn.disabled=true;
-      loadGlobe().then(function(){
-        if(window._launchGlobe){window._closeGuestbook();setTimeout(window._launchGlobe,300);}
-        else{btn.textContent='🌐 View Globe';btn.disabled=false;if(window.UniToast)window.UniToast('Globe failed to load');}
-      }).catch(function(){btn.textContent='🌐 View Globe';btn.disabled=false;if(window.UniToast)window.UniToast('Globe failed to load');});
+    document.getElementById('gbGlobeBtn').addEventListener('click', async function() {
+      const note = document.getElementById('gbGlobeNote'), text = note.textContent;
+      note.textContent = 'Opening the globe…';
+      try {
+        if (!window._launchGlobe) await loadGlobe();
+        window._closeGuestbook();
+        setTimeout(window._launchGlobe, 200);
+        note.textContent = text;
+      } catch (e) { note.textContent = 'The globe can’t be opened right now.'; }
     });
 
     const nameInput=document.getElementById('gbName'), submitBtn=document.getElementById('gbSubmit');
@@ -609,7 +609,7 @@
       if (!selectedEmoji || !nameInput.value.trim()) return;
       if (!GB_EMOJIS.includes(selectedEmoji)) return;
       const now = Date.now();
-      if (now - _lastGBSubmit < 30000) { submitBtn.textContent = 'Wait before signing again'; setTimeout(() => { submitBtn.textContent = 'Sign the Wall'; }, 2000); return; }
+      if (now - _lastGBSubmit < 30000) { submitBtn.textContent = 'Wait before signing again'; setTimeout(() => { submitBtn.textContent = 'Sign the wall'; }, 2000); return; }
       submitBtn.disabled = true;
       submitBtn.textContent = 'Signing...';
       const uid = window.AuthManager ? await window.AuthManager.getUid() : null;
@@ -622,7 +622,7 @@
         _lastGBSubmit = Date.now();
         nameInput.value = ''; document.getElementById('gbMsg').value = ''; selectedEmoji = null;
         emojiRow.querySelectorAll('.gb-emoji-btn').forEach(b => b.classList.remove('selected'));
-        submitBtn.textContent = 'Sign the Wall';
+        submitBtn.textContent = 'Sign the wall';
         if (window._sono) window._sono.guestbookSign(entry.emoji);
         await renderGBEntriesFromSupabase();
         spawnBubble(entry.emoji);
@@ -632,7 +632,7 @@
         if (window._game) window._game.unlock('guestbook_signed');
       } else {
         submitBtn.textContent = 'Failed — try again';
-        setTimeout(() => { submitBtn.textContent = 'Sign the Wall'; }, 3000);
+        setTimeout(() => { submitBtn.textContent = 'Sign the wall'; }, 3000);
       }
       updateSubmit();
     });

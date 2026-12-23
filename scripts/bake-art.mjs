@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Draws the site's still 3D pictures and saves them in Assets: the medals and skill tiles,
-// the newsletter covers, and the sheet of event photos. Run it after changing a file in scripts/art. It needs Playwright:
-//   npx playwright install chromium && node scripts/bake-art.mjs
+// the newsletter covers, the sheet of event photos, the trophies and the covers of the games.
+// Run it after changing a file in scripts/art. Names after the command draw only those. It needs Playwright:
+//   npx playwright install chromium && node scripts/bake-art.mjs trophies games
 import { createServer } from 'node:http';
 import { createReadStream, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -24,7 +25,10 @@ try {
   const page = await browser.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   const photos = [...readFileSync(join(root, '_index.html'), 'utf8').matchAll(/data-conf-imgs="([^"|]+)/g)].map(([, src]) => src);
-  for (const [name, ...options] of [['medals', 144], ['newsletters', 480, 300], ['events', photos, 480, 320]]) {
+  await page.addScriptTag({ path: join(root, 'Js/gamification.js') });
+  const trophies = await page.evaluate(() => window._game.MEDALS), wanted = process.argv.slice(2);
+  for (const [name, ...options] of [['medals', 144], ['newsletters', 480, 300], ['events', photos, 480, 320], ['trophies', trophies, 136], ['games', 480, 300]]) {
+    if (wanted.length && !wanted.includes(name)) continue;
     const data = await page.evaluate(async ([name, options]) => (await (await import(`/scripts/art/${name}.js`)).bake(...options)).toDataURL('image/webp', name === 'events' ? .68 : .82), [name, options]);
     const picture = Buffer.from(data.split(',')[1], 'base64');
     writeFileSync(join(root, `Assets/${name}.webp`), picture);

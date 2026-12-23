@@ -84,7 +84,7 @@
     bank: ['after-you', 'ta-da'], globe: ['fly', 'look-far'],
   };
   // What he does when something that lay over him is gone.
-  const AFTER = { '.cert-viewer': ['medal', 'clap'], '#session-viewer': ['photo', 'clap'], '#gameOverlay': ['cheer', 'thumbs'], '#guestbookOverlay': ['thanks'], '#trophyOverlay': ['hips', 'proud'], '#shareOverlay': ['love'], '#viewer3dOverlay': ['wow'] };
+  const AFTER = { '.cert-viewer': ['medal', 'clap'], '#session-viewer': ['photo', 'clap'], '#gameOverlay': ['cheer', 'thumbs'], '#guestbookOverlay': ['thanks'], '#gameCaseOverlay': ['hips', 'proud'], '#shareOverlay': ['love'], '#globeOverlay': ['wow', 'cheer'], '#tradesOverlay': ['wow', 'thumbs'] };
   // How the page carries him at a normal speed, when it is fast and when it is very fast: on the way down, and on the way up.
   const FLIGHTS = [[['fall'], ['duck']], [['glide', 'fly'], ['soar', 'rocket']], [['run'], ['run-back']]];
   const FLIES = new Set(['fly', 'rocket']), LANDS = new Set(['land', 'brake']), HELPS = new Set(['push', 'pull']);

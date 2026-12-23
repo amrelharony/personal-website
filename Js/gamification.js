@@ -40,10 +40,10 @@
 
   var RARITY_META = {
     common:    { label:'Common',       color:'#6b7a90', order:0 },
-    rare:      { label:'✦ Rare',       color:'#3b82f6', order:1 },
-    epic:      { label:'✦✦ Epic',      color:'#a855f7', order:2 },
-    legendary: { label:'★ Legendary',  color:'#fbbf24', order:3 },
-    mythic:    { label:'✦✦✦ Mythic',   color:'#06b6d4', order:4 }
+    rare:      { label:'Rare',       color:'#3b82f6', order:1 },
+    epic:      { label:'Epic',      color:'#a855f7', order:2 },
+    legendary: { label:'Legendary',  color:'#fbbf24', order:3 },
+    mythic:    { label:'Mythic',   color:'#06b6d4', order:4 }
   };
 
   var BRANCH_TIERS = ['Novice','Apprentice','Adept','Expert','Master'];
@@ -164,6 +164,18 @@
     { id:'scholar_ii',           icon:'📖', name:'Scholar II',                desc:'Read 5 articles & reacted to 3',              cat:'blog', rarity:'rare',      xp:25, chain:'scholar_i' },
     { id:'scholar_iii',          icon:'📖', name:'Scholar III',               desc:'Completed 5 articles & commented',            cat:'blog', rarity:'epic',      xp:50, chain:'scholar_ii' }
   ];
+
+  // Every pair of symbol and rarity is one medal in Assets/trophies.webp, ten in a row, in this order.
+  // After adding an achievement run scripts/bake-art.mjs, and give the picture a new name if it changed.
+  var MEDALS = [];
+  ACHIEVEMENTS.forEach(function(a) {
+    var key = a.rarity + ' ' + a.icon;
+    if (MEDALS.indexOf(key) < 0) MEDALS.push(key);
+    a.medal = MEDALS.indexOf(key);
+  });
+  function medalStyle(a) {
+    return '--col:' + a.medal % 10 + ';--row:' + Math.floor(a.medal / 10) + ';--rows:' + Math.max(1, Math.ceil(MEDALS.length / 10) - 1);
+  }
 
   var ACHV_MAP = {};
   ACHIEVEMENTS.forEach(function(a) { ACHV_MAP[a.id] = a; });
@@ -443,11 +455,7 @@
 
     // Queue toast (skip silent exploration toasts)
     if (!SILENT_EXPLORE.includes(id)) {
-      queueToast({
-        icon: achv.icon, name: achv.name, desc: achv.desc,
-        rarity: achv.rarity, xp: earnedXp, combo: mult,
-        secret: achv.secret
-      });
+      queueToast(Object.assign({}, achv, { xp: earnedXp }));
     }
 
     // Notification dot
@@ -470,85 +478,61 @@
   }
 
   // ════════════════════════════════════════════════════════
-  // TOAST SYSTEM
+  // NOTICES
   // ════════════════════════════════════════════════════════
+  // One small notice at a time. They wait while the visitor arrives and while something is open
+  // over the page, and what piled up in the meantime is told in one sentence.
+
+  var ARRIVAL = 20000, NOTICE_TIME = 4200;
 
   function queueToast(item) {
     toastQueue.push(item);
-    if (!toastActive) processToastQueue();
+    if (!toastActive) { toastActive = true; processToastQueue(); }
+  }
+
+  function mustWait() {
+    return (window._isSiteReady && !window._isSiteReady()) || performance.now() < ARRIVAL || document.hidden ||
+      document.querySelector('[id$="Overlay"].show, .cert-viewer.show, html.amr-chat-open');
   }
 
   function processToastQueue() {
-    if (window._isSiteReady && !window._isSiteReady()) {
-      setTimeout(processToastQueue, 500);
-      return;
-    }
     if (toastQueue.length === 0) { toastActive = false; return; }
-    toastActive = true;
-    var item = toastQueue.shift();
-    if (item._levelUp) showLevelUpToast(item);
-    else showAchievementToast(item);
-    setTimeout(processToastQueue, 4800);
-  }
-
-  function showAchievementToast(data) {
-    var container = document.getElementById('toastContainer');
-    if (!container) return;
-    var toast = document.createElement('div');
-    var r = data.rarity || 'common';
-    var meta = RARITY_META[r] || RARITY_META.common;
-    var comboStr = data.combo >= 2 ? ' (×' + data.combo + ' combo!)' : '';
-    if (window.UniToast && typeof window.UniToast === 'object' && window.UniToast.add) {
-      window.UniToast.add(
-        data.icon + ' ' + data.name,
-        data.desc + ' · +' + data.xp + ' XP' + comboStr,
-        data.icon,
-        r === 'mythic' || r === 'legendary' || r === 'epic' ? 'accent' : 'default'
-      );
-    } else {
-      container = document.getElementById('toastContainer');
-      if (!container) return;
-      toast.className = 'uni-toast';
-      toast.dataset.type = r;
-      var _esc = function(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
-      toast.innerHTML = '<div class="uni-toast-icon">' + _esc(data.icon) + '</div>' +
-        '<div class="uni-toast-content">' +
-          '<div class="uni-toast-title">' + _esc('Achievement: ' + data.name) + '</div>' +
-          '<div class="uni-toast-meta">' + _esc(data.desc + ' · +' + data.xp + ' XP' + comboStr) + '</div>' +
-        '</div>';
-      container.appendChild(toast);
-      setTimeout(function() { toast.classList.add('show'); }, 50);
-      setTimeout(function() { toast.classList.remove('show'); setTimeout(function() { toast.remove(); }, 500); }, 4200);
-    }
-
+    if (mustWait()) { setTimeout(processToastQueue, 1000); return; }
+    var items = toastQueue.splice(0), trophies = items.filter(function(i) { return i.id; });
+    var level = items.filter(function(i) { return i._levelUp; }).pop();
+    var xp = items.reduce(function(sum, i) { return sum + (i.xp || 0); }, 0);
+    var best = trophies.slice().sort(function(a, b) { return RARITY_META[b.rarity].order - RARITY_META[a.rarity].order; })[0];
+    var title, meta = [];
+    if (trophies.length > 1) title = trophies.length + ' new trophies';
+    else if (best) { title = 'New trophy: ' + best.name; meta.push(best.desc); }
+    else if (level) title = 'You reached level ' + level.level;
+    else { title = items[0].title; if (items[0].desc) meta.push(items[0].desc); }
+    if (xp) meta.push('+' + xp + ' XP');
+    if (level) meta.push('Level ' + level.level + ', ' + getLevelInfo(level.level).name);
+    showNotice(title, meta.join(' · '), best || ACHV_MAP[level ? 'collector' : 'dedicated']);
     if (window._haptic && window._userHasInteracted) {
-      if (r === 'mythic' || r === 'legendary' || r === 'epic') window._haptic.trophyRare();
+      if (level) window._haptic.levelUp();
+      else if (best && RARITY_META[best.rarity].order > 1) window._haptic.trophyRare();
       else window._haptic.trophy();
     }
+    setTimeout(processToastQueue, NOTICE_TIME + 600);
   }
 
-  function showLevelUpToast(item) {
-    var container = document.getElementById('toastContainer');
-    if (!container) return;
-    var toast = document.createElement('div');
-    var info = getLevelInfo(item.level);
-    if (window.UniToast && typeof window.UniToast === 'object' && window.UniToast.add) {
-      window.UniToast.add('🎉 Level Up!', 'You reached Level ' + item.level + ': ' + info.name, '🎉', 'accent');
-    } else {
-      toast.className = 'uni-toast';
-      toast.dataset.type = 'accent';
-      var _esc = function(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
-      toast.innerHTML = '<div class="uni-toast-icon">🎉</div>' +
-        '<div class="uni-toast-content">' +
-          '<div class="uni-toast-title">' + _esc('Level Up!') + '</div>' +
-          '<div class="uni-toast-meta">' + _esc('You reached Level ' + item.level + ': ' + info.name) + '</div>' +
-        '</div>';
-      container.appendChild(toast);
-      setTimeout(function() { toast.classList.add('show'); }, 50);
-      setTimeout(function() { toast.classList.remove('show'); setTimeout(function() { toast.remove(); }, 500); }, 4200);
-    }
-
-    if (window._haptic && window._userHasInteracted) window._haptic.levelUp();
+  function showNotice(title, meta, medal) {
+    var box = document.getElementById('uni-toast-container') || document.getElementById('toastContainer');
+    if (!box) return;
+    var note = document.createElement('button');
+    note.type = 'button';
+    note.className = 'uni-toast with-medal';
+    note.innerHTML = '<span class="uni-toast-medal" style="' + medalStyle(medal) + '" aria-hidden="true"></span>' +
+      '<span class="uni-toast-content"><span class="uni-toast-title"></span><span class="uni-toast-meta"></span></span>';
+    note.querySelector('.uni-toast-title').textContent = title;
+    note.querySelector('.uni-toast-meta').textContent = meta;
+    note.addEventListener('click', function() { note.remove(); openCase('achievements'); });
+    box.setAttribute('role', 'status');
+    box.appendChild(note);
+    setTimeout(function() { note.classList.add('show'); }, 50);
+    setTimeout(function() { note.classList.remove('show'); setTimeout(function() { note.remove(); }, 500); }, NOTICE_TIME);
   }
 
   // ════════════════════════════════════════════════════════
@@ -569,16 +553,9 @@
     if (xpLvl) {
       var prestige = p.prestige || 0;
       var stars = prestige > 0 ? ' ' + (PRESTIGE_TIERS[Math.min(prestige,PRESTIGE_TIERS.length)-1]||PRESTIGE_TIERS[0]).icon : '';
-      xpLvl.textContent = 'LVL ' + level + ' · ' + info.name + stars;
-      xpLvl.style.color = info.color;
-      try {
-        if (info.color.startsWith('#')) {
-          var r2 = parseInt(info.color.slice(1,3),16), g2 = parseInt(info.color.slice(3,5),16), b2 = parseInt(info.color.slice(5,7),16);
-          xpLvl.style.background = 'rgba(' + r2 + ',' + g2 + ',' + b2 + ',0.1)';
-        } else {
-          xpLvl.style.background = info.color.replace(')', ',0.1)').replace('var(','rgba(').replace('--sub','107,122,144').replace('--accent','0,225,255');
-        }
-      } catch(e) {}
+      xpLvl.textContent = 'Level ' + level + ', ' + info.name + stars;
+      xpLvl.style.color = 'var(--accent)';
+      xpLvl.style.background = 'var(--wash)';
     }
   }
 
@@ -666,7 +643,7 @@
       if (daily.challenge.check(p)) {
         cs.dailyDone = true;
         addXp(daily.challenge.xp);
-        if (window.UniToast && window.UniToast.add) window.UniToast.add('Daily Challenge Complete!', '+' + daily.challenge.xp + ' XP', '📅', 'accent');
+        queueToast({ title: 'Today’s challenge is done', desc: daily.challenge.desc, xp: daily.challenge.xp });
         // Streak check
         if ((cs.dailyStreak || 0) >= 7) unlock('dedicated');
         updateChallengeHUD();
@@ -681,7 +658,7 @@
         cs.weeklyDone = true;
         cs.weeklyCount = (cs.weeklyCount || 0) + 1;
         addXp(weekly.challenge.xp);
-        if (window.UniToast && window.UniToast.add) window.UniToast.add('Weekly Challenge Complete!', '+' + weekly.challenge.xp + ' XP', '📆', 'accent');
+        queueToast({ title: 'This week’s challenge is done', desc: weekly.challenge.desc, xp: weekly.challenge.xp });
         if ((cs.weeklyCount || 0) >= 4) unlock('committed');
         saveProfile();
       }
@@ -711,8 +688,7 @@
     var cs = p._challengeState || {};
     var daily = getActiveDaily();
     var done = cs.dailyDone;
-    challengeHUD.innerHTML = '<span class="challenge-hud-icon">' + (done ? '✅' : '📅') + '</span>' +
-      '<span class="challenge-hud-text">' + (done ? 'Daily done!' : daily.challenge.desc) + '</span>';
+    challengeHUD.innerHTML = '<span class="challenge-hud-text">' + (done ? 'Today’s challenge is done' : 'Today’s challenge: ' + daily.challenge.desc) + '</span>';
     if (done) challengeHUD.classList.add('done');
     else challengeHUD.classList.remove('done');
   }
@@ -735,10 +711,11 @@
     inp.type = 'text';
     inp.maxLength = 20;
     inp.placeholder = 'Your name';
-    inp.style.cssText = 'flex:1;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:JetBrains Mono,monospace;font-size:12px;outline:none';
+    inp.className = 'gc-link-input';
+    inp.setAttribute('aria-label', 'Your name');
     var btn = document.createElement('button');
     btn.textContent = 'Join';
-    btn.style.cssText = 'padding:6px 14px;border-radius:8px;border:none;background:var(--accent);color:#06080f;font-family:JetBrains Mono,monospace;font-size:12px;cursor:pointer;font-weight:700';
+    btn.className = 'gc-link-submit';
     function submit() {
       var v = inp.value.trim().slice(0, 20);
       if (!v) return;
@@ -823,6 +800,7 @@
     caseOverlay.addEventListener('click', function(e) { if (e.target === caseOverlay) closeCase(); });
     caseOverlay.innerHTML =
       '<div class="gc-panel">' +
+        '<div class="gc-head"><h2 class="gc-title">Trophy case</h2><p class="gc-subtitle" id="gcSubtitle"></p></div>' +
         '<div class="gc-tabs">' +
           '<button class="gc-tab active" data-tab="achievements">Achievements</button>' +
           '<button class="gc-tab" data-tab="progress">Progress</button>' +
@@ -831,7 +809,7 @@
           '<button class="gc-tab" data-tab="nfts">NFTs</button>' +
         '</div>' +
         '<div class="gc-body" id="gcBody"></div>' +
-        '<div class="gc-close" id="gcClose">[ ESC or tap to close ]</div>' +
+        '<button type="button" class="gc-close pop-close" id="gcClose" aria-label="Close"></button>' +
       '</div>';
     document.body.appendChild(caseOverlay);
     caseOverlay.querySelectorAll('.gc-tab').forEach(function(tab) {
@@ -872,6 +850,9 @@
   function renderTab(tab) {
     var body = document.getElementById('gcBody');
     if (!body) return;
+    body.scrollTop = 0;
+    var p = getProfile();
+    document.getElementById('gcSubtitle').textContent = 'You have ' + countUnlocked(p) + ' of ' + ACHIEVEMENTS.length + ' trophies and ' + (p.xp || 0) + ' XP.';
     switch (tab) {
       case 'achievements': renderAchievementsTab(body); break;
       case 'progress':     renderProgressTab(body); break;
@@ -883,19 +864,15 @@
 
   function renderAchievementsTab(body) {
     var p = getProfile();
-    var total = ACHIEVEMENTS.length;
-    var unlocked = countUnlocked(p);
     var cats = ['explore','social','arcade','blog','milestone','meta'];
-    var catLabels = { explore:'Exploration', social:'Social', arcade:'Arcade', blog:'Blog / Scholar', milestone:'Milestone', meta:'Secret & Meta' };
-    var html = '<div class="gc-achv-header">' +
-      '<span class="gc-achv-count">' + unlocked + '/' + total + ' Achievements</span>' +
-      '</div>';
+    var catLabels = { explore:'Exploration', social:'Social', arcade:'Games', blog:'Reading', milestone:'Milestones', meta:'Secrets and mastery' };
+    var html = '';
 
     cats.forEach(function(cat) {
       var items = ACHIEVEMENTS.filter(function(a) { return a.cat === cat; });
       if (items.length === 0) return;
       var catUnlocked = items.filter(function(a) { return isUnlocked(p, a.id); }).length;
-      html += '<div class="gc-cat-label">' + catLabels[cat] + ' (' + catUnlocked + '/' + items.length + ')</div>';
+      html += '<div class="gc-cat-label">' + catLabels[cat] + ' <span>' + catUnlocked + ' of ' + items.length + '</span></div>';
       html += '<div class="gc-achv-grid">';
       // Sort: unlocked first, then by rarity desc
       items.sort(function(a, b) {
@@ -921,11 +898,10 @@
         }
         html += '<div class="gc-achv ' + (u ? 'unlocked' : 'locked') + ' ' + a.rarity + '">' +
           nftBadge +
-          '<div class="gc-achv-icon">' + (hidden ? '❓' : u ? a.icon : '🔒') + '</div>' +
-          '<div class="gc-achv-name">' + (hidden ? '???' : a.name) + '</div>' +
-          '<div class="gc-achv-desc">' + (hidden ? 'Hidden achievement' : a.desc) + '</div>' +
-          '<span class="gc-achv-rarity" style="color:' + meta.color + '">' + a.xp + ' XP</span>' +
-          (time ? '<div class="gc-achv-time">' + time + '</div>' : '') +
+          '<span class="gc-medal' + (hidden ? ' hidden' : '') + '" style="' + (hidden ? '' : medalStyle(a)) + '" aria-hidden="true"></span>' +
+          '<div class="gc-achv-name">' + (hidden ? 'Secret trophy' : a.name) + '</div>' +
+          '<div class="gc-achv-desc">' + (hidden ? 'Find out how to earn it' : a.desc) + '</div>' +
+          '<span class="gc-achv-rarity">' + (u ? 'Earned' + (time ? ' ' + time : '') : meta.label + ', ' + a.xp + ' XP') + '</span>' +
           '</div>';
       });
       html += '</div>';
@@ -938,14 +914,14 @@
     var isAnon = window.AuthManager.isAnonymous();
     var hasAuth = window.AuthManager.hasSession();
     if (hasAuth && !isAnon) {
-      return '<div class="gc-link-section"><div class="gc-link-status">🔗 Profile linked — your progress syncs across devices.</div></div>';
+      return '<div class="gc-link-section"><div class="gc-link-status">Your profile is linked. Your progress follows you to every device.</div></div>';
     }
     return '<div class="gc-link-section">' +
-      '<div class="gc-section-title" style="margin-top:16px">Save Your Progress</div>' +
-      '<div class="gc-link-desc">Link your profile to access XP, achievements, and scores on any device.</div>' +
+      '<div class="gc-section-title">Keep your progress</div>' +
+      '<div class="gc-link-desc">Link your email or LinkedIn, and your trophies and scores follow you to every device.</div>' +
       '<div class="gc-link-actions">' +
-        '<button class="gc-link-btn gc-link-email" id="gcLinkEmail">📧 Link Email</button>' +
-        '<button class="gc-link-btn gc-link-linkedin" id="gcLinkLinkedIn">🔗 Link LinkedIn</button>' +
+        '<button class="gc-link-btn gc-link-email" id="gcLinkEmail">Link email</button>' +
+        '<button class="gc-link-btn gc-link-linkedin" id="gcLinkLinkedIn">Link LinkedIn</button>' +
       '</div>' +
       '<div class="gc-link-form" id="gcLinkEmailForm" style="display:none">' +
         '<input type="email" class="gc-link-input" id="gcLinkEmailInput" placeholder="your@email.com" maxlength="100">' +
@@ -1019,30 +995,30 @@
       branchHtml += '<div class="gc-branch">' +
         '<div class="gc-branch-label">' + label + ' <span class="gc-branch-tier">' + b.tierName + '</span></div>' +
         '<div class="gc-branch-bar"><div class="gc-branch-fill gc-branch-' + bId + '" style="width:' + b.pct + '%"></div></div>' +
-        '<div class="gc-branch-stat">' + b.unlocked + '/' + b.total + '</div>' +
+        '<div class="gc-branch-stat">' + b.unlocked + ' of ' + b.total + '</div>' +
         '</div>';
     });
 
     var canPrestige = level >= 20;
 
     var html = '<div class="gc-progress-header">' +
-      '<div class="gc-level-big" style="color:' + info.color + '">LVL ' + level + (stars ? ' ' + stars : '') + '</div>' +
+      '<div class="gc-level-big">Level ' + level + (stars ? ' ' + stars : '') + '</div>' +
       '<div class="gc-level-name">' + info.name + '</div>' +
       '</div>' +
       '<div class="gc-xp-section">' +
-        '<div class="gc-xp-bar"><div class="gc-xp-fill" style="width:' + pct + '%;background:' + info.color + '"></div></div>' +
-        '<div class="gc-xp-label">' + (p.xp||0) + ' / ' + info.xpCeil + ' XP</div>' +
+        '<div class="gc-xp-bar"><div class="gc-xp-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="gc-xp-label">' + (p.xp||0) + ' of ' + info.xpCeil + ' XP to the next level</div>' +
       '</div>' +
       '<div class="gc-stats-row">' +
-        '<div class="gc-stat"><div class="gc-stat-val">' + (p.xp||0) + '</div><div class="gc-stat-lbl">Total XP</div></div>' +
-        '<div class="gc-stat"><div class="gc-stat-val">' + countUnlocked(p) + '</div><div class="gc-stat-lbl">Achievements</div></div>' +
+        '<div class="gc-stat"><div class="gc-stat-val">' + (p.xp||0) + '</div><div class="gc-stat-lbl">Points (XP)</div></div>' +
+        '<div class="gc-stat"><div class="gc-stat-val">' + countUnlocked(p) + '</div><div class="gc-stat-lbl">Trophies</div></div>' +
         '<div class="gc-stat"><div class="gc-stat-val">' + (p.visits||1) + '</div><div class="gc-stat-lbl">Visits</div></div>' +
-        '<div class="gc-stat"><div class="gc-stat-val">' + (parseInt(_lsGet('streak','0'))) + '</div><div class="gc-stat-lbl">Streak</div></div>' +
+        '<div class="gc-stat"><div class="gc-stat-val">' + (parseInt(_lsGet('streak','0'))) + '</div><div class="gc-stat-lbl">Days in a row</div></div>' +
       '</div>' +
-      '<div class="gc-section-title">Skill Branches</div>' +
+      '<div class="gc-section-title">Skills</div>' +
       branchHtml +
-      (canPrestige ? '<button class="gc-prestige-btn" id="gcPrestigeBtn">⭐ Prestige (Reset to Level 1, keep achievements, earn XP faster)</button>' : '') +
-      '<div class="gc-share-row"><button class="gc-share-btn" id="gcShareBtn"><i class="fa-solid fa-share" style="margin-right:4px"></i>Share Progress</button></div>' +
+      (canPrestige ? '<button class="gc-prestige-btn" id="gcPrestigeBtn">Start again at level 1, keep your trophies, and earn points faster</button>' : '') +
+      '<div class="gc-share-row"><button class="gc-share-btn" id="gcShareBtn">Share my progress</button></div>' +
       buildLinkIdentityHtml();
 
     body.innerHTML = html;
@@ -1065,32 +1041,32 @@
     var daily = getActiveDaily();
     var weekly = getActiveWeekly();
 
-    var html = '<div class="gc-section-title">Daily Challenge</div>' +
-      '<div class="gc-challenge ' + (cs.dailyDone ? 'done' : '') + '">' +
-        '<div class="gc-challenge-icon">' + (cs.dailyDone ? '✅' : '📅') + '</div>' +
+    var html = '<div class="gc-section-title">Today</div>' +
+      '<div class="gc-challenge ' + (cs.dailyDone ? 'done' : 'locked') + '">' +
+        '<span class="gc-medal" style="' + medalStyle(ACHV_MAP.dedicated) + '" aria-hidden="true"></span>' +
         '<div class="gc-challenge-body">' +
           '<div class="gc-challenge-desc">' + daily.challenge.desc + '</div>' +
-          '<div class="gc-challenge-xp">+' + daily.challenge.xp + ' XP</div>' +
+          '<div class="gc-challenge-xp">' + (cs.dailyDone ? 'Done, ' : '') + '+' + daily.challenge.xp + ' XP</div>' +
         '</div>' +
       '</div>' +
-      '<div class="gc-challenge-streak">Daily Streak: ' + (cs.dailyStreak || 0) + ' 🔥</div>' +
-      '<div class="gc-section-title">Weekly Challenge</div>' +
-      '<div class="gc-challenge ' + (cs.weeklyDone ? 'done' : '') + '">' +
-        '<div class="gc-challenge-icon">' + (cs.weeklyDone ? '✅' : '📆') + '</div>' +
+      '<div class="gc-challenge-streak">Days in a row: ' + (cs.dailyStreak || 0) + '</div>' +
+      '<div class="gc-section-title">This week</div>' +
+      '<div class="gc-challenge ' + (cs.weeklyDone ? 'done' : 'locked') + '">' +
+        '<span class="gc-medal" style="' + medalStyle(ACHV_MAP.committed) + '" aria-hidden="true"></span>' +
         '<div class="gc-challenge-body">' +
           '<div class="gc-challenge-desc">' + weekly.challenge.desc + '</div>' +
-          '<div class="gc-challenge-xp">+' + weekly.challenge.xp + ' XP</div>' +
+          '<div class="gc-challenge-xp">' + (cs.weeklyDone ? 'Done, ' : '') + '+' + weekly.challenge.xp + ' XP</div>' +
         '</div>' +
       '</div>' +
-      '<div class="gc-challenge-streak">Weeklies Completed: ' + (cs.weeklyCount || 0) + '</div>';
+      '<div class="gc-challenge-streak">Weekly challenges done so far: ' + (cs.weeklyCount || 0) + '</div>';
     body.innerHTML = html;
   }
 
   function renderLeaderboardTab(body) {
     var html = '<div class="gc-lb-tabs">' +
-      '<button class="gc-lb-tab active" data-lb="alltime">All-Time</button>' +
+      '<button class="gc-lb-tab active" data-lb="alltime">All time</button>' +
       '<button class="gc-lb-tab" data-lb="weekly">Weekly</button>' +
-      '<button class="gc-lb-tab" data-lb="arcade">Arcade</button>' +
+      '<button class="gc-lb-tab" data-lb="arcade">Games</button>' +
       '</div>' +
       '<div class="gc-lb-body" id="gcLbBody"><div class="gc-lb-loading">Loading...</div></div>';
     body.innerHTML = html;
@@ -1114,24 +1090,23 @@
 
     fetchLeaderboard(type, function(data) {
       if (!data || data.length === 0) {
-        lbBody.innerHTML = '<div class="gc-lb-empty">No entries yet. Be the first!</div>';
+        lbBody.innerHTML = '<div class="gc-lb-empty">No names yet. Yours can be the first.</div>';
         return;
       }
       var myName = getPlayerName();
-      var medals = ['🥇','🥈','🥉'];
       var scoreKey = type === 'arcade' ? 'total_arcade_score' : 'xp';
       var html = '<div class="gc-lb-list">';
       data.forEach(function(row, i) {
         var isMe = myName && row.player_name === myName;
-        var rank = i < 3 ? medals[i] : '#' + (i + 1);
+        var place = ['gold', 'silver', 'bronze'][i] || '';
         var prestigeStars = '';
         for (var s = 0; s < (row.prestige || 0); s++) prestigeStars += '⭐';
         var _esc = function(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
         html += '<div class="gc-lb-row' + (isMe ? ' gc-lb-me' : '') + '">' +
-          '<span class="gc-lb-rank">' + rank + '</span>' +
+          '<span class="gc-lb-rank ' + place + '">' + (i + 1) + '</span>' +
           '<span class="gc-lb-name">' + _esc(row.player_name) + (prestigeStars ? ' ' + prestigeStars : '') + '</span>' +
           '<span class="gc-lb-score">' + (parseInt(row[scoreKey]) || 0) + (type === 'arcade' ? ' pts' : ' XP') + '</span>' +
-          '<span class="gc-lb-lvl">LVL ' + (parseInt(row.level) || 1) + '</span>' +
+          '<span class="gc-lb-lvl">Level ' + (parseInt(row.level) || 1) + '</span>' +
           '</div>';
       });
       html += '</div>';
@@ -1175,7 +1150,7 @@
     } else {
       navigator.clipboard.writeText(text).then(function() {
         var btn = document.getElementById('gcShareBtn');
-        if (btn) { btn.textContent = '✓ Copied!'; setTimeout(function() { if (btn) btn.innerHTML = '<i class="fa-solid fa-share" style="margin-right:4px"></i>Share Progress'; _shareInProgress = false; }, 2000); }
+        if (btn) { btn.textContent = 'Copied'; setTimeout(function() { if (btn) btn.innerHTML = 'Share my progress'; _shareInProgress = false; }, 2000); }
         else { _shareInProgress = false; }
       }).catch(function() { _shareInProgress = false; });
     }
@@ -1457,6 +1432,7 @@
     updateXpUI: updateXpUI,
     checkChallengeProgress: checkChallengeProgress,
     ACHIEVEMENTS: ACHIEVEMENTS,
+    MEDALS: MEDALS,
     LEVELS: LEVELS
   };
 

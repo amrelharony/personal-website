@@ -290,10 +290,10 @@
     ov.id = 'passkeyOverlay';
     ov.addEventListener('click', e => { if (e.target === ov) closeOverlay(); });
     ov.innerHTML = `<div class="pk-panel">
+      <button type="button" class="pk-close pop-close" onclick="window._closePasskey()" aria-label="Close"></button>
       <div class="pk-header">
-        <div class="pk-shield">🔐</div>
-        <div class="pk-title">Biometric Passkeys</div>
-        <div class="pk-subtitle">WebAuthn · FIDO2 · Passwordless</div>
+        <h2 class="pk-title">Passkey</h2>
+        <p class="pk-subtitle">Protect your scores with your fingerprint or face. No password.</p>
       </div>
       <div class="pk-body" id="pkBody"></div>
       <div class="pk-footer">
@@ -302,7 +302,6 @@
           <span class="pk-chip"><i class="fa-solid fa-shield-halved"></i> ECDSA P-256</span>
           <span class="pk-chip"><i class="fa-solid fa-lock"></i> No Passwords</span>
         </div>
-        <div class="pk-close" onclick="window._closePasskey()">[ ESC or tap to close ]</div>
       </div>
     </div>`;
     document.body.appendChild(ov);
@@ -373,24 +372,24 @@
       body.innerHTML = `
         <div class="pk-state pk-new">
           <div class="pk-state-icon">🛡️</div>
-          <div class="pk-state-title">Secure Your Wallet</div>
-          <div class="pk-state-desc">Create a passwordless account using your device's native biometrics. Your arcade scores and identity are cryptographically bound to your fingerprint or face — the same technology used in FinTech banking apps.</div>
+          <div class="pk-state-title">Make a passkey for this site</div>
+          <div class="pk-state-desc">Your device signs you in with your fingerprint, your face or its PIN, as a banking app does. It protects your name and your scores in the games.</div>
         </div>
         <div class="pk-name-input">
-          <label class="pk-label" for="pkName">Display Name</label>
+          <label class="pk-label" for="pkName">Your name</label>
           <input class="pk-input" id="pkName" type="text" placeholder="${escHtml(getDisplayName())}" maxlength="30" autocomplete="off" spellcheck="false">
         </div>
         <div class="pk-actions">
           <button class="pk-btn pk-btn-primary" onclick="window._passkeyRegister()">
             <i class="fa-solid fa-fingerprint"></i>
-            <span>Create Passkey</span>
+            <span>Create a passkey</span>
           </button>
         </div>
         <div class="pk-features">
-          <div class="pk-feat"><i class="fa-solid fa-face-smile"></i><span>FaceID / TouchID / Windows Hello</span></div>
-          <div class="pk-feat"><i class="fa-solid fa-key"></i><span>No passwords — cryptographic keys only</span></div>
-          <div class="pk-feat"><i class="fa-solid fa-database"></i><span>Credentials stored in your Data Lake</span></div>
-          <div class="pk-feat"><i class="fa-solid fa-trophy"></i><span>Verified badge on arcade leaderboards</span></div>
+          <div class="pk-feat"><i class="fa-solid fa-face-smile"></i><span>Works with Face ID, Touch ID and Windows Hello</span></div>
+          <div class="pk-feat"><i class="fa-solid fa-key"></i><span>There is no password that could be stolen</span></div>
+          <div class="pk-feat"><i class="fa-solid fa-database"></i><span>The secret key stays with your device</span></div>
+          <div class="pk-feat"><i class="fa-solid fa-trophy"></i><span>A verified sign beside your name in the arcade</span></div>
         </div>`;
     }
   }
@@ -454,7 +453,7 @@
       if (window.VDna) window.VDna.addXp(50);
       renderBody();
     } catch (err) {
-      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-fingerprint"></i><span>Create Passkey</span>'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-fingerprint"></i><span>Create a passkey</span>'; }
       if (err.name !== 'NotAllowedError') {
         if (window.UniToast && window.UniToast.add) {
           window.UniToast.add('Passkey Error', err.message || 'Registration failed', '⚠️', 'warn');
