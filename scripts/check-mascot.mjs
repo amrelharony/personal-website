@@ -282,6 +282,16 @@ test("every reaction is complete and runs from beginning to end", async () => {
   assert.equal(views.length, 12);
   for (const view of views) for (const net of view) if (views.filter(other => other.includes(net)).length === 1) heads.add(view);
   assert.equal(heads.size, 12, "Every head is seen somewhere");
+  // His lids go down before his head does.
+  const [ahead, lower] = [0, .4].map(down => {
+    const amr = figure();
+    amr.aim(REST);
+    for (let time = 0; time < 1400; time += 8) { if (time % 80 === 0) amr.look(0, 0, 0, 0, [0, down]); amr.step(8); }
+    drawn.clear();
+    amr.draw(context, VIEW, 120, 144, false);
+    return new Set(drawn);
+  });
+  assert.equal([...lower].filter(net => !ahead.has(net)).length, 1, "He lowers his lids when he looks down a little");
 
   for (const [far, how] of [[-1484], [700], [-1484, { board: true }], [1484, { board: true, rolling: true }], [-4600, { board: true, leaving: true }]]) {
     const amr = figure();
@@ -562,6 +572,9 @@ test("nobody has to wait for his answer", async () => {
   looks.length = 0;
   await scroll(1.1, 100);
   assert(looks.length && looks[0][1] > 800, "He looks down with the page");
+  await pass(190);
+  await scroll(1.1, 100);
+  assert(looks.every(([, y]) => y > 800), "And he doesn't look up between two turns of the wheel");
   await scroll(-1.1, 60);
   assert(looks.at(-1)[1] < 400, "And up again");
   await pass(9000);

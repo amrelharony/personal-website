@@ -157,14 +157,14 @@
     // Plays one of these reactions, unless something more important is going on. field: where the visitor types, if it is about that.
     // from: the thing or the place that gives him something to catch.
     function act(level, names, field, from) {
-      const time = now(), age = mine ? time - mine.at : Infinity, pause = level === REMARK ? 3200 - 2200 * lively() : isTurned(names[0]) ? 7000 : 20000;
-      if (level < POINT && (amr.playing && !(level === REMARK && isTurned(amr.playing)) || time - movedAt < 400 || time - pressedAt < 1500 || time - quietSince < pause)) return false;
+      const time = now(), age = mine ? time - mine.at : Infinity, pause = level === REMARK ? 1500 - 1100 * lively() : isTurned(names[0]) ? 7000 : 20000;
+      if (level < POINT && (amr.playing && !(level === REMARK && isTurned(amr.playing)) || time - movedAt < 250 || time - pressedAt < 900 || time - quietSince < pause)) return false;
       // He points at the next thing when the best part of his last answer is over.
-      const over = level === POINT && mine?.level === ANSWER && age > 1000 && mine.name !== 'walk' && !HELPS.has(mine.name);
+      const over = level === POINT && mine?.level === ANSWER && age > 480 && mine.name !== 'walk' && !HELPS.has(mine.name);
       if (amr.playing && !over && level < (mine?.level || FLIGHT)) return false;
       if (!free() || level < FLIGHT && typing(field) || cover()) return false;
       // One answer may be seen before the next one comes.
-      if (level === mine?.level && age < 380) { later('next', 380 - age, () => act(level, names, field, from)); return true; }
+      if (level === mine?.level && age < 230) { later('next', 230 - age, () => act(level, names, field, from)); return true; }
       const name = pick(names);
       if (!name) return false;
       if (level > POINT) lower();
@@ -215,7 +215,7 @@
     // One small movement for what happens again and again, such as page after page.
     let signedAt = -Infinity, signs = 0;
     function sign() {
-      if (!free() || now() - signedAt < 160) return;
+      if (!free() || now() - signedAt < 110) return;
       signedAt = now();
       if (++signs % 2) amr.nudge('nod', .6);
       else amr.nudge('beat', 'left');
@@ -295,7 +295,7 @@
     // Resolves to false if something else came first.
     async function makeRoom() {
       if (!free() || cover()) return;
-      if (amr.playing === 'walk') return later('room', 400, makeRoom);
+      if (amr.playing === 'walk') return later('room', 250, makeRoom);
       const area = r => Math.max(0, r.right - r.left) * Math.max(0, r.bottom - r.top), home = box().left - at, name = host.querySelector('.amr-caption');
       const hides = (part, far, much) => {
         const { left: from, top, bottom, width, height } = part.getBoundingClientRect(), left = from + far - at;
@@ -331,10 +331,11 @@
       if (!aloft) { aloft = true; bring(['wind', 'air']); }
       if (!free()) return;
       clearTimeout(timers.hover);
+      clearTimeout(timers.title);
       amr.ride(speed);
-      if (gap > 200 || time - headed > 150) { headed = time; see(innerWidth - 300 + at, innerHeight + (step < 0 ? -600 : 240)); }        // he looks the way the page goes
-      if (Math.abs(speed) > .8 && Math.abs(way) > .3 && time - began > 100 && time > nextFlight) fly(Math.abs(speed), speed < 0, time);
-      later('land', flight ? Math.max(260, (flight.fast ? 900 : 560) - (time - flight.off)) : 160, land);       // so long that it can be seen
+      if (gap > 200 || time - headed > 90) { headed = time; see(innerWidth - 300 + at, innerHeight + (step < 0 ? -600 : 240)); }        // he looks the way the page goes
+      if (Math.abs(speed) > .7 && Math.abs(way) > .2 && time - began > 60 && time > nextFlight) fly(Math.abs(speed), speed < 0, time);
+      later('land', flight ? Math.max(150, (flight.fast ? 640 : 400) - (time - flight.off)) : 110, land);       // so long that it can be seen
     });
     function fly(fast, up, time) {
       const all = Math.abs(way) / (time - began) * 1000;          // a flick of the finger is only fast for a moment
@@ -344,20 +345,20 @@
       else if (same && time - (flight.slow ||= time) < (flight.fast === 2 ? 450 : 1800)) next = flight.fast;
       if (same && next === flight.fast) return;
       const name = pick(FLIGHTS[next][+up]);
-      nextFlight = time + 400;
+      nextFlight = time + 260;
       if (name && act(FLIGHT, [name])) flight = { name, up, fast: next, slow: 0, off: flight?.off ?? time, ran: flight?.ran || next === 2 };
     }
     function land() {
       const { name = '', off = now(), ran } = flight || {}, tired = ran || now() - off > 6000;
       amr.ride(0);
       flight = null;
-      glimpse();
+      later('title', 150, glimpse);
       const settle = () => {
-        later('stay', 450, stay);
-        later('room', 220, async () => {
+        later('stay', 200, stay);
+        later('room', 130, async () => {
           const walked = await makeRoom();
           if (walked === false) return;
-          if (walked) later('stay', 200, stay);
+          if (walked) later('stay', 120, stay);
           const end = scrollY + innerHeight > document.documentElement.scrollHeight - 4;
           if (tired) answer(['phew']);
           else if (end && !visit.thanked && now() > 15000) visit.thanked = answer(['thanks']);
@@ -383,7 +384,7 @@
       if (next === topic) return;
       topic = next;
       topicSince = now();
-      later('stay', 450, stay);
+      later('stay', 200, stay);
     }, { rootMargin: '-42% 0px -42% 0px' });
     for (const [name, { at }] of Object.entries(TOPICS)) for (const el of document.querySelectorAll(at)) { topicOf.set(el, name); sections?.observe(el); }
     let scene = null, presented = false;
@@ -392,7 +393,7 @@
       const r = !presented && scene?.getBoundingClientRect();
       if (r && r.top < innerHeight * .6 && r.bottom > innerHeight * .4 && (presented = act(REMARK, ['present']))) return;
       if (!topic || visit.seen.includes(topic)) return;
-      if (now() - topicSince < 400 || !act(REMARK, TOPICS[topic].stays)) { if (free()) later('stay', 600, stay); return; }       // as soon as he may
+      if (now() - topicSince < 180 || !act(REMARK, TOPICS[topic].stays)) { if (free()) later('stay', 220, stay); return; }       // as soon as he may
       visit.seen.push(topic);
       save();
     }
@@ -401,7 +402,7 @@
       const r = [...inside].at(-1)?.querySelector('h1,h2,h3')?.getBoundingClientRect();
       if (r?.width && r.top > 0 && r.bottom < innerHeight && free()) see(...middle(r));
     }
-    on(document, 'amr:scene', e => { scene = e.target; later('stay', 700, stay); });
+    on(document, 'amr:scene', e => { scene = e.target; later('stay', 320, stay); });
     function interest() {
       const [name, much] = Object.entries(visit.liked).filter(([name]) => TOPICS[name]).sort((a, b) => b[1] - a[1])[0] || ['', 0];
       return much > 8 ? name : '';
@@ -411,7 +412,7 @@
 
     let nextFar = 0, last = null, turned = 0, nextFright = 0, near = 0, was = { x: 0, y: 0, time: 0 }, swift = 0, nextClose = 0;
     // The pointer passes many links on its way. Where it slows down, it means one.
-    const slows = () => swift < .4 || now() - was.time > 50;
+    const slows = () => swift < .4 || now() - was.time > 36;
     function look(px, py) {
       if (!free()) return;
       const [x] = middle(box());
@@ -461,7 +462,7 @@
     // Who stays right beside him has his full attention.
     function beside(so) {
       if (!so) { clearTimeout(timers.close); timers.close = 0; }
-      else if (!timers.close) later('close', 280, () => { if (now() > nextClose && answer(['lean-in'])) nextClose = now() + 25000; });
+      else if (!timers.close) later('close', 150, () => { if (now() > nextClose && answer(['lean-in'])) nextClose = now() + 25000; });
     }
     // On which side of him the visitor is, and since when. After a while there he turns to that side with his whole body, see tick().
     let side = '', sideSince = 0, nextTurn = 0;
@@ -488,15 +489,15 @@
       if (thing === under) return;
       under = thing;
       clearTimeout(timers.hover);
-      if (finger && !thing) later('lower', 600, lower);
+      if (finger && !thing) later('lower', 320, lower);
       else clearTimeout(timers.lower);
       if (thing?.href) bring(['skate']);
-      if (thing && thing !== known) later('hover', 70, notice);
+      if (thing && thing !== known) later('hover', 40, notice);
     }
     function notice() {
       if (!under) return;
       if (slows() && pointTo(was.x, was.y, under)) { known = under; later('known', 6000, () => { known = null; }); }
-      else later('hover', slows() ? 250 : 40, notice);
+      else later('hover', slows() ? 110 : 30, notice);
     }
     // For what is at the very top or at the very bottom of the window he makes himself tall or small at first, but not every time.
     let nextStretch = 0;
@@ -508,17 +509,17 @@
       finger = true;
       amr.point(x, y);
       later('tired', 7000, lower);
-      if (name === far) { nextStretch = now() + 20000; later('reach', 1100, () => { if (finger && mine?.name === far) act(POINT, ['there']); }); }
+      if (name === far) { nextStretch = now() + 20000; later('reach', 780, () => { if (finger && mine?.name === far) act(POINT, ['there']); }); }
       return true;
     }
     function lower() {
       if (!finger) return;
       finger = false;
-      nextPoint = now() + 700;
+      nextPoint = now() + 240;
       clearTimeout(timers.lower);
       clearTimeout(timers.tired);
       freeze(false);
-      later('finger', 500, () => amr.point());
+      later('finger', 300, () => amr.point());
     }
 
     // When a scene or the knob of a slider is dragged he helps: he pushes to the left and pulls to the right, and he leans with it.
@@ -542,7 +543,7 @@
       stir(Math.abs(dx) / 4000);
       see(e.clientX, e.clientY);
       const name = grip.course < 0 ? 'push' : 'pull';
-      if (grip.way > 24 && Math.abs(grip.course) > 12 && mine?.name !== name && now() - grip.since > (helps ? 420 : 50) && act(ANSWER, [name])) grip.since = now();
+      if (grip.way > 24 && Math.abs(grip.course) > 12 && mine?.name !== name && now() - grip.since > (helps ? 260 : 40) && act(ANSWER, [name])) grip.since = now();
       pull(dx / (helps ? 140 : 45));
     }
     function pull(much) {
@@ -566,7 +567,7 @@
     on(document, 'click', e => {
       if (host.contains(e.target)) return;
       clearTimeout(timers.hover);
-      later('cover', 180, uncover);
+      later('cover', 90, uncover);
       const thing = e.target.closest?.(CONTROL), time = now();
       // Many clicks in a hurry are too loud for him.
       rush = [...rush.filter(at => time - at < 2200), time];
@@ -593,12 +594,12 @@
     function uncover() {
       if (!free()) return;
       const top = cover();
-      if (top) { over = top; return later('cover', 250, uncover); }
+      if (top) { over = top; return later('cover', 140, uncover); }
       const names = over && Object.entries(AFTER).find(([at]) => over.closest(at))?.[1];
       over = null;
       if (names) told(names);
     }
-    on(document, 'keyup', () => later('cover', 180, uncover));
+    on(document, 'keyup', () => later('cover', 90, uncover));
     on(document, 'contextmenu', e => { if (!host.contains(e.target)) answer(['doubt']); });
 
     // What the scenes and tools of the page tell him.
@@ -607,7 +608,7 @@
     on(window, 'amr:book', e => told(e.detail > 2 ? ['love', 'clap', 'cheer'] : ['wink', 'approve', 'nod']));
     on(document, 'amr:review', e => {
       toldAt = now();
-      later('sum', 160, () => {
+      later('sum', 110, () => {
         const was = short;
         short = e.detail < 0;
         if (now() - activeAt < 1500) told(short ? ['oops', 'stop', 'doubt', 'no', 'hot'] : was ? ['phew'] : ['impressed', 'approve', 'thumbs', 'snap']);
@@ -615,13 +616,13 @@
     });
     on(window, 'amr:theme', () => {
       toldAt = now();
-      later('theme', 60, () => told(document.documentElement.dataset.amrTheme === 'dark' ? ['torch', 'light'] : ['shades', 'shade']));
+      later('theme', 30, () => told(document.documentElement.dataset.amrTheme === 'dark' ? ['torch', 'light'] : ['shades', 'shade']));
     });
     on(window, 'amr:scene-open', () => told(['ta-da', 'present', 'wow']));
     let nextPrize = 0;                    // several of them can come at once, and they never interrupt him
     on(window, 'AmrOS:AchievementUnlocked', function prize() {
       if (now() < nextPrize) return;
-      if (amr.playing) later('prize', 700, prize);
+      if (amr.playing) later('prize', 350, prize);
       else if (answer(['cheer', 'thumbs', 'clap'])) nextPrize = now() + 30000;
     });
     on(window, 'offline', () => told(['oops', 'sorry']));
@@ -637,11 +638,11 @@
       if (e.target === host || !e.target.matches?.(':focus-visible') || !e.target.closest(CONTROL)) return;
       const [x, y] = middle(e.target.getBoundingClientRect());
       look(x, y);
-      if (e.target.matches(TEXT)) later('field', 60, () => {
+      if (e.target.matches(TEXT)) later('field', 40, () => {
         // Some fields are there for a moment only, and some come with a press that he has answered already.
         if (document.activeElement === e.target && (pressed === e.target || now() - pressedAt > 700)) answer(['listen'], e.target);
       });
-      else later('hover', 160, () => { if (document.activeElement === e.target) pointTo(...middle(e.target.getBoundingClientRect()), e.target); });
+      else later('hover', 90, () => { if (document.activeElement === e.target) pointTo(...middle(e.target.getBoundingClientRect()), e.target); });
     });
     // From the second letter on he types along, for as long as letters come, but not for more than a few seconds. In a search field he
     // takes his magnifying glass.
@@ -658,12 +659,12 @@
       }
       if (!field.matches?.(TEXT) || !free()) return;
       see(...middle(field.getBoundingClientRect()));
-      later('typed', 1100, () => { typist = keys = 0; done('type'); });
+      later('typed', 850, () => { typist = keys = 0; done('type'); });
       if (mine?.name === 'type') { amr.nudge('tap', 1); if (now() - typist > 9000) done('type'); return; }
       if (++keys > 1 && !typist && field === document.activeElement && now() - toldAt > 150 && answer([field.matches(SEARCH) ? 'search' : window.AmrParts.ready('type') ? 'type' : 'noted'], field)) typist = now();
     });
     on(document, 'change', e => { if (e.target.matches?.('select')) answer(['search', 'salute', 'approve']); });
-    on(document, 'submit', e => later('submit', 180, () => answer(e.target.querySelector?.('[type=email]') ? ['mail'] : ['good-luck', 'salute'])));
+    on(document, 'submit', e => later('submit', 80, () => answer(e.target.querySelector?.('[type=email]') ? ['mail'] : ['good-luck', 'salute'])));
     on(document, 'invalid', () => { if (now() - toldAt > 300) told(['oops', 'doubt']); }, true);          // one event for every field with a mistake
     // What is copied flies to him as well.
     on(document, 'copy', () => {
@@ -674,7 +675,7 @@
     on(document, 'selectionchange', () => {
       const words = document.getSelection();
       if (!words?.rangeCount || words.isCollapsed) return clearTimeout(timers.select);
-      later('select', 350, () => {
+      later('select', 220, () => {
         const r = words.rangeCount && !words.isCollapsed && words.getRangeAt(0).getBoundingClientRect();
         if (!r?.width || now() < nextSelect || typing()) return;
         nextSelect = now() + 15000;
@@ -716,19 +717,19 @@
       if (mine.name === 'doze') { freeze(true); later('nap', 40000, () => freeze(false)); }
     }
     on(window, 'resize', () => {
-      later('room', 300, makeRoom);
+      later('room', 180, makeRoom);
       if (Math.abs(innerWidth - wide) < 80) return;
       wide = innerWidth;
       if (now() < nextWobble || !matchMedia('(pointer: fine)').matches) return;
       nextWobble = now() + 20000;
-      later('wobble', 120, () => answer(['balance']));
+      later('wobble', 70, () => answer(['balance']));
     });
     let hiddenAt = 0;
     on(document, 'visibilitychange', () => {
       if (document.hidden) { hiddenAt = now(); save(); return; }
       const away = now() - hiddenAt;
       activeAt = now();
-      if (away > 5000) later('back', 160, () => answer(left ? ['welcome-back', 'ta-da', 'peekaboo', 'hello'] : ['peekaboo', 'ta-da', 'welcome-back']));
+      if (away > 5000) later('back', 90, () => answer(left ? ['welcome-back', 'ta-da', 'peekaboo', 'hello'] : ['peekaboo', 'ta-da', 'welcome-back']));
       left = false;
     });
 
