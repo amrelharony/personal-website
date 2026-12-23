@@ -503,7 +503,7 @@
         angle = mix(upper, fore, f); from = a.elbow;
       } else {
         dx = x - sx; dy = y - sy;
-        const more = (dx * ux + dy * uy) * longer;
+        const more = Math.max(0, dx * ux + dy * uy) * longer;          // the shoulder itself never gets longer
         dx += more * ux; dy += more * uy;
         angle = mix(a.turn, upper, weight[i * 3 + 2]); from = a.shoulder;
       }
@@ -514,6 +514,7 @@
     };
   }
 
+  const closest = (angle, to) => angle - 2 * PI * Math.round((angle - to) / (2 * PI));      // the same angle, counted on from another one
   const bodyOf = state => state.body || (state.right === 'pocket' ? 'pocket' : 'free');
   const inside = (body, side) => data.bodies[body].arms.includes(side);
   const POCKETS = { pocket: 1, pockets: 1 }, SHUT = new Set(['doze', 'laugh', 'sneeze', 'stretch', 'dizzy']);
@@ -549,7 +550,7 @@
     function arm(name) {
       const p = poses[name];
       return {
-        pose: name, drawing: p.like, next: '', age: 0, since: 0, from: p.fore, over: 0, near: 0, aimUpper: p.upper, aimFore: p.fore, turn: 0, held: 0,
+        pose: name, drawing: p.like, next: '', age: 0, since: 0, done: 1, from: p.fore, over: 0, near: 0, aimUpper: p.upper, aimFore: p.fore, turn: 0, held: 0,
         upper: spring(p.upper, [11.5, .86]), fore: spring(p.fore, [12.5, .8]), hand: spring(p.hand, [15, .62]),
         upperLong: spring(p.upperLong, [11, 1]), foreLong: { ...spring(p.foreLong, [11, 1]), now: p.foreLong }, handLong: spring(p.handLong, [11, 1]),
         along: spring(p.seat[0], [11.5, .95]), across: spring(p.seat[1], [11.5, .95]),
@@ -674,7 +675,7 @@
       const { seat } = p.arm || waiting > 170 || stance.now === bodyOf(state) ? p : poses.hang;      // the shoulders of a whole figure come just before it
       follow(a.along, seat[0], dt);
       follow(a.across, seat[1], dt);
-      const whole = to - a.from, done = abs(whole) < .3 ? a.since / 160 : clamp((a.fore.x - a.from) / whole);
+      const whole = to - a.from, done = a.done = abs(whole) < .3 ? a.since / 160 : clamp((a.fore.x - a.from) / whole);
       a.foreLong.now = a.foreLong.x * (1 - a.near * sin(PI * clamp(done)) * clamp((abs(whole) - .9) / 1.2));    // it comes towards us on the way
       if (a.next) {
         a.age += ms;
@@ -695,7 +696,11 @@
       if (stance.age < stance.ms * 1.6) return;
       const settled = side => { const a = arms[side], p = poses[a.pose], near = POCKETS[want] ? .16 : .3; return abs(a.fore.x - p.fore - a.over) < near && abs(a.upper.x - p.upper) < near && abs(a.fore.v) < near * 15; };
       if (first(want) ? waiting < 620 && !data.bodies[want].arms.every(settled) : !first(now) && waiting < 105) return;
-      for (const side of ['left', 'right']) if (inside(now, side) && !inside(want, side)) { const a = arms[side]; a.drawing = poses[now + ':' + side].like; a.next = ''; }
+      // His arms come out of the picture with the hands they had in it, or already with the next ones if they are well on the way.
+      for (const side of ['left', 'right']) if (inside(now, side) && !inside(want, side)) {
+        const a = arms[side], p = poses[a.pose];
+        a.drawing = p.arm && a.done > p.comes ? p.like : poses[now + ':' + side].like; a.next = '';
+      }
       if (!through) waiting = 0;
       change(stance, want, through ? 60 : 90);
     }
@@ -758,10 +763,10 @@
         const inner = Math.acos(clamp((one * one * much * much + long * long - two * two * much * much) / (2 * one * much * long), -1, 1));
         const base = atan2(toY - a.shoulder[1], toX - a.shoulder[0]);
         const bent = sign((a.wrist[0] - a.shoulder[0]) * (a.elbow[1] - a.shoulder[1]) - (a.wrist[1] - a.shoulder[1]) * (a.elbow[0] - a.shoulder[0])) || 1;
-        const upper = base + bent * inner, near = (angle, to) => angle - 2 * PI * Math.round((angle - to) / (2 * PI));
+        const upper = base + bent * inner;
         a.elbow[0] = a.shoulder[0] + cos(upper) * one * much; a.elbow[1] = a.shoulder[1] + sin(upper) * one * much;
         a.wrist[0] = toX; a.wrist[1] = toY;
-        a.shown = { upper: near(upper, a.upper.x), fore: near(atan2(toY - a.elbow[1], toX - a.elbow[0]), a.fore.x) };
+        a.shown = { upper: closest(upper, a.upper.x), fore: closest(atan2(toY - a.elbow[1], toX - a.elbow[0]), a.fore.x) };
       }
       const angle = (a.shown?.fore ?? a.fore.x) + a.hand.x;
       a.tip[0] = a.wrist[0] + cos(angle) * a.handLong.x; a.tip[1] = a.wrist[1] + sin(angle) * a.handLong.x;
@@ -827,6 +832,16 @@
       if (lid) lay('doze', ease(.25, .8, lid), 'lids');
     }
 
+    // His shoulders go ahead to the next picture. As long as he still stands, his sleeves stay at the jacket, and only the elbow goes along.
+    function seated(a, { seat }, right) {
+      const [nx, ny, wx, wy] = data.bodies.free.points, longer = hypot(live[0] - live[2], live[1] - live[3]) / hypot(nx - wx, ny - wy);
+      const [along, across] = [a.along.x - seat[0] * longer, a.across.x - seat[1]].map(away => away - clamp(away, -8, 8));
+      if (!along && !across) return a;
+      const ux = sin(body.angle) * (right ? -1 : 1), uy = -cos(body.angle), shoulder = [a.shoulder[0] - ux * along + uy * across, a.shoulder[1] - uy * along - ux * across];
+      const dx = a.elbow[0] - shoulder[0], dy = a.elbow[1] - shoulder[1];
+      return { ...a, shoulder, upper: { x: closest(atan2(dy, dx), a.upper.x) }, upperLong: { x: hypot(dx, dy) } };
+    }
+
     const posture = () => [...live, head.x, head.y, body.hop, head.roll * 250, head.yaw * 250, head.pitch * 250, lid * 40, s.gx.x * 7, s.gy.x * 7, s.brow.x * 8, mouth.much.x * 40];
     function draw(context, view, wide, high, fine) {
       const brush = paint();
@@ -835,7 +850,7 @@
       const parts = side => {
         const a = arms[side], now = a.shown ? { ...a, upper: { x: a.shown.upper }, fore: { x: a.shown.fore } } : a;
         const layers = a.next ? [[a.drawing, clamp(1 - (a.age - 95) / 55)], [a.next, ease(0, 95, a.age)]] : [[a.drawing, 1]];
-        return layers.flatMap(([name, strength]) => [nets.arms[name].under, nets.arms[name]].filter(Boolean).map(made => [made, reach(now, poses[name], made.weights, side === 'right'), strength]));
+        return layers.flatMap(([name, strength]) => [nets.arms[name].under, nets.arms[name]].filter(Boolean).map(made => [made, reach(seated(now, poses[name], side === 'right'), poses[name], made.weights, side === 'right'), strength]));
       };
       const drawArm = (side, strength) => {
         const all = parts(side), shadow = move => (x, y, i) => { move(x, y, i); spot.x += 5.5; spot.y += 8.5; };
@@ -848,7 +863,12 @@
       const top = (name, strength) => {                // it ends above the knees, softly where other legs than his own come out of it
         const made = nets.bodies[name];
         if (foreign) made.knee ||= Float32Array.from({ length: made.knots.length / 4 }, (_, i) => ease(950, 1035, made.knots[i * 4 + 1]));
-        brush.put(made, flow(made.skin, bent(name), body.twist * 13), strength, 0, foreign && made.knee.map(v => 1 - v * foreign), data.bodies[name].arms.length > 0);
+        const joints = live.slice();
+        for (const side of ['left', 'right']) if (!inside(name, side)) {
+          const { shoulder: [x, y] } = seated(arms[side], poses[arms[side].drawing], side === 'right');
+          joints[ARM[side] * 2] = side === 'right' ? 2 * AXIS - x : x; joints[ARM[side] * 2 + 1] = y;
+        }
+        brush.put(made, flow(made.skin, bones(data.bodies[name].points, joints, null, null, wider), body.twist * 13), strength, 0, foreign && made.knee.map(v => 1 - v * foreign), data.bodies[name].arms.length > 0);
       };
       const all = name => bones(data.bodies[name].points, live, data.bodies[name].head, head, wider);
       const legs = strength => {                       // his own, or already those of the whole figure that he turns into
