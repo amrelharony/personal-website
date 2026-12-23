@@ -32,7 +32,7 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-200/', document.baseURI);
-  const VERSION = '5';                 // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '6';                 // raise this whenever a file in the folder changes: Assets are cached for a year
   const VIEWS = {                      // the part of his 192 x 256 stage to show: left, top, width, height
     figure: [0, 0, 192, 256],
     wide: [-35, 0, 260, 256],          // with room for both arms stretched out
