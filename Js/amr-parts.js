@@ -920,7 +920,7 @@
       if (still) return;
       for (const it of [leaving, fx]) {
         if (!it?.name || !EXTRAS[it.name]) continue;
-        const k = wide / width, strength = it.gone ? 1 - ease(0, 700, time - it.gone) : ease(0, 260, time - it.t);
+        const k = wide / width, strength = it.gone ? 1 - ease(0, AT_HAND.has(it.name) ? 130 : 700, time - it.gone) : ease(0, 260, time - it.t);
         context.setTransform(k, 0, 0, k, -left * k, -top * k);
         context.globalAlpha = strength;
         context.lineCap = context.lineJoin = 'round';
@@ -995,6 +995,7 @@
   }
   const HEART = 'M0 15C-5 11-24-2-13-12Q-6-18 0-10Q7-18 14-11C23-1 6 11 0 15Z', STAR = 'M0-17Q2-3 14 0Q2 3 0 17Q-3 3-14 0Q-2-3 0-17Z', NOTE = 'M-3 9V-15L13-19V5M-3-9L13-13', HEADS = 'M-3 9a4.6 3.6 0 1 1-9.2 0a4.6 3.6 0 1 1 9.2 0ZM13 5a4.6 3.6 0 1 1-9.2 0a4.6 3.6 0 1 1 9.2 0Z', ZED = 'M-13-13H13L-13 13H13', DROP = 'M0-13Q10 1 10 7A10 9 0 0 1-10 7Q-10 1 0-13Z';
   const BEHIND = new Set(['hearts', 'notes', 'gleam', 'confetti', 'rain', 'snow']);      // these fall and rise behind him
+  const AT_HAND = new Set(['spark', 'snap', 'steam']);      // these are gone before his hand moves on
   const EXTRAS = {
     hearts(g, t, { strength }) {
       for (let i = 0; i < 4; i++) {
