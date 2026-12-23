@@ -41,7 +41,7 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '3';                 // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '4';                 // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'more', 'whole-1', 'whole-2'];          // in this order they come
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
@@ -65,7 +65,7 @@
   const NECK = 0, WAIST = 1, PELVIS = 2, ARM = { left: 3, right: 7 }, LEG = { left: 11, right: 15 };
   const BONES = [[2, 1, 150], [1, 0, 160], [0, 3, 60], [0, 7, 60], [3, 4, 50], [4, 5, 50], [5, 6, 72], [7, 8, 50], [8, 9, 50], [9, 10, 72],
     [11, 12, 74], [12, 13, 58], [13, 14, 50], [15, 16, 74], [16, 17, 58], [17, 18, 50]];
-  const HEAD = 16, ROOTS = new Set([4, 7, 10, 13]);                // upper arms and thighs begin softly inside the body
+  const HEAD = 16, BACK = 28, ROOTS = new Set([4, 7, 10, 13]);     // upper arms and thighs begin softly inside the body
 
   // ---------------------------------------------------------------- the pictures
 
@@ -121,7 +121,14 @@
       const joints = body.points = points(body.joints), made = nets.bodies[name] = add(net(body.top || body.whole, body.top ? 28 : 23));
       const uses = BONES.map((_, i) => i < 4 || i > 9 || body.arms.includes(i < 7 ? 'left' : 'right'));
       made.skin = skin(made.knots, joints, uses, body.front || [], body.head);
-      if (body.whole) made.order = layers(made, body);
+      if (body.whole) {
+        const [, , roll, size, hx, hy] = body.head, c = cos(roll) / size, d = sin(roll) / size, { bone, share } = made.skin;
+        made.order = layers(made, body);
+        made.back = Float32Array.from({ length: made.knots.length / 4 }, (_, i) => {
+          const x = made.knots[i * 4] - hx, y = made.knots[i * 4 + 1] - hy;
+          return bone[i * 3 + 2] === HEAD ? share[i * 3 + 2] * behindFace(x * c + y * d, y * c - x * d) : 0;
+        });
+      }
       if (body.hem) made.low = legs(made, body.hem);
       frames[name] = frame(body);
       for (const side of ['left', 'right']) if (body.arms.includes(side)) {
@@ -283,15 +290,16 @@
     return result;
   }
 
-  // What carries him, as 28 numbers that springs can follow: the place of the pelvis, angle and length of the back, the hips seen
-  // from the pelvis, knees, ankles and toes, the head seen from the neck, and which feet stand on the floor.
+  // What carries him, as 30 numbers that springs can follow: the place of the pelvis, angle and length of the back, the hips seen
+  // from the pelvis, knees, ankles and toes, the head seen from the neck, which feet stand on the floor, and how far the back of
+  // the head has moved behind the face, because more of his hair can be seen when he bends his head.
   const PACE = [[10.5, .86], [10.5, .86], [10, .84], [12, .95], ...Array(4).fill([11, 1]), ...Array(4).fill([11.5, .86]), ...Array(4).fill([12.5, .92]), ...Array(4).fill([13, .88]),
-    [10, .84], [10, .84], [9.5, .76], [9, 1], [9, .85], [10, .85], [12, 1], [12, 1]];
-  function frame({ points: j, head, feet = 'LR' }) {
+    [10, .84], [10, .84], [9.5, .76], [9, 1], [9, .85], [10, .85], [12, 1], [12, 1], [11, 1], [11, 1]];
+  function frame({ points: j, head, feet = 'LR', back = [0, 0] }) {
     const at = i => [j[i * 2], j[i * 2 + 1]], [nx, ny] = at(NECK), [px, py] = at(PELVIS), away = i => { const [x, y] = at(i); return [x - px, y - py]; };
     const [yaw, pitch, roll, size, hx, hy] = head || [0, 0, 0, 1, ...data.head.middle];
     return [px, py, atan2(nx - px, py - ny), hypot(nx - px, ny - py), ...away(LEG.left), ...away(LEG.right), ...at(LEG.left + 1), ...at(LEG.right + 1),
-      ...at(LEG.left + 2), ...at(LEG.right + 2), ...at(LEG.left + 3), ...at(LEG.right + 3), hx - nx, hy - ny, roll, size, yaw, pitch, Number(feet.includes('L')), Number(feet.includes('R'))];
+      ...at(LEG.left + 2), ...at(LEG.right + 2), ...at(LEG.left + 3), ...at(LEG.right + 3), hx - nx, hy - ny, roll, size, yaw, pitch, Number(feet.includes('L')), Number(feet.includes('R')), ...back];
   }
 
   // The net of the head. Every face knows how far its knots lie from those of the first one, looking straight ahead.
@@ -300,6 +308,7 @@
     const mask = list => Float32Array.from(list, v => v / 100), picked = list => { const m = new Float32Array(count); for (const i of list) m[i] = 1; return m; };
     const own = nets.head = { base: Float32Array.from(head.knots), flat: Float32Array.from(head.flat), eyes: mask(head.eyes), mouth: mask(head.mouth), low: mask(head.low), high: mask(head.high), brows: mask(head.brows), lids: picked(head.lids), iris: picked(head.iris), upper: picked(head.upper) };
     own.blink = own.eyes.map((v, i) => v * own.lids[i]);
+    own.back = own.flat.map((_, i) => behindFace(own.base[i * 3] - mx, own.base[i * 3 + 1] - my));
     const lay = ({ sheet, at: [u, v], from: [x, y], scale }, [yaw, pitch], moved) => {
       const [long, tall] = data.sheets[sheet], knots = new Float32Array(count * 4);
       for (let i = 0; i < count; i++) {
@@ -318,6 +327,8 @@
       for (let i = 0; i < count; i++) { made.knots[i * 4 + 2] = clamp(made.knots[i * 4 + 2], (u + 1) / long, (u + w - 1) / long); made.knots[i * 4 + 3] = clamp(made.knots[i * 4 + 3], (v + 1) / tall, (v + h - 1) / tall); }
     }
   }
+  // How much a knot belongs to the back of the head, to hair and ears.
+  const behindFace = (x, y) => ease(.6, 1, hypot(x / 160, (y + 50) / 215)) * ease(110, 40, y);
   // A knot of the head after a turn to the side and a nod. z is how far it comes out towards us.
   function turned(x, y, z, yaw, pitch) {
     const c = cos(yaw), s = sin(yaw), deep = z * c - x * s;
@@ -545,7 +556,7 @@
     let asked = REST, state = possible(REST), time = some(0, 60000), shaking = 0, waving = {}, clapping = 0, sipping = 0, leap = null, waiting = 0;
     let shift = 0, nextShift = 0, glance = [0, 0], nextGlance = time + 3000, gaze = [0, 0], aside = 0, above = 0, balance = [0, 0], blinkAt = time + some(1500, 4000), blinks = 0, lid = 0;
     let speech = [], spokenFor = 0, talking = 0, flash = 0, still = false;
-    const drawn = new Float32Array(live.length + 11);
+    const drawn = new Float32Array(live.length + 13);
 
     function arm(name) {
       const p = poses[name];
@@ -792,11 +803,12 @@
       for (const side of ['left', 'right']) if (poses[arms[side].pose].arm && poses[arms[side].pose].arm !== 'hang') beats[side].v -= much * some(1.6, 3);
     }
 
+    const slide = (yaw, pitch) => [data.head.rim * sin(yaw), -data.head.rim * sin(pitch)];
     // The face as it is now, on his own head or on the one of another picture. Leaves the knots in places.
     function shape(own) {
       // When he turns his own head, the outline stays where it is and the face slides over it. On another picture it goes as it was drawn.
-      const slideX = own ? 0 : data.head.rim * sin(carried[24].x), slideY = own ? 0 : -data.head.rim * sin(carried[25].x);
-      const { base, flat, high, low, lids, iris, upper, brows } = nets.head, [mx, my] = data.head.middle, zero = own?.moved, moved = name => name ? data.faces[name].moved : zero;
+      const [slideX, slideY, awayX, awayY] = own ? [0, 0, 0, 0] : [...slide(carried[24].x, carried[25].x), carried[BACK].x, carried[BACK + 1].x];
+      const { base, flat, high, low, lids, iris, upper, brows, back } = nets.head, [mx, my] = data.head.middle, zero = own?.moved, moved = name => name ? data.faces[name].moved : zero;
       const [a, b, c, d, shut] = [moved(eyes.before), moved(eyes.now), moved(mouth.before), moved(mouth.now), data.faces.doze.moved];
       const e = eyes.age >= eyes.ms ? 1 : ease(0, eyes.ms, eyes.age), m = mouth.age >= mouth.ms ? 1 : ease(0, mouth.ms, mouth.age), much = clamp(mouth.much.x, 0, 1.1);
       const cr = cos(head.roll) * head.size, sr = sin(head.roll) * head.size;
@@ -811,7 +823,7 @@
         if (iris[i]) { x += 6.6 * s.gx.x; y += 2.6 * s.gy.x; }
         y += 1.7 * s.gy.x * upper[i] - 8 * s.brow.x * brows[i];
         turned(x, y, own ? base[i * 3 + 2] : flat[i], head.yaw, head.pitch);
-        const u = spot.x + slideX, v = spot.y + slideY;
+        const far = own ? 0 : back[i], u = mix(spot.x, x, far) + slideX + awayX * far, v = mix(spot.y, y, far) + slideY + awayY * far;      // from every side a head is as large
         places[i * 2] = head.x + u * cr - v * sr;
         places[i * 2 + 1] = head.y + u * sr + v * cr;
       }
@@ -842,7 +854,7 @@
       return { ...a, shoulder, upper: { x: closest(atan2(dy, dx), a.upper.x) }, upperLong: { x: hypot(dx, dy) } };
     }
 
-    const posture = () => [...live, head.x, head.y, body.hop, head.roll * 250, head.yaw * 250, head.pitch * 250, lid * 40, s.gx.x * 7, s.gy.x * 7, s.brow.x * 8, mouth.much.x * 40];
+    const posture = () => [...live, head.x, head.y, body.hop, head.roll * 250, head.yaw * 250, head.pitch * 250, lid * 40, s.gx.x * 7, s.gy.x * 7, s.brow.x * 8, mouth.much.x * 40, carried[BACK].x, carried[BACK + 1].x];
     function draw(context, view, wide, high, fine) {
       const brush = paint();
       if (!brush) return;
@@ -894,7 +906,10 @@
           for (const i of [start + 2, start + 3]) { const [x, y] = there(i); joints[i * 2] = mix(joints[i * 2], x, close); joints[i * 2 + 1] = mix(joints[i * 2 + 1], y, close); }
           m.set(bones(own.points, joints, own.head, head, wider));
         }
-        brush.put(nets.bodies[name], flow(nets.bodies[name].skin, m), strength, 0, null, true);
+        // The back of his head comes from where it was on the picture before.
+        const made = nets.bodies[name], move = flow(made.skin, m), at = slide(carried[24].x, carried[25].x), goal = slide(own.head[0], own.head[1]);
+        const [x, y] = at.map((v, i) => v - goal[i] + carried[BACK + i].x - own.back[i]), c = cos(head.roll) * head.size, d = sin(head.roll) * head.size, across = x * c - y * d, down = x * d + y * c;
+        brush.put(made, (x, y, i) => { move(x, y, i); spot.x += across * made.back[i]; spot.y += down * made.back[i]; }, strength, 0, null, true);
         drawFace(brush, strength, own);
       };
       const standing = name => !!data.bodies[name].top, [old, fresh] = strengths(stance), { now, before, age } = stance;
