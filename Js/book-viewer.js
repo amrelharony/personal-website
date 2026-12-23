@@ -143,7 +143,7 @@ export function openBook(id, opener) {
   const html = document.documentElement;
 
   let model = null, renderer = null, scene, camera, pivot, key, environment, closed = false;
-  let frame = 0, last = 0, stop = 0, narrow = false, showBack = false;
+  let frame = 0, last = 0, stop = 0, turned = 0, narrow = false, showBack = false;
   // now eases towards goal. yaw and tilt are in degrees, shift moves the book so the open pages stay centred.
   const now = { turned: 0, yaw: 62, tilt: 10, shift: 0, wide: 1, zoom: 1, x: 0, y: 0 };
   const goal = { ...now, yaw: 28, tilt: 7 };
@@ -189,7 +189,7 @@ export function openBook(id, opener) {
     fetchPages(s.turned);
     wake();
   }
-  const turn = by => { showBack = false; show(stop + by); };
+  const turn = by => { showBack = false; if (by) turned++; show(stop + by); };
 
   // Sample pages load as the reader gets near them: the open pages first, then the next two turns, then one back.
   const fetched = new Set();
@@ -407,6 +407,7 @@ export function openBook(id, opener) {
     renderer?.dispose(); renderer?.forceContextLoss();
     shell.remove();
     if (opener?.isConnected) opener.focus({ preventScroll: true });
+    dispatchEvent(new CustomEvent('amr:book', { detail: turned }));      // Ask Amr is glad when somebody turned pages, see Js/amr-mind.js
   };
   dialog.showModal();
   narrow = stage.clientWidth < 760 && stage.clientWidth / stage.clientHeight < 1.575 * book.ratio;

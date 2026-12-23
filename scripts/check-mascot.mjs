@@ -6,8 +6,10 @@ import { createContext, runInContext, runInNewContext } from "node:vm";
 
 const file = (path) => new URL("../" + path, import.meta.url);
 const read = (path) => readFileSync(file(path), "utf8");
-const script = read("Js/amr-sprite.js");
+const script = read("Js/amr-sprite.js"), mind = read("Js/amr-mind.js");
 const parts = JSON.parse(read("Assets/amr-natural/parts.json"));
+// The page itself, as far as he needs it.
+const root = () => Object.assign(new EventTarget(), { dataset: {}, scrollHeight: 9000, classList: { on: new Set(), contains(name) { return this.on.has(name); }, add(name) { this.on.add(name); }, toggle(name, on) { this.on[on ? "add" : "delete"](name); } } });
 // Any method can be called on this, and nothing happens.
 const standIn = (own = {}) => new Proxy(own, { get: (it, name) => name in it ? it[name] : /^[A-Z_]+$/.test(String(name)) ? name : () => 1, set: () => true });
 
@@ -21,13 +23,14 @@ function mount(granted = true, reduced = false) {
     DeviceOrientationEvent: { requestPermission: async () => granted ? "granted" : "denied" },
     DeviceMotionEvent: { requestPermission: async () => "granted" },
     AmrParts: { load: async () => true, has: () => true, ready: () => true, mount: () => amr },
+    AmrMind: { watch: () => ({ welcome() {}, answer: () => true, stop() {} }) },
   });
   const element = () => Object.assign(new EventTarget(), {
     style: {}, isConnected: true, setAttribute() {}, removeAttribute() {}, remove() {}, append() {}, contains: () => false,
   });
   const connection = new EventTarget();
   const doc = Object.assign(new EventTarget(), {
-    baseURI: "https://example.test/", readyState: "complete", hidden: false, createElement: element, querySelectorAll: () => [],
+    baseURI: "https://example.test/", readyState: "complete", hidden: false, createElement: element, documentElement: root(),
   });
   runInNewContext(script, {
     window: win, document: doc, navigator: { maxTouchPoints: 0, connection }, location: { pathname: "/" },
@@ -35,10 +38,10 @@ function mount(granted = true, reduced = false) {
     screen: { width: 384, height: 816, orientation: { type: "portrait-primary", angle: 90 } },
     AbortController, CustomEvent, Event, performance, clearTimeout, setTimeout,
   });
-  const actor = win.AmrSprite.mount(element(), { site: "test" });
+  const actor = win.AmrSprite.mount(element());
   const tilt = (gamma) => win.dispatchEvent(Object.assign(new Event("deviceorientation"), { beta: 45, alpha: 0, gamma }));
   const listeners = () => ["devicemotion", "deviceorientation"].map(type => getEventListeners(win, type).length);
-  return { actor, tilt, listeners, connection, leans, replyPose: win.AmrSprite.replyPose };
+  return { actor, tilt, listeners, connection, leans, sprite: win.AmrSprite, replyPose: win.AmrSprite.replyPose };
 }
 
 test("chat matches the question and reserves playful greetings for direct messages", () => {
@@ -137,6 +140,24 @@ test("declined, cancelled and reduced-motion visits never subscribe", async () =
   }
 });
 
+test("the visitor can keep him still", async () => {
+  const { actor, sprite, tilt, listeners, leans } = mount();
+  try {
+    await actor.enableMotion();
+    await new Promise(setImmediate);
+    sprite.keepStill(true);
+    assert.equal(sprite.still, true);
+    assert.deepEqual(listeners(), [0,0]);
+    assert.equal(actor.motionStatus().available, false);
+    const before = leans.length;
+    tilt(24);
+    assert.equal(leans.length, before);
+    sprite.keepStill(false);
+    assert.equal(sprite.still, false);
+    assert.deepEqual(listeners(), [1,1]);
+  } finally { actor.destroy(); }
+});
+
 test("his pictures are complete, fit their sheets and stay light", () => {
   const { sheets, legs, bodies, arms, head, faces, eyes, mouths, speech } = parts, names = Object.keys(sheets);
   const weigh = (list) => list.reduce((sum, name) => sum + statSync(file("Assets/amr-natural/" + name)).size, 0);
@@ -179,7 +200,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
   });
   const win = {}, context = standIn();
   const world = createContext({
-    window: win, document: { baseURI: "https://example.test/", createElement: () => ({ getContext: () => gl }) }, navigator: {}, matchMedia: () => ({}), performance, URL,
+    window: win, document: { baseURI: "https://example.test/", createElement: () => ({ getContext: () => gl }), documentElement: root() }, navigator: {}, matchMedia: () => ({}), performance, URL,
     fetch: async () => ({ ok: true, json: async () => parts }), Image: class { width = 2048; height = 2048; async decode() {} }, Path2D: class {},
   });
   runInContext("let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;", world);
@@ -188,7 +209,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
   assert.equal(await load(), true);
   await new Promise(setImmediate);
 
-  assert.equal(Object.keys(parts.reactions).length, 67);
+  assert.equal(Object.keys(parts.reactions).length, 85);
   for (const [name, { steps, still = 0, end, loop }] of Object.entries(parts.reactions)) {
     assert(ready(name), name + " waits for a picture that never comes");
     assert(steps[still] && end > steps.at(-1)[0] && (loop == null || steps[loop]), name + " has no still picture, no end or no loop");
@@ -222,14 +243,180 @@ test("every reaction is complete and runs from beginning to end", async () => {
 
 test("the site only asks for reactions he knows", () => {
   const asked = new Set(runInNewContext(between("const TOUCHES", "function replyPose") + between("const MOVED", "function mount(host") +
-    "[...Object.values(TOUCHES).flat(), ...Object.keys(SAID), ...Object.keys(ABOUT), ...Object.values(MOVED), ...INVITES, ...LINKS.map(([, name]) => name)]"));
+    "[...Object.values(TOUCHES).flat(), ...Object.keys(SAID), ...Object.keys(ABOUT), ...Object.values(MOVED), ...INVITES]"));
   for (const source of [script.slice(script.indexOf("function mount(host")), read("Js/mascot-assistant.js")]) {
-    for (const [, words] of source.matchAll(/\b(?:cue|act|play|react)\(([^()]*)/g)) for (const [, name] of words.matchAll(/'([a-z-]+)'/g)) asked.add(name);
+    for (const [, words] of source.matchAll(/\b(?:answer|act|play|react)\(([^()]*)/g)) for (const [, name] of words.matchAll(/'([a-z-]+)'/g)) asked.add(name);
   }
-  for (const [, name] of between("function welcome()", "function activity()").matchAll(/(?:\? |: |\d, )'([a-z-]+)'/g)) asked.add(name);
-  assert(asked.size > 50);
+  const { TOPICS, MEANINGS, ROLES, AFTER, PLAIN } = visitor().mind;
+  for (const list of [...Object.values(TOPICS).flatMap(({ stays, press }) => [stays, press]), ...MEANINGS.map(([, names]) => names), ...Object.values(ROLES), ...Object.values(AFTER), PLAIN]) for (const name of list) asked.add(name);
+  // In the rest of that file they stand in lists such as ['cheer', 'jump'], or after a time or a question mark.
+  const rest = mind.slice(mind.indexOf("function watch(host"));
+  for (const [, names] of rest.matchAll(/\[((?:'[a-z][a-z-]*'(?:, )?)+)\]/g)) for (const [, name] of names.matchAll(/'([a-z-]+)'/g)) asked.add(name);
+  for (const [, name] of rest.matchAll(/(?:\? |: |\d, )'([a-z-]+)'/g)) asked.add(name);
+  assert(asked.size > 65);
   for (const name of asked) assert(parts.reactions[name], "The site asks for the unknown reaction " + name);
 });
+
+test("he knows every section and every career entry of the site", () => {
+  const { TOPICS, PAGES, ROLES, AFTER } = visitor().mind;
+  const pages = ["_index", "books", "speaking", "mentoring", "agentic-banking", "speaker-kit", "ar"].map(name => read(name + ".html")).join("\n");
+  const there = (selector) => selector.split(",").every(part => {
+    const [, kind, name] = part.trim().match(/^([.#])([\w-]+)$/);
+    return kind === "#" ? pages.includes(`id="${name}"`) || pages.includes(`id=${name}`) : new RegExp(`class="[^"]*(?<![\\w-])${name}(?![\\w-])`).test(pages);
+  });
+  for (const [name, { at }] of Object.entries(TOPICS)) for (const part of at.split(",")) assert(there(part), `No page has the section ${part} of "${name}"`);
+  for (const [path, topic] of Object.entries(PAGES)) assert(TOPICS[topic] && statSync(file(path.slice(1) + ".html")).size, path + " has no topic");
+  const entries = new Set([...read("_index.html").matchAll(/data-object="?([\w-]+)/g)].map(([, name]) => name));
+  assert(entries.size > 20);
+  assert.deepEqual(Object.keys(ROLES).sort(), [...entries].sort(), "Give every object of the career its part in ROLES");
+  assert(Object.keys(AFTER).length);
+});
+
+test("the words on a link tell him what it is", () => {
+  const { meaning } = visitor().mind;
+  const said = (words) => meaning(words)?.[0] ?? (meaning(words) ? "only a sign" : "nothing");
+  for (const [words, name] of Object.entries({
+    "Copy English bio": "catch", "نسخ النبذة": "catch", "Free EPUB": "catch", "Print or save as PDF": "catch", "Headshot (JPG, 400 × 400)": "catch",
+    "Next session": "only a sign", "Later →": "only a sign", "Remove bookmark": "only a sign",
+    "Leading Human–AI Teams on Amazon, opens in a new tab": "thanks", "Invite Amr to speak ↓": "meet", "دعوة للتحدث": "meet", "Book a mentoring session": "meet",
+    "تواصل معي على لينكدإن": "call", "Listen on Spotify ↗": "hum", "Watch on YouTube ↗": "look", "See 3 photos": "look", "50%": "count",
+    "Try a 15-minute retrospective ↓": "noted", "Read all 13 chapters free ↗": "read", "اقرأ الشرح بالعربية": "read", "LinkedIn": "love", "Bookmark": "saved", "Agile at Work": "nothing",
+  })) assert.equal(said(words), name, words);
+});
+
+test("he floats while the page rushes past, and lands", async () => {
+  const { pass, scroll, played } = visitor({ height: 9000 });
+  await pass(12000);
+  await scroll(.3, 900);
+  assert.deepEqual(played(), [], "Slow reading is no reason to fly");
+  await scroll(2, 1500);
+  await pass(1000);
+  assert.deepEqual(played(), ["glide", "rest"]);
+  await scroll(6, 700);
+  await scroll(2, 600, false);
+  await pass(1000);
+  assert.deepEqual(played(), ["fall", "glide", "rest"]);
+  await scroll(-4, 3000);
+  await pass(1200);
+  assert.deepEqual(played(), ["soar", "rest", "cheer"], "He is glad to be at the top again");
+});
+
+test("he answers what is pressed, and has manners", async () => {
+  const { pass, press, played, tell, world, control, amr } = visitor();
+  await pass(12000);
+  press(control("Copy English bio"));
+  assert.deepEqual(played(), ["catch"]);
+  press(control("Listen on Spotify"));
+  assert.deepEqual(played(), [], "He finishes the first moment of an answer");
+  await pass(950);
+  assert.deepEqual(played(), ["hum"], "The next answer had to wait, but it comes");
+  await pass(5000);
+  const next = control("Next event");
+  for (let i = 0; i < 5; i++) { press(next); await pass(400); }
+  assert.deepEqual(played(), ["~nod", "~beat", "~nod", "~beat", "count"], "Again and again is only worth a sign");
+  await pass(8000);
+
+  world.document.activeElement = control("", "input");
+  assert.equal(tell(["wow"]), false, "He keeps still while somebody types");
+  world.document.activeElement = null;
+  world.document.elementFromPoint = () => control("A viewer lies over him");
+  assert.equal(tell(["wow"]), false, "Nobody would see him");
+  world.document.elementFromPoint = () => world.host;
+  world.free = false;
+  assert.equal(tell(["wow"]), false);
+  world.free = true;
+  amr.playing = "pat";                                  // a finger is on him, or the chat has asked for something
+  assert.equal(tell(["wow"]), false, "He doesn't interrupt what he was asked for");
+  amr.playing = "";
+  assert.equal(tell(["wow", "clap"]), true);
+  await pass(5000);
+  assert.equal(tell(["wow", "clap"]), true);
+  assert.deepEqual(played(), ["wow", "clap"], "He takes turns");
+});
+
+test("he remembers on the next page, and what he remembers stays small", async () => {
+  const first = visitor({ path: "/books" });
+  first.watching.welcome();
+  await first.pass(40000);
+  assert.equal(first.played()[0], "hello");
+  assert.equal(first.watching.interest(), "books");
+  first.watching.stop();
+  const second = visitor({ path: "/speaking", store: first.store });
+  second.watching.welcome();
+  await second.pass(3000);
+  assert.deepEqual(second.played(), ["lecture"], "He goes on instead of greeting again");
+  second.watching.stop();
+  assert.deepEqual(Object.keys(second.store.session), ["amr-visit-v1"]);
+  assert.deepEqual(Object.keys(second.store.local), ["amr-visitor-v1"]);
+  assert.deepEqual(Object.keys(JSON.parse(second.store.local["amr-visitor-v1"])), ["day"]);
+  const later = visitor({ store: { session: {}, local: { "amr-visitor-v1": JSON.stringify({ day: "Mon Dec 21 2026" }) } } });
+  later.watching.welcome();
+  assert.deepEqual(later.played(), ["welcome-back"]);
+  await later.pass(3000);
+  later.watching.stop();
+  assert.equal(await later.pass(60000), 0, "Nothing goes on after he has stopped");
+});
+
+// A visitor on a page without a browser. The test turns the clock with pass(), and a stand-in for Amr writes down what he is asked for.
+function visitor({ path = "/", height = 9000, store = { session: {}, local: {} } } = {}) {
+  let time = 1000, serial = 0, timers = [], log = [], end = null;
+  const setTimer = (action, ms = 0) => { timers.push({ id: ++serial, at: time + ms, action }); return serial; };
+  const clearTimer = (id) => { timers = timers.filter(timer => timer.id !== id); };
+  async function pass(ms) {
+    const until = time + ms;
+    let count = 0;
+    for (;;) {
+      const [next] = timers.filter(timer => timer.at <= until).sort((a, b) => a.at - b.at || a.id - b.id);
+      if (!next) break;
+      time = Math.max(time, next.at);
+      clearTimer(next.id);
+      next.action();
+      count++;
+      await new Promise(setImmediate);
+    }
+    time = until;
+    return count;
+  }
+  const amr = {
+    playing: "", glanceAway() {}, look() {}, ride() {}, point() {}, hold() {}, enlarge() {},
+    nudge: (what) => log.push("~" + what),
+    play(name, rounds) {
+      end?.(false);
+      log.push(amr.playing = name);
+      return new Promise(done => { end = done; if (rounds === 1) setTimer(() => { if (end === done) { amr.playing = ""; end = null; done(true); } }, 2400); });
+    },
+    rest() { log.push("rest"); amr.playing = ""; end?.(false); end = null; },
+  };
+  const box = { left: 900, top: 560, right: 978, bottom: 692, width: 78, height: 132 };
+  // Something on the page: a link, unless it is said to be a field. It has the words that the visitor reads.
+  const control = (words, tag = "a") => ({
+    textContent: words, title: "", type: tag === "input" ? "text" : "", isConnected: true, parentElement: null,
+    getAttribute: () => null, hasAttribute: () => false, getBoundingClientRect: () => ({ ...box, left: 100, right: 178 }),
+    matches: (selector) => tag === "input" && /^input/.test(selector), closest(selector) { return selector.startsWith("a[href]") ? this : null; },
+  });
+  const host = Object.assign(new EventTarget(), { contains: (el) => el === host, getBoundingClientRect: () => box, style: { setProperty() {}, removeProperty() {} } });
+  const keeper = (kept) => ({ getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; } });
+  const win = Object.assign(new EventTarget(), { AmrParts: { has: () => true, ready: () => true }, sessionStorage: keeper(store.session), localStorage: keeper(store.local) });
+  const doc = Object.assign(new EventTarget(), {
+    documentElement: Object.assign(root(), { scrollHeight: height }), body: { append() {} }, hidden: false, activeElement: null, elementFromPoint: () => host, elementsFromPoint: () => [host],
+    querySelectorAll: () => [], getSelection: () => null, createElement: () => ({}),
+  });
+  const world = createContext({ window: win, document: doc, location: { pathname: path }, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, AbortController });
+  Object.assign(world, { host, free: true });
+  runInContext(mind, world);
+  const watching = win.AmrMind.watch(host, amr, { free: () => world.free, load() {}, lean() {} });
+  // Sixty times a second, at so many screens per second.
+  async function scroll(speed, ms, fresh = true) {
+    if (fresh) await pass(300);
+    for (const until = time + ms; time < until;) {
+      world.scrollY = Math.min(height - 800, Math.max(0, world.scrollY + speed * 800 * .016));
+      win.dispatchEvent(new Event("scroll"));
+      await pass(16);
+    }
+  }
+  const press = (target) => doc.dispatchEvent(Object.defineProperty(new Event("click"), "target", { value: target }));
+  return { mind: win.AmrMind, watching, pass, scroll, press, control, world, amr, store, tell: watching.answer, played: () => log.splice(0) };
+}
 
 function between(from, to) {
   const start = script.indexOf(from), end = script.indexOf(to, start);

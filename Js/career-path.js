@@ -49,6 +49,7 @@ function show(index) {
     card.scrollTop = 0;
   }
   move();
+  figure.dispatchEvent(new CustomEvent('amr:career', { bubbles: true, detail: entry?.object }));      // Ask Amr plays its part, see Js/amr-mind.js
 }
 row(years, ['All', ...stages.map(stage => stage.year)], i => i ? pick(stages[i - 1].entries[0]) : show(-1));
 turns.forEach(button => { button.onclick = () => show(place + Number(button.dataset.turn)); });

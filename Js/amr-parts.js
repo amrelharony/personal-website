@@ -15,13 +15,17 @@
  *   await AmrParts.load({ fine: true })   true when he can move, false if the pictures or WebGL are missing.
  *                                         fine is the large size, and all: false leaves it at the first sheet
  *   AmrParts.has('hello'), .ready('hello')    true when this reaction exists, and when all its pictures have arrived
- *   const amr = AmrParts.mount(host, { fine: true })
+ *   const amr = AmrParts.mount(host, { fine: true })      above: 300 leaves room over his head for an umbrella
  *   amr.play('hello')                     resolves to true at the end, or to false if something newer took over
  *   amr.play('wait', 4)                   a reaction that repeats ends after so many rounds. Without a number it goes on
  *   amr.hold(true), amr.hold(false)       he stays in the main pose, for as long as a finger rests on him
  *   amr.say('Hello there')                he speaks these letters. Call it for every piece of the answer
  *   amr.look(x, y), amr.glanceAway()      eyes and head follow a point on the screen while he rests
  *   amr.lean(x, y)                        he keeps his balance when the phone is tilted, both from -1 to 1
+ *   amr.ride(speed)                       the page moves past him, in screens per second: he is lifted, pressed down, and lands
+ *   amr.point(x, y)                       his finger follows a place on the screen while he points. Without a place it stops
+ *   amr.nudge('nod', 1)                   one short movement on top of whatever he is doing
+ *   amr.enlarge(1.3)                      the page shows him this much larger, so he is drawn sharper
  *   amr.partAt(x, y)                      'hair', 'face', 'hand', 'jacket' or 'shoes', or '' beside him
  *   amr.shown                             a promise: his first picture is there
  *   amr.rest(), amr.hush(), amr.destroy()
@@ -34,27 +38,28 @@
  *   tilt:4 yaw:.4 pitch:-.3       the head: degrees, then parts of a turn to his left and up
  *   gx:-1 gy:.5 brow:1            where the eyes look, and raised brows
  *   lean:2 twist:.5 sway:1 crouch:.4 rise:1 shrug:1 bow:1      how he stands. 'stand' takes these and the head back
- *   groove:1 stride:1 giggle:1 shiver:1 sleep:1                 he dances, runs, laughs, shivers or sleeps on the spot
+ *   groove:1 stride:1 giggle:1 shiver:1 sleep:1 float:1         he dances, runs, laughs, shivers, sleeps, or hangs in the air
  *   fx:hearts                     something small around him, see EXTRAS
  *   nod:1 shake:2 hop:1 leap:60 wave:left beat:right clap:4 sip:1      a short movement on top of everything else */
 (() => {
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '4';                 // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '5';                 // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'more', 'whole-1', 'whole-2'];          // in this order they come
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
   const AXIS = 513, FLOOR = 1406;
-  const STAND = { tilt: 0, yaw: 0, pitch: 0, gx: 0, gy: 0, brow: 0, lean: 0, twist: 0, sway: 0, crouch: 0, rise: 0, shrug: 0, bow: 0, groove: 0, stride: 0, giggle: 0, shiver: 0, sleep: 0 };
+  const STAND = { tilt: 0, yaw: 0, pitch: 0, gx: 0, gy: 0, brow: 0, lean: 0, twist: 0, sway: 0, crouch: 0, rise: 0, shrug: 0, bow: 0, groove: 0, stride: 0, giggle: 0, shiver: 0, sleep: 0, float: 0 };
   const REST = { body: '', left: 'hang', right: 'pocket', eyes: '', mouth: '', fx: '', ...STAND };
   const SPRINGS = {                    // how fast each of them follows, and how much it swings
     tilt: [9, .72], yaw: [9, .85], pitch: [10, .8], gx: [30, 1], gy: [30, 1], brow: [17, .9], lean: [7, .78], twist: [7, .8], sway: [3.6, 1], crouch: [15, .6], rise: [9, .8],
-    shrug: [13, .7], bow: [8, .9], groove: [6, 1], stride: [9, 1], giggle: [9, 1], shiver: [9, 1], sleep: [3, 1],
+    shrug: [13, .7], bow: [8, .9], groove: [6, 1], stride: [9, 1], giggle: [9, 1], shiver: [9, 1], sleep: [3, 1], float: [6, .68],
   };
   const TURN = .245, NOD = .19;        // a whole turn of the head and a whole nod, in radians
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const quiet = () => reduced.matches || !!navigator.connection?.saveData;
+  // Motion is off for everyone who wants less of it, and for those who switched him to still, see keepStill() in Js/amr-sprite.js.
+  const quiet = () => reduced.matches || !!navigator.connection?.saveData || document.documentElement.classList.contains('amr-still');
   const file = name => new URL(name + '?v=' + VERSION, FOLDER).href;
   const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
   const ease = (from, to, x) => { const t = clamp((x - from) / (to - from)); return t * t * (3 - 2 * t); };
@@ -529,10 +534,14 @@
   const closest = (angle, to) => angle - 2 * PI * Math.round((angle - to) / (2 * PI));      // the same angle, counted on from another one
   const bodyOf = state => state.body || (state.right === 'pocket' ? 'pocket' : 'free');
   const inside = (body, side) => data.bodies[body].arms.includes(side);
+  const AIMS = { point: -.25 };        // these arms can follow a place on the page. The finger is not on the line from wrist to fingertip
   const POCKETS = { pocket: 1, pockets: 1 }, SHUT = new Set(['doze', 'laugh', 'sneeze', 'stretch', 'dizzy']);
-  // The pose without the pictures that have not arrived yet.
-  function possible(state) {
-    const next = { ...state }, body = data.bodies[next.body];
+  // The pose without the pictures that have not arrived yet. free: his hands may not stay in his pockets.
+  function possible(state, free) {
+    const next = { ...state };
+    if (free && next.body === 'pockets') Object.assign(next, { body: '', left: 'hang', right: 'hang' });
+    if (free && !next.body && next.right === 'pocket') next.right = 'hang';
+    const body = data.bodies[next.body];
     if (body && !there((body.whole || body.top).sheet)) next.body = '';
     for (const side of ['left', 'right']) if (next[side] !== 'pocket' && !there(data.arms[next[side]].sheet)) next[side] = REST[side];
     const own = data.bodies[next.body]?.face || '', shown = name => name && there(data.faces[name].sheet) ? name : '';
@@ -557,6 +566,9 @@
     let asked = REST, state = possible(REST), time = some(0, 60000), shaking = 0, waving = {}, clapping = 0, sipping = 0, leap = null, waiting = 0;
     let shift = 0, nextShift = 0, glance = [0, 0], nextGlance = time + 3000, gaze = [0, 0], aside = 0, above = 0, balance = [0, 0], blinkAt = time + some(1500, 4000), blinks = 0, lid = 0;
     let speech = [], spokenFor = 0, talking = 0, flash = 0, still = false;
+    // The page moves past him, in screens per second. He feels it as wind from below or from above. target: where his finger points.
+    const wind = spring(0, [13, .9]), loft = spring(0, [12, .62]);
+    let pull = 0, pulledAt = -1e9, loose = false, calmSince = 0, target = null, jumped = 0;
     const drawn = new Float32Array(live.length + 13);
 
     function arm(name) {
@@ -604,10 +616,13 @@
       const calm = 1 - clamp(groove + stride + shiver * .5), dance = sin(time / 500 * PI) * groove, run = sin(time / 200 * PI) * stride;
       const raise = side => inside(stance.now, side) ? 0 : clamp((arms[side].upper.x - 1.7) / 1.5, -.1, 1.2), raised = raise('left') - raise('right');
       follow(s.sway, state.sway + shift * .8 * calm * (data.bodies[stance.now].whole ? .35 : 1) + dance * .8 + balance[0] * 3, dt);
-      follow(s.lean, state.lean * PI / 180 + raised * .022 - s.sway.x * .012 + dance * .035 + balance[0] * .19 + wave(76) * shiver * .006, dt);
+      follow(s.lean, state.lean * PI / 180 + raised * .022 - s.sway.x * .012 + dance * .035 + balance[0] * .19 + wave(76) * shiver * .006 + wave(430) * wind.x * .012 + wave(1900) * s.float.x * .06, dt);
       follow(s.twist, state.twist - raised * .35 + wave(9100, 1) * .12 + dance * .5 + balance[0] * .5, dt);
       // On a floor that tips forward he leans back and looks up, and on one that tips back he bends forward.
       const upright = { crouch: abs(balance[0]) * .12, rise: Math.max(0, balance[1]) * .6, shrug: abs(balance[0]) * .3, bow: Math.max(0, -balance[1]) * .42 };
+      const { down, up } = ride(dt);
+      upright.crouch += up * .3 + clamp(-wind.v / 17) * .42; upright.rise += clamp(wind.v / 17) * .9; upright.shrug += up * .4 + down * .25;
+      follow(s.float, state.float, dt);
       for (const name in upright) follow(s[name], state[name] + upright[name], dt);
       for (const name of ['sway', 'lean', 'twist', 'crouch', 'rise', 'shrug', 'bow']) body[name] = s[name].x;
       body.shrug += giggle * (.18 + .3 * abs(wave(360))) + shiver * (.25 + .1 * wave(90));
@@ -619,14 +634,14 @@
         glance = glance[0] || glance[1] || !free ? [0, 0] : [[-1, 0], [1, 0], [.8, -.7], [-.8, -.7], [.7, .8]][Math.floor(some(0, 5))];
         nextGlance = time + (glance[0] ? some(500, 1300) : some(2600, 6500));
       }
-      const looks = state.gx || state.gy ? [state.gx, state.gy] : gaze[0] || gaze[1] ? gaze : glance;
+      const looks = state.gx || state.gy ? [state.gx, state.gy] : down || up ? [glance[0] * .4, down - up] : gaze[0] || gaze[1] ? gaze : glance;
       follow(s.gx, looks[0] + balance[0] * .5, dt);
       follow(s.gy, looks[1], dt);
       if (shaking > 0) shaking -= dt;
       follow(nodding, 0, dt);
       const shake = shaking > 0 ? sin(shaking * 2 * PI * 1.9) * .62 * ease(0, .25, shaking) : 0;
       follow(s.yaw, state.yaw + aside + (looks === glance ? glance[0] * .14 : 0) + shake + balance[0] * .4 + wave(5300) * .05 + wave(2900, 2) * .025 + wave(83) * shiver * .08, dt);
-      follow(s.pitch, state.pitch + above + balance[1] * .7 + wave(4700, 4) * .05 + (talk ? wave(1300) * .06 : 0) - sleep * (.25 - .2 * body.breath) + giggle * abs(wave(360, 1)) * .22, dt);
+      follow(s.pitch, state.pitch + above + balance[1] * .7 - down * .35 + up * .4 + wave(4700, 4) * .05 + (talk ? wave(1300) * .06 : 0) - sleep * (.25 - .2 * body.breath) + giggle * abs(wave(360, 1)) * .22, dt);
       follow(s.tilt, (state.tilt + wave(6700, 3) * .9 + wave(3100, 5) * .4 + (talk ? wave(1900, 1) * .9 : 0) - balance[0] * 9) * PI / 180 - s.sway.x * .012 + s.yaw.x * .02 + sin(time / 500 * PI + .7) * groove * .06, dt);
       // --- mouth, brows, blinking
       speak(ms);
@@ -651,24 +666,44 @@
       for (const side of ['left', 'right']) joints(side);
     }
 
+    // When the page rushes upwards he falls past it: his arms and he himself are lifted. When it rushes down he is pressed to the floor.
+    // Where it stops he goes on for a moment, so he lands with soft knees.
+    function ride(dt) {
+      follow(wind, time - pulledAt < 120 ? pull : 0, dt);
+      const down = clamp(wind.x / 2.2), up = clamp(-wind.x / 2.2);
+      follow(loft, ease(.12, 1, down), dt);
+      if (abs(wind.x) > .15) calmSince = time;
+      // At speed even the hand in his pocket comes out, and it goes back when all is calm.
+      const free = down > .4 || loose && time - calmSince < 700;
+      if (free !== loose) { loose = free; state = possible(asked, loose); }
+      return { down, up };
+    }
+
     // He gathers himself, leaves the floor and lands softly.
     function jumpUp(ms) {
-      if (!leap) { body.hop *= .8; body.stretch *= Math.exp(-ms / 60); return; }
+      const floats = Math.max(0, s.float.x * (74 + 9 * sin(time / 520)) + 30 * loft.x);
+      if (!leap) { jumped *= .8; body.hop = jumped + floats; body.stretch *= Math.exp(-ms / 60); return; }
       leap.t += ms;
       const { t, high } = leap, down = leap.soon ? 0 : 150, air = 170 + high * 3.4, land = 190;
-      body.hop = t > down && t < down + air ? high * 4 * ((t - down) / air) * (1 - (t - down) / air) : 0;
+      jumped = t > down && t < down + air ? high * 4 * ((t - down) / air) * (1 - (t - down) / air) : 0;
+      body.hop = jumped + floats;
       body.stretch = t < down ? -.02 * sin(PI / 2 * t / down) : t < down + air ? mix(.012, 0, (t - down) / air) : -.026 * sin(PI * clamp((t - down - air) / land));
       s.crouch.x = t < down ? Math.max(s.crouch.x, .3 * ease(0, down, t)) : t < down + air ? s.crouch.x * .85 : Math.max(s.crouch.x, .26 * sin(PI * clamp((t - down - air) / land)));
       if (t > down + air + land) leap = --leap.times > 0 ? { ...leap, t: 0 } : null;
     }
 
+    // How far an arm that points has to turn from where it was drawn, so that the finger shows to the target.
+    function toward(a, p, side) {
+      const drawn = p.fore + p.hand + AIMS[p.arm], x = side === 'left' ? target[0] : 2 * AXIS - target[0];
+      return clamp(closest(atan2(target[1] - a.elbow[1], x - a.elbow[0]), drawn) - drawn, -.85, .85);
+    }
     function moveArm(side, ms, dt, run, dance) {
       const a = arms[side];
       send(a, wanted(side));
-      const p = poses[a.pose], to = p.fore + a.over;
+      const p = poses[a.pose], aside = p.arm in AIMS && target ? toward(a, p, side) : 0, to = p.fore + a.over + aside;
       a.since += ms;
       const rises = to > a.from + 1.2, sinks = to < a.from - 1.2 && poses[a.pose].fore > 0;      // elbow first on the way up, upper arm first on the way down
-      a.aimUpper += (p.upper - a.aimUpper) * (1 - Math.exp(-ms / (rises ? 130 : 50)));
+      a.aimUpper += (p.upper + aside * .4 - a.aimUpper) * (1 - Math.exp(-ms / (rises ? 130 : 50)));
       a.aimFore += (to - a.aimFore) * (1 - Math.exp(-ms / (rises ? 45 : sinks ? 120 : 75)));
       const beat = beats[side], hanging = p.arm === 'hang', wave = (period, start = 0) => sin(time / period * 2 * PI + start + (side === 'left' ? 0 : 2));
       follow(beat, 0, dt);
@@ -678,9 +713,10 @@
         swing = sin((whole - left) * 2 * PI * 2.15) * ease(0, .3, whole - left) * ease(0, .35, left);
       }
       if (clapping > 0) { clapping -= dt / 2; clap = abs(sin(clapping * PI * 3.4)) * .3 * ease(0, .2, clapping); }
+      const lift = hanging ? clamp(loft.x, 0, 1.1) * (1 + .12 * wave(330)) : 0;
       const drawn = !p.arm, idle = (hanging ? wave(4300) * .014 - body.sway * .02 + body.breath * .012 : wave(3300) * .012) * (drawn ? .5 : 1);
-      follow(a.upper, a.aimUpper + idle + a.turn * (hanging ? .25 : .8) + beat.x * .35 + swing * .05 + clap * .35 + run * .2 + dance * .1, dt);
-      follow(a.fore, a.aimFore + idle * 1.8 + a.turn * (hanging ? .1 : .8) + beat.x + swing * .4 + clap + run * .26 + dance * .13, dt);
+      follow(a.upper, a.aimUpper + lift * .7 + idle + a.turn * (hanging ? .25 : .8) + beat.x * .35 + swing * .05 + clap * .35 + run * .2 + dance * .1, dt);
+      follow(a.fore, a.aimFore + lift * 1.05 + idle * 1.8 + a.turn * (hanging ? .1 : .8) + beat.x + swing * .4 + clap + run * .26 + dance * .13, dt);
       const last = p.level ? to - a.fore.x - a.fore.v * .083 : -clamp(a.fore.v * .055, -.5, .5);      // the hand comes last, but a cup stays upright
       follow(a.hand, p.hand + wave(2700, 1) * (drawn ? .008 : .02) + last + swing * .12 - clap * .6, dt);
       for (const part of ['upperLong', 'foreLong', 'handLong']) follow(a[part], p[part], dt);
@@ -729,11 +765,12 @@
       body.angle = atan2(nx - wx, wy - ny);
       for (const [side, start, hip, way, plant] of [['left', LEG.left, 4, -1, c(26)], ['right', LEG.right, 6, 1, c(27)]]) {
         const pass = stance.now === 'run' ? clamp(s.stride.x) * (.5 - .5 * cos(time / 200 * PI)) : 0;
-        const turn = body.lean * .3, hx = c(hip), hy = c(hip + 1), free = 1 - plant, knee = side === 'left' ? 8 : 10, step = run * way;
+        const hang = clamp(s.float.x + loft.x * .45, 0, 1.15), swing = hang * (sin(time / 560 + way) * 9 - wind.v * .5);          // in the air his legs dangle
+        const turn = body.lean * .3, hx = c(hip), hy = c(hip + 1), free = 1 - plant * (1 - clamp(hang)), knee = side === 'left' ? 8 : 10, step = run * way;
         set(start, px + hx * cos(turn) - hy * sin(turn), py + hx * sin(turn) + hy * cos(turn) + way * body.sway * 3);
-        set(start + 1, c(knee) + dx * (1 - .52 * plant) + way * body.crouch * 26 + step * 16, c(knee + 1) + dy * (1 - .52 * plant) - abs(step) * 6);
-        set(start + 2, c(knee + 4) + dx * free + step * 34, c(knee + 5) + dy * free - 19 * body.rise * plant);
-        set(start + 3, c(knee + 8) + dx * free + step * 34, c(knee + 9) + dy * free);
+        set(start + 1, c(knee) + dx * (1 - .52 * plant) + way * (body.crouch * 26 + hang * 10) + step * 16 + swing * .4, c(knee + 1) + dy * (1 - .52 * plant) - abs(step) * 6 - hang * (way < 0 ? 16 : 9));
+        set(start + 2, c(knee + 4) + dx * free + step * 34 - way * hang * 5 + swing, c(knee + 5) + dy * free - 19 * body.rise * plant * (1 - clamp(hang)) - hang * (way < 0 ? 34 : 17));
+        set(start + 3, c(knee + 8) + dx * free + step * 34 - way * hang * 12 + swing * 1.25, c(knee + 9) + dy * free - hang * (way < 0 ? 22 : 8));
         if (pass) for (let i = 0; i < 3; i++) set(start + 1 + i, mix(live[(start + 1 + i) * 2], px + GATHERED[side][i][0], pass), mix(live[(start + 1 + i) * 2 + 1], py + GATHERED[side][i][1], pass));
       }
       const tilt = s.tilt.x + body.lean * .7, hx = c(20), hy = c(21), nod = s.pitch.x + nodding.x;
@@ -963,7 +1000,7 @@
         context.lineCap = context.lineJoin = 'round';
         context.globalCompositeOperation = BEHIND.has(it.name) ? 'destination-over' : 'source-over';
         EXTRAS[it.name](context, (time - it.t) / 1000, {
-          strength, head, gone: it.gone ? (time - it.gone) / 1000 : 0, hop: body.hop,
+          strength, head, gone: it.gone ? (time - it.gone) / 1000 : 0, hop: body.hop, drift: body.angle + wind.v * .012,
           hand: side => [live[(ARM[side] + 3) * 2], live[(ARM[side] + 3) * 2 + 1] - body.hop, live[(ARM[side] + 2) * 2], live[(ARM[side] + 2) * 2 + 1] - body.hop],
         });
         context.setTransform(1, 0, 0, 1, 0, 0);
@@ -974,8 +1011,8 @@
 
     return {
       step, draw,
-      aim(next) { asked = next; state = possible(next); },
-      arrived() { state = possible(asked); },
+      aim(next) { asked = next; state = possible(next, loose); },
+      arrived() { state = possible(asked, loose); },
       // Straight to the pose, for visitors who switched motion off: he stands still and looks at them.
       jump() {
         const now = time;
@@ -998,6 +1035,8 @@
       },
       look(x, y, turn, lift) { gaze = [x, y]; aside = turn; above = lift; },
       lean(x, y) { balance = [clamp(x, -1, 1), clamp(y, -1, 1)]; },
+      ride(speed) { pull = clamp(speed, -7, 7); pulledAt = time; },
+      point(place) { target = place; },
       say(more) { speech.push(...more); speech = speech.slice(-70); if (speech[0]?.[2]) stress(speech[0][2]); },
       hush() { speech = []; spokenFor = 0; },
       // What is at this place: his hand, his hair, his face, his shoes or his jacket.
@@ -1031,8 +1070,11 @@
     g.restore();
   }
   const HEART = 'M0 15C-5 11-24-2-13-12Q-6-18 0-10Q7-18 14-11C23-1 6 11 0 15Z', STAR = 'M0-17Q2-3 14 0Q2 3 0 17Q-3 3-14 0Q-2-3 0-17Z', NOTE = 'M-3 9V-15L13-19V5M-3-9L13-13', HEADS = 'M-3 9a4.6 3.6 0 1 1-9.2 0a4.6 3.6 0 1 1 9.2 0ZM13 5a4.6 3.6 0 1 1-9.2 0a4.6 3.6 0 1 1 9.2 0Z', ZED = 'M-13-13H13L-13 13H13', DROP = 'M0-13Q10 1 10 7A10 9 0 0 1-10 7Q-10 1 0-13Z';
-  const BEHIND = new Set(['hearts', 'notes', 'gleam', 'confetti', 'rain', 'snow']);      // these fall and rise behind him
-  const AT_HAND = new Set(['spark', 'snap', 'steam']);      // these are gone before his hand moves on
+  const BEHIND = new Set(['hearts', 'notes', 'gleam', 'confetti', 'rain', 'snow', 'umbrella', 'balloons']);      // these are behind him. What is drawn first lies on top
+  const AT_HAND = new Set(['spark', 'snap', 'steam', 'umbrella']);      // these are gone before his hand moves on
+  const CANOPY = ['M0-150C-150-150-300-70-330 96Q-264 56-198 96C-190-60-90-146 0-150Z', 'M0-150C-90-146-190-60-198 96Q-132 56-66 96C-62-60-30-140 0-150Z', 'M0-150C-30-140-62-60-66 96Q0 56 66 96C62-60 30-140 0-150Z',
+    'M0-150C30-140 62-60 66 96Q132 56 198 96C190-60 90-146 0-150Z', 'M0-150C90-146 190-60 198 96Q264 56 330 96C300-70 150-150 0-150Z'];
+  const BALLOON = 'M0 112C-60 92-94 38-94-18C-94-76-52-112 0-112S94-76 94-18C94 38 60 92 0 112L-13 134H13Z';
   const EXTRAS = {
     hearts(g, t, { strength }) {
       for (let i = 0; i < 4; i++) {
@@ -1132,6 +1174,43 @@
         for (const [color, wide] of [[INK, 14], ['#ffc450', 7]]) { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); g.moveTo(x + cos(angle) * from, y - 6 + sin(angle) * from); g.lineTo(x + cos(angle) * to, y - 6 + sin(angle) * to); g.stroke(); }
       }
     },
+    // Three balls go from hand to hand. Each one is thrown when the last one is at the top.
+    balls(g, t, { hand, gone, strength }) {
+      const [ax, ay] = hand('left'), [bx, by] = hand('right');
+      g.globalAlpha = gone ? strength * (1 - ease(0, .35, gone)) : strength;
+      for (let i = 0; i < 3; i++) {
+        const round = t * 1.1 + i / 3, way = round % 1, back = Math.floor(round) % 2, along = clamp((way - .12) / .88);
+        const x = mix(back ? bx : ax, back ? ax : bx, along), y = mix(back ? by : ay, back ? ay : by, along) - 34 - 4 * along * (1 - along) * (back ? 620 : 700);
+        g.fillStyle = ['#ffc450', '#129383', '#fff1cf'][i]; g.strokeStyle = INK; g.lineWidth = 9;
+        g.beginPath(); g.arc(x, y, 34, 0, 7); g.fill(); g.stroke();
+      }
+    },
+    // The page carries him down under an umbrella, and up again on balloons. Both swing from the hand that holds them.
+    umbrella(g, t, { hand, drift, gone }) {
+      const [tx, ty, wx, wy] = hand('left'), open = gone ? 1 - ease(0, .12, gone) : ease(0, .24, t) + .1 * sin(clamp((t - .16) / .3) * PI);
+      g.save();
+      g.translate(mix(wx, tx, .5), mix(wy, ty, .5)); g.rotate(.36 + drift * 1.4 + sin(t * 2.6) * .035);
+      g.save();
+      g.translate(0, -452); g.scale(mix(.14, 1.08, open), mix(1.5, 1.08, open));
+      for (const d of CANOPY) stamp(g, d, 0, 0, 1, 0, null, INK, 11);
+      stamp(g, CANOPY[3], 0, 0, 1, 0, '#0b2b2b1f', null); stamp(g, CANOPY[4], 0, 0, 1, 0, '#0b2b2b33', null);
+      CANOPY.forEach((d, i) => stamp(g, d, 0, 0, 1, 0, i % 2 ? '#fff1cf' : '#129383', null));
+      stamp(g, 'M0-150V-184', 0, 0, 1, 0, null, INK, 13);
+      g.restore();
+      for (const [line, wide] of [['#b9763a', 9], [INK, 19]]) stamp(g, 'M0-420V96Q0 132 30 132Q56 132 56 104', 0, 0, 1, 0, null, line, wide);
+      g.restore();
+    },
+    balloons(g, t, { hand, drift, gone, strength }) {
+      const [tx, ty, wx, wy] = hand('left'), x = mix(wx, tx, .5), y = mix(wy, ty, .5) - gone * gone * 900, full = ease(0, .3, t) + .12 * sin(clamp((t - .2) / .35) * PI);
+      const all = [[-.36, 370, '#129383'], [.1, 480, '#ffc450'], [.5, 415, '#fff1cf']].map(([turn, long, color], i) => {
+        const angle = turn + drift * 1.6 + sin(t * 1.7 + i * 2) * .05;
+        return [x + sin(angle) * long * full, y - cos(angle) * long * full, angle, color];
+      });
+      g.globalAlpha = strength;
+      for (const [bx, by, turn, color] of all) { stamp(g, 'M-50-46Q-46-78-18-88', bx, by, full, turn, null, '#ffffffb0', 13); stamp(g, BALLOON, bx, by, full, turn, null, INK, 11); stamp(g, BALLOON, bx, by, full, turn, color, null); }
+      g.strokeStyle = INK; g.lineWidth = 7;
+      for (const [bx, by, turn] of all) { g.beginPath(); g.moveTo(bx - sin(turn) * 130 * full, by + cos(turn) * 130 * full); g.quadraticCurveTo(mix(bx, x, .6) + 14, mix(by, y, .5) + 60, x, y + 26); g.stroke(); }
+    },
     // A little bird comes to his finger, looks around and flies on.
     bird(g, t, { hand, gone, strength }) {
       const [tx, ty] = hand('left'), k = 4.1, sits = t > 1.25 && !gone, way = gone ? ease(0, .9, gone) : 1 - ease(0, 1.25, t);
@@ -1188,19 +1267,19 @@
   }
 
   const mounted = new Set();
-  function mount(host, { fine = false } = {}) {
-    const canvas = document.createElement('canvas'), context = canvas.getContext('2d');
+  function mount(host, { fine = false, above = 0 } = {}) {
+    const canvas = document.createElement('canvas'), context = canvas.getContext('2d'), view = [VIEW[0], VIEW[1] - above, VIEW[2], VIEW[3] + above];
     canvas.setAttribute('aria-hidden', 'true');
-    canvas.style.cssText = `display:block;width:100%;height:auto;aspect-ratio:${VIEW[2]}/${VIEW[3]};pointer-events:none`;
+    canvas.style.cssText = `display:block;top:auto;width:100%;height:auto;aspect-ratio:${view[2]}/${view[3]};pointer-events:none`;
     host.append(canvas);
     const amr = figure();
-    let playing = '', run = 0, disposed = false, frame = 0, last = 0, cost = 0, slow = 0, sharp = 3, stepTimer, finishPlay, held = false, goOn, seen;
+    let playing = '', run = 0, disposed = false, frame = 0, last = 0, cost = 0, slow = 0, sharp = 3, stepTimer, finishPlay, held = false, goOn, seen, size = 1;
     const shown = new Promise(done => { seen = done; });
 
     function tick(now) {
       frame = 0;
       if (disposed || !data) return;
-      const gap = now - last, wide = Math.round(canvas.clientWidth * Math.min(sharp, devicePixelRatio || 1));
+      const gap = now - last, wide = Math.round(canvas.clientWidth * Math.min(sharp, devicePixelRatio || 1) * size);
       if (!wide) return;
       if (!quiet()) {
         refresh();
@@ -1209,11 +1288,11 @@
         for (let left = Math.min(gap, 90); left > 0; left -= 8) amr.step(Math.min(8, left));
       }
       last = now;
-      const high = Math.round(wide * VIEW[3] / VIEW[2]);
+      const high = Math.round(wide * view[3] / view[2]);
       if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; }
-      else if (!quiet() && amr.moved * wide / VIEW[2] < .3) return;      // nobody would see a difference
+      else if (!quiet() && amr.moved * wide / view[2] < .3) return;      // nobody would see a difference
       const start = performance.now();
-      amr.draw(context, VIEW, wide, high, fine);
+      amr.draw(context, view, wide, high, fine);
       seen();
       const spent = performance.now() - start;
       cost = mix(cost, spent, .15);
@@ -1279,14 +1358,19 @@
 
     const say = text => { if (!quiet() && data) amr.say(mouths(text)); };
     function onPicture(x, y) {
-      const r = canvas.getBoundingClientRect(), scale = r.width / VIEW[2];
-      return [(x - r.left) / scale + VIEW[0], (y - r.top) / scale + VIEW[1], scale];
+      const r = canvas.getBoundingClientRect(), scale = r.width / view[2];
+      return [(x - r.left) / scale + view[0], (y - r.top) / scale + view[1], scale];
     }
     const partAt = (x, y) => canvas.clientWidth ? amr.partAt(...onPicture(x, y)) : '';
     function look(x, y) {
-      if (playing || quiet()) return;
-      const [px, py, scale] = onPicture(x, y), [hx, hy] = amr.head, dx = (px - hx) * scale, dy = (py - hy) * scale, near = Math.max(18, 70 * scale);
-      amr.look(clamp(dx / near / 2, -1, 1), clamp(dy / near / 2, -1, 1), clamp(dx / 700, -.55, .55), clamp(-dy / 900, -.45, .35));
+      if (quiet()) return;
+      const [px, py, scale] = onPicture(x, y), [hx, hy] = amr.head, dx = (px - hx) * scale, dy = (py - hy) * scale, near = Math.max(18, 70 * scale), much = playing ? .4 : 1;
+      amr.look(clamp(dx / near / 2, -1, 1), clamp(dy / near / 2, -1, 1), clamp(dx / 700, -.55, .55) * much, clamp(-dy / 900, -.45, .35) * much);
+    }
+    // His finger follows this place on the screen, as long as he points. Without a place it goes back to where it was drawn.
+    function point(x, y) {
+      amr.point(x == null ? null : onPicture(x, y));
+      refresh();
     }
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refresh);
     watch?.observe(canvas);
@@ -1300,15 +1384,19 @@
     const arrived = () => { amr.arrived(); if (quiet()) amr.jump(); refresh(); };
     mounted.add(arrived);
     reduced.addEventListener?.('change', motionChanged);
+    window.addEventListener('amr:still', motionChanged);
     motionChanged();
     return {
-      play, hold, say, look, partAt, shown,
+      play, hold, say, look, point, partAt, shown,
       get playing() { return playing; },
       glanceAway: () => amr.look(0, 0, 0, 0),
       lean: (x, y) => { if (!quiet()) amr.lean(x, y); },
+      ride: speed => { if (!quiet()) { amr.ride(speed); refresh(); } },
+      nudge: (what, much) => { if (!quiet()) { amr.move(what, much); refresh(); } },
+      enlarge: times => { size = times; refresh(); },
       rest: () => { ++run; cancelPlay(); rest(); },
       hush: () => amr.hush(),
-      destroy: () => { disposed = true; mounted.delete(arrived); reduced.removeEventListener?.('change', motionChanged); ++run; cancelPlay(); cancelAnimationFrame(frame); watch?.disconnect(); canvas.remove(); },
+      destroy: () => { disposed = true; mounted.delete(arrived); reduced.removeEventListener?.('change', motionChanged); window.removeEventListener('amr:still', motionChanged); ++run; cancelPlay(); cancelAnimationFrame(frame); watch?.disconnect(); canvas.remove(); },
     };
   }
 

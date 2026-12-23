@@ -44,6 +44,32 @@
   user-select: none;
   touch-action: manipulation;
   -webkit-touch-callout: none;
+  /* He comes closer when the pointer does, and hops aside when he hides a button. Js/amr-mind.js sets both. */
+  translate: var(--amr-shift, 0) 0;
+  scale: calc(1 + .28 * var(--amr-near, 0));
+  transform-origin: 100% 100%;
+  transition: translate .42s cubic-bezier(.35, .5, .45, 1), scale .3s ease-out;
+}
+/* On the way to another page he stays where he is instead of fading with the rest, see the end of Css/editorial.css.
+   The next page brings him a moment later, so the picture of the last page stays until then. */
+@media screen {
+  .amr-launcher { view-transition-name: ask-amr }
+  ::view-transition-group(ask-amr) { z-index: 2 }
+  ::view-transition-old(ask-amr) { animation: none; mix-blend-mode: normal }
+  ::view-transition-new(ask-amr) { display: none }
+}
+/* What a visitor downloads or copies flies into his hand. */
+.amr-gift {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 97;
+  width: 24px;
+  height: 31px;
+  border: 1.5px solid #183f42;
+  border-radius: 2px 8px 2px 2px;
+  background: repeating-linear-gradient(#129383 0 2px, #0000 2px 6px) 4px 9px / 13px 16px no-repeat #fffdf5;
+  box-shadow: 0 5px 12px #0003;
+  pointer-events: none;
 }
 /* Amr himself, in the corner and in the chat. The picture is wider than his place, so that he can spread his arms.
    On a dark page a soft light behind him keeps his black hair visible. */
@@ -157,6 +183,7 @@
 #amr-chat .amr-confirm span { display: block }
 #amr-chat .amr-erase { color: var(--amr-warning); margin-left: 16px }
 #amr-options small { display: block; font-size: 12px; padding: 8px 10px 6px; color: var(--amr-muted) }
+.amr-still #amr-options .amr-gestures { display: none }
 @media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
   #amr-options .amr-gestures { display: none }
 }
@@ -291,7 +318,7 @@
   }
   .amr-caption { padding: 4px 9px; font-size: 12px }
   /* Once the visitor is reading, he steps back into the corner so he covers less of the page. */
-  .amr-launcher { transform-origin: 100% 100%; transition: transform .35s cubic-bezier(.2, .8, .3, 1) }
+  .amr-launcher { transition: transform .35s cubic-bezier(.2, .8, .3, 1), translate .42s cubic-bezier(.35, .5, .45, 1) }
   .amr-aside.amr-launcher:not(:focus-visible) { transform: translateY(28px) scale(.74) }
   .amr-caption { transition: opacity .2s }
   .amr-aside.amr-launcher:not(:focus-visible) .amr-caption { opacity: 0 }
@@ -326,7 +353,7 @@
   #amr-chat .amr-note span { display: none }
   #amr-chat .amr-note:has(output[hidden]) { margin: 0 }
 }
-@media print { .amr-launcher, #amr-chat { display: none !important } }
+@media print { .amr-launcher, .amr-gift, #amr-chat { display: none !important } }
 
 #amr-chat .amr-top .amr-host { width: 34px; height: 50px; margin: -4px 12px -4px -6px }
 

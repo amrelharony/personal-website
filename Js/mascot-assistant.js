@@ -22,6 +22,11 @@
     '/speaking': ['Planning a talk or panel?', ['topics', 'invite', 'bio']],
     '/mentoring': ['Let’s plan your next career move.', ['skills', 'prepare', 'mentoring']]
   })[route] || ['What would you like to explore?', ['books', 'podcast', 'mentoring']];
+  // What to offer first to somebody who has just looked at one of these sections, see TOPICS in Js/amr-mind.js.
+  const liked = {
+    me: ['bio'], books: ['books', 'ebook'], comics: ['comics'], podcast: ['podcast'], talks: ['topics', 'invite'], career: ['bio', 'skills'],
+    skills: ['skills', 'bio'], certificates: ['bio', 'skills'], praise: ['mentoring', 'skills'], mentoring: ['mentoring', 'prepare'], kit: ['bio', 'invite']
+  };
 
   const paths = {
     close: 'M6 6l12 12M18 6 6 18',
@@ -29,6 +34,8 @@
     next: 'M5 12h14m-5-5 5 5-5 5',
     up: 'M12 20V4M5 11l7-7 7 7',
     stop: 'M6 6h12v12H6z',
+    pause: 'M9 5v14M15 5v14',
+    play: 'M8 5l11 7-11 7z',
     phone: 'M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2zM11 19h2',
     trash: 'M4 6h16M10 6V3h4v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
     copy: 'M9 9h11v12H9zM5 15H3V3h11v2',
@@ -80,6 +87,7 @@
     </div>
     <div id="amr-options" hidden>
       <button type="button" class="amr-motion">${icon('phone')}<span>Enable tilt</span></button>
+      <button type="button" class="amr-still-switch"></button>
       <button type="button" class="amr-clear">${icon('trash')}Clear conversation</button>
       <div class="amr-confirm" hidden>
         <span>Clear this chat on this device?</span>
@@ -96,12 +104,7 @@
           <div class="amr-host" aria-hidden="true"></div>
           <div><h2>Hi, I’m Amr.</h2><p>${intro}</p></div>
         </div>
-        <div class="amr-starters">
-          ${starters.map(name => {
-            const [glyph, text] = prompts[name];
-            return `<button type="button">${icon(glyph)}<span>${text}</span>${icon('next')}</button>`;
-          }).join('')}
-        </div>
+        <div class="amr-starters"></div>
       </div>
       <div class="amr-messages"></div>
       <div class="amr-related"></div>
@@ -140,12 +143,13 @@
   const more = find('.amr-more');
   const options = find('#amr-options');
   const motion = find('.amr-motion');
+  const stillSwitch = find('.amr-still-switch');
   const offer = find('.amr-offer');
   const allow = find('.amr-allow');
   const later = find('.amr-later');
   const clear = find('.amr-clear');
   const confirm = find('.amr-confirm');
-  const sprite = window.AmrSprite?.mount(launcher, { site: 'portfolio' });
+  const sprite = window.AmrSprite?.mount(launcher);
   let opener, pending, voice, hintTimer;
   // In the chat Amr stands large beside the conversation, from hair to shoes. In a low window, such as above the keyboard
   // of a phone, there is a small one in the corner instead. Both do the same, and only one of them shows.
@@ -192,6 +196,20 @@
       if (panel.open && !input.value && !pending && !voice && !document.hidden) act('peek', 1);
     }, 20000);
   }
+  // He points at the question or the link under the pointer.
+  let aimed, aimTimer;
+  function aim(event) {
+    const choice = event?.pointerType === 'mouse' && !pending && !voice && event.target.closest('.amr-starters button, .amr-related button, .amr-messages a');
+    const amrs = [large, small];
+    if (choice && choice === aimed) return amrs.forEach(amr => amr?.point(event.clientX, event.clientY));
+    clearTimeout(aimTimer);
+    if (aimed && !choice) amrs.forEach(amr => amr?.point());
+    aimed = choice || null;
+    if (choice) aimTimer = setTimeout(() => {
+      const stage = find('.amr-stage').getBoundingClientRect(), left = event.clientX < stage.left + stage.width / 2;
+      if (panel.open && !pending && !voice) act(left ? 'there' : 'show', 1);
+    }, 260);
+  }
   const bottom = () => { feed.scrollTop = welcome.hidden ? feed.scrollHeight : 0; };
   const nearBottom = () => feed.scrollHeight - feed.clientHeight - feed.scrollTop < 72;
   const hint = (message, ms = 4000) => {
@@ -201,6 +219,10 @@
   };
   function displayWelcome(show) {
     welcome.hidden = !show;
+    if (show) find('.amr-starters').innerHTML = [...new Set([...liked[sprite?.interest()] || [], ...starters])].slice(0, 3).map(name => {
+      const [glyph, text] = prompts[name];
+      return `<button type="button">${icon(glyph)}<span>${text}</span>${icon('next')}</button>`;
+    }).join('');
     const position = find(show ? '.amr-intro' : '.amr-top');
     if (host.parentElement !== position) position.prepend(host);
   }
@@ -220,6 +242,7 @@
     clear.disabled = !messages.childElementCount;
     if (show) {
       updateMotionLabel();
+      updateStillLabel();
       const usage = find('.amr-usage');
       const limits = api.rateLimits;
       usage.hidden = !limits.reported;
@@ -275,9 +298,11 @@
     else { setOptions(false); more.focus(); }
   });
   panel.addEventListener('keydown', event => event.stopPropagation());
+  panel.addEventListener('pointerleave', () => aim());
   panel.addEventListener('pointermove', event => {
     large?.look(event.clientX, event.clientY);
     small?.look(event.clientX, event.clientY);
+    aim(event);
     panel.style.cursor = partAt(event) ? 'pointer' : '';
   }, { passive: true });
   panel.addEventListener('click', event => {
@@ -330,6 +355,18 @@
       if (panel.open && (!fromOffer || document.activeElement!==input)) more.focus({preventScroll:true});
     }
   }
+  // Who finds him distracting can keep him still, on every page and in the chat.
+  function updateStillLabel() {
+    const still = !!window.AmrSprite?.still;
+    stillSwitch.hidden = !window.AmrSprite || matchMedia('(prefers-reduced-motion: reduce)').matches || !!navigator.connection?.saveData;
+    stillSwitch.innerHTML = icon(still ? 'play' : 'pause') + `<span>${still ? 'Let Amr move' : 'Keep Amr still'}</span>`;
+  }
+  stillSwitch.addEventListener('click', () => {
+    window.AmrSprite.keepStill(!window.AmrSprite.still);
+    updateStillLabel();
+    updateMotionLabel();
+    hint(window.AmrSprite.still ? 'Amr stays still on every page. You can change this in Chat options.' : 'Amr moves again.');
+  });
   motion.addEventListener('click',toggleMotion);
   allow.addEventListener('click',toggleMotion);
   clear.addEventListener('click', () => {

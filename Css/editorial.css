@@ -887,9 +887,13 @@
   :is(.author-hero .hero-art, .mentor-hero figure) { view-transition-name: portrait }
   ::view-transition-group(*) { animation-duration: .38s; animation-timing-function: cubic-bezier(.3, .7, .2, 1) }
   ::view-transition-group(tab-line) { z-index: 1 }
+  /* The next page appears over the last one. Two pages that fade at once can flash white in between. */
+  ::view-transition-old(root) { animation: none }
+  ::view-transition-new(root) { animation-name: next-page }
   /* Headings differ in length, so fade the words instead of stretching them. */
   ::view-transition-old(page-title), ::view-transition-new(page-title) { height: 100%; width: auto; object-fit: none; object-position: 0 0; overflow: visible }
   [dir=rtl]::view-transition-old(page-title), [dir=rtl]::view-transition-new(page-title) { object-position: 100% 0 }
 }
+@keyframes next-page { from { opacity: 0 } }
 @keyframes medal-turn { 30% { transform: perspective(260px) rotateY(-38deg) scale(1.06) } 70% { transform: perspective(260px) rotateY(30deg) scale(1.06) } }
 @keyframes medal-shine { to { background-position: -30% 0 } }
