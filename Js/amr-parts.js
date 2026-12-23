@@ -41,7 +41,7 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '2';                 // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '3';                 // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'more', 'whole-1', 'whole-2'];          // in this order they come
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
@@ -246,12 +246,12 @@
   }
   // The lengths and angles of an arm from its joints. The angles go on counting where the arm swings outwards,
   // so that a hand on its way up takes the way beside the body, and a hand on its way to the chest the one in front of it.
-  function pose([shoulder, elbow, wrist, tip], arm, { out, late, touch, near = .24, comes, goes = 1, like = arm, first = arm }, place) {
+  function pose([shoulder, elbow, wrist, tip], arm, { out, late, touch, level, near = .24, comes, goes = 1, like = arm, first = arm }, place) {
     const upper = atan2(elbow[1] - shoulder[1], elbow[0] - shoulder[0]);
     const fore = atan2(wrist[1] - elbow[1], wrist[0] - elbow[0]), hand = atan2(tip[1] - wrist[1], tip[0] - wrist[0]);
     const turn = 2 * PI, raised = out && fore < 1 ? fore + turn : fore;
     return {
-      arm, like, first, late, touch, near, comes: comes ?? (arm || raised < 1.6 ? .4 : .6), goes, shoulder, elbow, wrist, tip, seat: place,
+      arm, like, first, late, touch, level, near, comes: comes ?? (arm || raised < 1.6 ? .4 : .6), goes, shoulder, elbow, wrist, tip, seat: place,
       upper: upper < -PI / 2 ? upper + turn : upper, fore: raised, hand: ((hand - fore + 3 * PI) % turn) - PI,
       upperLong: hypot(elbow[0] - shoulder[0], elbow[1] - shoulder[1]), foreLong: hypot(wrist[0] - elbow[0], wrist[1] - elbow[1]), handLong: hypot(tip[0] - wrist[0], tip[1] - wrist[1]),
     };
@@ -484,7 +484,7 @@
 
   // The arm as it was drawn in pose p, moved to where its joints are now. See weights().
   function reach(a, p, weight, mirrored) {
-    const turn = 2 * PI, upper = a.upper.x - p.upper, away = a.fore.x - p.fore, fore = away - turn * Math.round(away / turn), hand = fore + clamp(a.hand.x - p.hand, -.5, .5);
+    const turn = 2 * PI, upper = a.upper.x - p.upper, away = a.fore.x - p.fore, fore = away - turn * Math.round(away / turn), bend = p.level ? 1.2 : .5, hand = fore + clamp(a.hand.x - p.hand, -bend, bend);
     const ux = cos(p.upper), uy = sin(p.upper), fx = cos(p.fore), fy = sin(p.fore);
     const longer = a.upperLong.x / p.upperLong - 1, further = a.foreLong.now / p.foreLong - 1;
     const [sx, sy] = p.shoulder, [ex, ey] = p.elbow, [wx, wy] = p.wrist;
@@ -668,7 +668,8 @@
       const drawn = !p.arm, idle = (hanging ? wave(4300) * .014 - body.sway * .02 + body.breath * .012 : wave(3300) * .012) * (drawn ? .5 : 1);
       follow(a.upper, a.aimUpper + idle + a.turn * (hanging ? .25 : .8) + beat.x * .35 + swing * .05 + clap * .35 + run * .2 + dance * .1, dt);
       follow(a.fore, a.aimFore + idle * 1.8 + a.turn * (hanging ? .1 : .8) + beat.x + swing * .4 + clap + run * .26 + dance * .13, dt);
-      follow(a.hand, p.hand + wave(2700, 1) * (drawn ? .008 : .02) - clamp(a.fore.v * .055, -.5, .5) + swing * .12 - clap * .6, dt);      // the hand comes last
+      const last = p.level ? to - a.fore.x - a.fore.v * .083 : -clamp(a.fore.v * .055, -.5, .5);      // the hand comes last, but a cup stays upright
+      follow(a.hand, p.hand + wave(2700, 1) * (drawn ? .008 : .02) + last + swing * .12 - clap * .6, dt);
       for (const part of ['upperLong', 'foreLong', 'handLong']) follow(a[part], p[part], dt);
       const { seat } = p.arm || waiting > 170 || stance.now === bodyOf(state) ? p : poses.hang;      // the shoulders of a whole figure come just before it
       follow(a.along, seat[0], dt);
