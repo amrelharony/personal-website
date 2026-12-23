@@ -37,7 +37,7 @@ if (!canSkip(['README.md', 'Assets/mascot-hq/material.mtl', 'Assets/mascot.glb',
   fail('Documentation and authoring-only changes should skip deployment');
 }
 if (canSkip([])) fail('Explicit redeploys must build');
-for (const path of ['_index.html', 'Assets/amr/amr-character.webp', 'Js/amr-sprite.js', 'Assets/new.svg', 'Js/site.js',
+for (const path of ['_index.html', 'Assets/amr-natural/core.webp', 'Js/amr-sprite.js', 'Assets/new.svg', 'Js/site.js',
                     'api/chat.js', 'vercel.json', 'scripts/stage-public.mjs', 'unknown']) {
   if (canSkip(['README.md', path])) fail('Cannot skip deployments touching ' + path);
 }

@@ -1,23 +1,23 @@
-// A paper cut-out of Amr for the 3D scenes, printed from the same character sheet as Ask Amr.
+// A paper cut-out of Amr for the 3D scenes. It shows the same Amr as Ask Amr, in five of his poses.
 import { Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PlaneGeometry } from './vendor/three-0.188.0/three.min.js';
 import { drawn } from './studio-3d.js';
 
-// Where each pose sits on the sheet, which holds four by four.
-const POSES = { stand: 0, explain: 2, wave: 3, walk: 4, stride: 5, read: 15 };
+// The poses on the sheet, from left to right.
+const POSES = ['stand', 'explain', 'wave', 'walk', 'stride'];
 
 export async function paperAmr(names, tall) {
   const sheet = new Image();
-  sheet.src = '/Assets/amr/amr-character.webp';
+  sheet.src = '/Assets/amr-natural/paper.webp';
   await sheet.decode();
-  const w = 192, h = 256, k = sheet.naturalWidth / 4 / w;
-  const cell = (c, name, x) => c.drawImage(sheet, POSES[name] % 4 * w * k, Math.floor(POSES[name] / 4) * h * k, w * k, h * k, x + 5, 5, w - 10, h - 10);
+  const w = sheet.naturalWidth / POSES.length, h = sheet.naturalHeight, edge = h / 64;
+  const cell = (c, name, x) => c.drawImage(sheet, POSES.indexOf(name) * w, 0, w, h, x + edge * 1.25, edge * 1.25, w - edge * 2.5, h - edge * 2.5);
   // Each pose gets a cream edge, like a cut-out from a comic. The blank version is the card behind the print.
   const strip = blank => {
     const t = drawn(w * names.length, h, c => {
       names.forEach((name, i) => {
         for (let a = 0; a < 16; a++) {
           c.save();
-          c.translate(Math.cos(a * Math.PI / 8) * 4, Math.sin(a * Math.PI / 8) * 4);
+          c.translate(Math.cos(a * Math.PI / 8) * edge, Math.sin(a * Math.PI / 8) * edge);
           cell(c, name, i * w);
           c.restore();
         }

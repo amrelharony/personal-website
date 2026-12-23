@@ -145,42 +145,52 @@
   const later = find('.amr-later');
   const clear = find('.amr-clear');
   const confirm = find('.amr-confirm');
-  const spriteConfig = { assets: '/Assets/amr/', site: 'portfolio' };
-  const sprite = window.AmrSprite?.mount(launcher, spriteConfig);
-  let inline, opener, pending, voice, hintTimer;
-  // The large Amr, from hair to shoes, who moves. The small figure stays if he can't be loaded.
-  let actor, spoken = 0, touched, times = 0, peekTimer, invitationTimer, lastFailure;
-  function schedulePeek() {
-    clearTimeout(peekTimer);
-    peekTimer = setTimeout(() => {
-      if (panel.open && !input.value && !pending && !voice && !document.hidden) actor?.play('peek');
-    }, 20000);
+  const sprite = window.AmrSprite?.mount(launcher, { site: 'portfolio' });
+  let opener, pending, voice, hintTimer;
+  // In the chat Amr stands large beside the conversation, from hair to shoes. In a low window, such as above the keyboard
+  // of a phone, there is a small one in the corner instead. Both do the same, and only one of them shows.
+  let large, small, spoken = 0, touched, times = 0, peekTimer, invitationTimer, lastFailure;
+  function bringAmr() {
+    if (large || !window.AmrSprite) return;
+    small = window.AmrSprite.portrait(host);
+    large = window.AmrSprite.portrait(find('.amr-stage'), { fine: true });
+    const him = large;
+    act(pending ? 'think' : input.value || voice ? 'listen' : 'hello', pending ? Infinity : 1);
+    small.wake({ fine: true });
+    him.wake({ fine: true }).then(ready => { if (ready && him === large) panel.classList.add('amr-full'); });
   }
-  const gestures = { nod: 'approve', compare: 'count', memo: 'count', calculate: 'small', watch: 'meet', sign: 'read' };
-  const touches = { hair: ['pat', 'shy'], face: ['wink', 'joke'], hand: ['high-five', 'fist-bump'], jacket: ['jacket', 'strong'], shoes: ['shoes', 'jump'] };
-  function showActor() {
-    if (navigator.connection?.saveData) return;
-    window.AmrSprite?.loadParts().then(ready => {
-      if (!ready || !panel.open || actor) return;
-      panel.classList.add('amr-full');
-      actor = window.AmrParts.mount(find('.amr-stage'), { view: 'wide' });
-      if (!pending) actor.play(input.value || voice ? 'listen' : 'hello');
-      else actor.play('think');
-    });
+  function sendAmrHome() {
+    large?.destroy();
+    small?.destroy();
+    large = small = null;
+    panel.classList.remove('amr-full');
   }
-  function act(name) {
-    inline?.react(name);
-    if (name === 'rest') actor?.rest();
-    else actor?.play(gestures[name] || window.AmrParts.reactionFor(name));
+  // Without a number of rounds a gesture that repeats goes on until the next one. next() is what follows when it has ended.
+  function act(name, rounds, next) {
+    for (const amr of [large, small]) {
+      if (name === 'rest') amr?.rest();
+      else amr?.play(name, rounds).then(ended => { if (ended) next?.(amr); });
+    }
   }
+  const say = text => { large?.say(text); small?.say(text); };
+  const hush = () => { large?.hush(); small?.hush(); };
+  const partAt = event => large?.partAt(event.clientX, event.clientY) || small?.partAt(event.clientX, event.clientY) || '';
   // Touching his hair, face, hands, jacket or shoes gets an answer, and touching the same part again gets another one.
   function touch(event) {
-    const part = !event.target.closest('button, a, textarea') && actor?.partAt(event.clientX, event.clientY);
+    const part = !event.target.closest('button, a, textarea') && partAt(event);
     if (!part || pending || voice) return !!part;
     times = part === touched ? times + 1 : 0;
     touched = part;
-    actor.play(touches[part][times % touches[part].length]);
+    const answers = window.AmrSprite.TOUCHES[part];
+    act(answers[times % answers.length], 1);
+    schedulePeek();
     return true;
+  }
+  function schedulePeek() {
+    clearTimeout(peekTimer);
+    peekTimer = setTimeout(() => {
+      if (panel.open && !input.value && !pending && !voice && !document.hidden) act('peek', 1);
+    }, 20000);
   }
   const bottom = () => { feed.scrollTop = welcome.hidden ? feed.scrollHeight : 0; };
   const nearBottom = () => feed.scrollHeight - feed.clientHeight - feed.scrollTop < 72;
@@ -193,7 +203,6 @@
     welcome.hidden = !show;
     const position = find(show ? '.amr-intro' : '.amr-top');
     if (host.parentElement !== position) position.prepend(host);
-    if (!inline) inline = window.AmrSprite?.mount(host, { ...spriteConfig, inline: true });
   }
   function resizeChat() {
     if (!panel.open) return;
@@ -227,7 +236,7 @@
     sprite?.setOpen(true);
     displayWelcome(!messages.childElementCount);
     clearTimeout(invitationTimer);
-    showActor();
+    bringAmr();
     schedulePeek();
     if (sprite?.motionStatus().offer && !input.value && !pending) {
       if (!welcome.hidden) find('.amr-intro').after(offer);
@@ -244,21 +253,15 @@
     offer.hidden=true;
     setOptions(false);
     stopVoice(true);
-    inline?.destroy();
-    inline = null;
     clearTimeout(peekTimer);
-    actor?.destroy();
-    actor = null;
-    panel.classList.remove('amr-full');
+    sendAmrHome();
     document.documentElement.classList.remove('amr-chat-open');
     panel.close();
     sprite?.setOpen(false);
-    if (window.AmrParts?.has('goodbye')) {
-      sprite?.react('200:goodbye');
-      invitationTimer = setTimeout(() => {
-        if (!panel.open && !document.hidden && !document.querySelector('dialog[open],input:focus,textarea:focus')) sprite?.react('200:come');
-      }, 45000);
-    }
+    sprite?.react('goodbye');
+    invitationTimer = setTimeout(() => {
+      if (!panel.open && !document.hidden && !document.querySelector('dialog[open],input:focus,textarea:focus')) sprite?.react('come');
+    }, 45000);
     launcher.setAttribute('aria-expanded', 'false');
     const target = opener && opener !== document.body && opener.getClientRects().length ? opener : launcher;
     target.focus({ preventScroll: true });
@@ -273,8 +276,9 @@
   });
   panel.addEventListener('keydown', event => event.stopPropagation());
   panel.addEventListener('pointermove', event => {
-    actor?.look(event.clientX, event.clientY);
-    panel.style.cursor = actor?.partAt(event.clientX, event.clientY) ? 'pointer' : '';
+    large?.look(event.clientX, event.clientY);
+    small?.look(event.clientX, event.clientY);
+    panel.style.cursor = partAt(event) ? 'pointer' : '';
   }, { passive: true });
   panel.addEventListener('click', event => {
     event.stopPropagation();
@@ -312,7 +316,7 @@
         sprite.disableMotion();
         hint('Tilt disabled.');
       } else if (await sprite.enableMotion()) {
-        if (panel.open && !pending && !input.value) act('nod');
+        if (panel.open && !pending && !input.value) act('approve', 1);
         hint('Tilt is on. Close chat, then gently turn or tip your phone to see Amr react.', 7500);
       } else {
         hint('Tilt is off. Check motion access, then try Chat options.', 6000);
@@ -391,7 +395,7 @@
           await navigator.clipboard.writeText(body.innerText);
           buttonLabel(copy, 'Answer copied', 'check');
           announce.textContent = 'Answer copied.';
-          if (!pending) { inline?.react('nod'); actor?.play('saved'); }
+          if (!pending) act('saved', 1);
           setTimeout(() => buttonLabel(copy, 'Copy answer', 'copy'), 1800);
         } catch { hint('Select the answer to copy it.'); }
       });
@@ -403,7 +407,7 @@
       feedback.title = 'Show another way to ask on this device';
       feedback.addEventListener('click', () => {
         if (pending) return;
-        actor?.play('not-helpful');
+        act('not-helpful', 1);
         hint('Try adding a topic or asking a shorter question.');
         input.focus({ preventScroll: true });
       });
@@ -437,19 +441,18 @@
     offer.hidden=true;
     const { signal } = controller;
     clearTimeout(peekTimer);
-    actor?.hush();
+    hush();
     let streaming = false, waited = false;
     const waitTimer = setTimeout(() => {
       if (!streaming && pending === controller && panel.open) {
         waited = true;
-        actor?.play('tap');
+        act('wait');
       }
     }, 6000);
     spoken = 0;
     const current = () => pending === controller;
     displayWelcome(false);
     act('think');
-    inline?.prepareReply?.(question);
     related.replaceChildren();
     message('user', question);
     const reply = message('assistant', 'Thinking…');
@@ -474,9 +477,8 @@
       if (!current()) return;
       settle();
       const stopped = signal.aborted;
-      actor?.hush();
-      if (!stopped && lastFailure === question && actor) actor.play('facepalm');
-      else act(stopped ? 'rest' : 'caution');
+      hush();
+      act(stopped ? 'rest' : lastFailure === question ? 'facepalm' : 'sorry', 1);
       lastFailure = stopped ? null : question;
       const limited = err?.message === 'rate_limited';
       const reason = stopped ? 'Reply stopped.' : limited
@@ -496,25 +498,22 @@
       if (!current()) return;
       const sticky = nearBottom();
       settle();
-      actor?.hush();
+      hush();
       lastFailure = null;
       finishAnswer(reply, text, stats?.source);
       announce.textContent = reply.textContent;
       suggest(result, question);
       if (sticky) bottom();
       if (panel.open && !input.value && !voice) {
-        const gesture = window.AmrSprite?.replyPose?.(question);
+        const meant = window.AmrSprite?.replyPose(question);
         const answer = reply.textContent.trim();
         const ending = !answer || (stats?.source === 'kb' && !result.matches.length) || /^(?:I (?:couldn't find|don’t know|don't know)|no (?:matches|results)|لم أجد)/i.test(answer) ? 'no-answer'
           : /[?؟]$/.test(answer) ? 'ask-you'
           : reply.querySelector('ol') || /(?:^|\n)\s*1[.)] /.test(text) ? 'count'
           : reply.querySelector('a[href]') || /https?:\/\//i.test(text) ? 'show' : '';
-        if (gesture === '200:comfort' || gesture === '200:joke' || (gesture && !ending)) act(gesture);
-        else {
-          if (!streaming) inline?.react('talk');
-          actor?.play(ending || 'approve');
-        }
-      } else actor?.rest();
+        act(meant?.said ? meant.pose : ending || meant?.pose || 'approve', 1);
+      } else if (!input.value && !voice) act('rest');
+      else act(voice ? 'listen' : 'write');
       window.VDna?.addXp?.(2);
     }
     signal.addEventListener('abort', () => failed(), { once: true });
@@ -523,15 +522,11 @@
       const sticky = nearBottom();
       if (!streaming && text) {
         clearTimeout(waitTimer);
-        inline?.react('talk');
-        const speaker = actor;
-        speaker?.play(waited ? 'snap' : 'idea').then(finished => {
-          if (finished && current() && speaker === actor) speaker.play('talk');
-        });
+        act(waited ? 'snap' : 'idea', 1, amr => { if (current()) amr.play('talk'); });
       }
       if (!text) return;
       streaming = true;
-      actor?.say(text.slice(spoken));
+      say(text.slice(spoken));
       spoken = text.length;
       reply.classList.remove('amr-waiting');
       reply.textContent = text;
@@ -601,7 +596,7 @@
       mic.classList.remove('amr-recording');
       hint('');
       syncComposer();
-      actor?.rest();
+      act('rest');
     }
     const { recorder, speech, stream } = active;
     try {

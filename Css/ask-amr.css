@@ -43,6 +43,17 @@
   touch-action: manipulation;
   -webkit-touch-callout: none;
 }
+/* Amr himself, in the corner and in the chat. The picture is wider than his place, so that he can spread his arms. */
+.amr-figure {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  aspect-ratio: 1206/1446;
+  translate: -50%;
+  pointer-events: none;
+}
+.amr-figure > * { position: absolute; inset: 0; width: 100%; height: 100% }
 .amr-caption {
   position: absolute;
   top: calc(100% + 2px);
@@ -316,14 +327,14 @@
 #amr-chat .amr-top .amr-host { width: 34px; height: 50px; margin: -4px 12px -4px -6px }
 
 /* The large Amr in the chat, always from hair to shoes. He stands beside the window where there is room,
-   and in its top part on phones. In a low window, such as above a phone keyboard, the small figure comes back. */
+   and in its top part on phones. In a low window, such as above a phone keyboard, the small figure takes over. */
 #amr-chat .amr-stage {
   display: none;
   position: absolute;
   bottom: 0;
-  aspect-ratio: 260/256;
+  aspect-ratio: 1206/1446;
   pointer-events: none;
-  transform-origin: 60% 100%;
+  transform-origin: 50% 100%;
   animation: amr-arrive .38s cubic-bezier(.2, .9, .3, 1.15);
 }
 @keyframes amr-arrive { from { opacity: 0; scale: .5 } }
@@ -331,11 +342,11 @@
 @media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (min-height: 320px) and (pointer: fine) {
   #amr-chat.amr-full { overflow: visible }
   #amr-chat.amr-full .amr-host { display: none }
-  #amr-chat.amr-full .amr-stage { display: block; right: calc(100% - 46px); height: min(460px, 100cqh - 24px, (100vw - 394px)*1.07) }
+  #amr-chat.amr-full .amr-stage { display: block; right: calc(100% - 66px); height: min(500px, 100cqh - 24px, (100vw - 382px)*1.19) }
   #amr-chat.amr-full .amr-stage::before {
     content: '';
     position: absolute;
-    inset: auto 26% -5px 25%;
+    inset: auto 27% -5px;
     height: 24px;
     background: radial-gradient(closest-side, #02081073, #02081000);
   }
@@ -343,7 +354,7 @@
 @media (max-width: 760px) {
   @container (min-height: 521px) {
     #amr-chat.amr-full .amr-host { display: none }
-    #amr-chat.amr-full .amr-stage { display: block; left: 57%; height: calc(100% - 6px - env(safe-area-inset-top)); translate: -50% }
+    #amr-chat.amr-full .amr-stage { display: block; left: 55%; height: calc(100% - 6px - env(safe-area-inset-top)); translate: -50% }
     #amr-chat.amr-full .amr-top {
       position: relative;
       height: calc(clamp(170px, 31cqh, 260px) + env(safe-area-inset-top));
