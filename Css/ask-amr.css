@@ -9,6 +9,7 @@
   --amr-inverse: #102329;
   --amr-border: #344d50;
   --amr-warning: #ff9e96;
+  --amr-glow: #80d7c642;
   --amr-font: Inter, 'Segoe UI', system-ui, sans-serif;
   box-sizing: border-box;
   color: var(--amr-text);
@@ -25,6 +26,7 @@
   --amr-inverse: #fff;
   --amr-border: #d8e0da;
   --amr-warning: #bc251a;
+  --amr-glow: transparent;
 }
 .amr-launcher {
   position: fixed;
@@ -43,8 +45,10 @@
   touch-action: manipulation;
   -webkit-touch-callout: none;
 }
-/* Amr himself, in the corner and in the chat. The picture is wider than his place, so that he can spread his arms. */
+/* Amr himself, in the corner and in the chat. The picture is wider than his place, so that he can spread his arms.
+   On a dark page a soft light behind him keeps his black hair visible. */
 .amr-figure {
+  background: radial-gradient(40% 36% at 50% 24%, var(--amr-glow), transparent);
   position: absolute;
   left: 50%;
   bottom: 0;
