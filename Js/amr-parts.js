@@ -138,6 +138,7 @@
     }
     const standing = json.bodies.free.points;
     nets.legs.skin = skin(nets.legs.knots, standing, BONES.map((_, i) => i < 2 || i > 9), []);
+    nets.legs.thigh = Float32Array.from({ length: nets.legs.knots.length / 4 }, (_, i) => ease(1130, 1040, nets.legs.knots[i * 4 + 1]));
     for (const [name, arm] of Object.entries(json.arms)) {
       const p = poses[name] = pose(arm.joints, name, arm, seat(arm.joints[0], standing, 'left'));
       const cut = (place, part) => { const made = add(net(place, 17)); return Object.assign(made, { weights: weights(made.knots, p, arm.edge, part) }); };
@@ -871,21 +872,22 @@
       };
       const behind = side => poses[arms[side].drawing].late || poses[arms[side].next]?.late || poses[arms[side].pose].late;
       const wider = 1 + .011 * body.breath, bent = name => bones(data.bodies[name].points, live, null, null, wider);
-      const [gone, come] = strengths(base), foreign = base.now ? come : base.before ? gone * (1 - come) : 0;
+      // When he sits down, his own thighs stay until the others lie where they belong.
+      const [gone, come] = strengths(base), late = !base.before && data.bodies[base.now]?.feet === 'LR' ? clamp((320 - base.age) / 120) : 0, foreign = base.now ? Math.min(come, 1 - late) : base.before ? gone * (1 - come) : 0;
       const top = (name, strength) => {                // it ends above the knees, softly where other legs than his own come out of it
         const made = nets.bodies[name];
-        if (foreign) made.knee ||= Float32Array.from({ length: made.knots.length / 4 }, (_, i) => ease(950, 1035, made.knots[i * 4 + 1]));
+        const end = (foreign || late) && made.knots.filter((_, i) => i % 4 === 1).map(y => 1 - Math.max(ease(950, 1035, y) * foreign, ease(1000, 1056, y) * (late && come)));
         const joints = live.slice();
         for (const side of ['left', 'right']) if (!inside(name, side)) {
           const { shoulder: [x, y] } = seated(arms[side], poses[arms[side].drawing], side === 'right');
           joints[ARM[side] * 2] = side === 'right' ? 2 * AXIS - x : x; joints[ARM[side] * 2 + 1] = y;
         }
-        brush.put(made, flow(made.skin, bones(data.bodies[name].points, joints, null, null, wider), body.twist * 13), strength, 0, foreign && made.knee.map(v => 1 - v * foreign), data.bodies[name].arms.length > 0);
+        brush.put(made, flow(made.skin, bones(data.bodies[name].points, joints, null, null, wider), body.twist * 13), strength, 0, end, data.bodies[name].arms.length > 0);
       };
       const all = name => bones(data.bodies[name].points, live, data.bodies[name].head, head, wider);
       const legs = strength => {                       // his own, or already those of the whole figure that he turns into
-        for (const [name, much] of [[base.before, strengths(base)[0]], [base.now, strengths(base)[1]]]) {
-          if (!name) brush.put(nets.legs, flow(nets.legs.skin, bent('free')), much * strength);
+        for (const [name, much] of [[base.before, gone], [base.now, come]]) {
+          if (!name) brush.put(nets.legs, flow(nets.legs.skin, bent('free')), strength, 0, nets.legs.thigh.map(v => mix(much, Math.max(much, late), v)));
           else brush.put(nets.bodies[name], flow(nets.bodies[name].skin, all(name)), much * strength, 0, nets.bodies[name].low, true);
         }
       };
