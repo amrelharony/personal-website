@@ -345,7 +345,7 @@
       const uprightWeight = Math.min(1, Math.max(0, (Math.abs(up) - .35) / .50));
       const relativePitch = ((pitch - baseline.pitch + 540) % 360) - 180;
       anchor = { x: lateral * (1 - .55 * uprightWeight), y: relativePitch, z: lateral * uprightWeight };
-      const unit = v => Math.sign(v) * Math.min(1, Math.max(0, Math.abs(v) - 2) / 28);
+      const unit = v => Math.sign(v) * Math.min(1, Math.max(0, Math.abs(v) - 2) / 20);
       tilt = canRespond() && now >= motionBlockedUntil && up > -.75 && z > -.75 ? { roll: unit(lateral), pitch: unit(anchor.y) } : null;
       balance();
       playTurn(angles, Math.min(y, up), z);

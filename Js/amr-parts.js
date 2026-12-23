@@ -41,7 +41,7 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '1';                 // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '2';                 // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'more', 'whole-1', 'whole-2'];          // in this order they come
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
@@ -146,20 +146,22 @@
   }
 
   // A net over one picture: where its knots are on the page and in the sheet.
-  function net({ sheet, at: [u, v, wide, high], from: [x, y], scale }, size) {
+  // cells, where the data has them: 0 where the picture is empty, 1 at its edge, and 2 inside.
+  function net({ sheet, at: [u, v, wide, high], from: [x, y], scale, cells }, size) {
     const [long, tall] = data.sheets[sheet], width = wide / scale, height = high / scale;
     const across = Math.max(1, Math.round(width / size)), down = Math.max(1, Math.round(height / size));
-    const knots = new Float32Array((across + 1) * (down + 1) * 4), order = [];
+    const knots = new Float32Array((across + 1) * (down + 1) * 4), solid = new Uint8Array(knots.length / 4), order = [];
     let k = 0;
     for (let j = 0; j <= down; j++) for (let i = 0; i <= across; i++) {
       knots.set([x + width * i / across, y + height * j / down, (u + wide * i / across) / long, (v + high * j / down) / tall], k);
       k += 4;
-      if (i < across && j < down) {
-        const a = j * (across + 1) + i, b = a + across + 1;
-        order.push(a, a + 1, b, b, a + 1, b + 1);
-      }
+      const cell = i < across && j < down ? cells?.[j * across + i] || '1' : '0';
+      if (cell === '0') continue;
+      const a = j * (across + 1) + i, b = a + across + 1;
+      order.push(a, a + 1, b, b, a + 1, b + 1);
+      if (cell === '2') for (const corner of [a, a + 1, b, b + 1]) solid[corner] = 1;
     }
-    return { sheet, knots, order, first: 0 };
+    return { sheet, knots, order, solid, first: 0 };
   }
 
   function points({ spine: [neck, pelvis], armL, armR, legL, legR }) {
@@ -395,13 +397,15 @@
         }
         let first = -1, long = 0;
         if (tear) {
-          const { order } = made, far = (a, b) => (knots[start + a * 5] - knots[start + b * 5]) ** 2 + (knots[start + a * 5 + 1] - knots[start + b * 5 + 1]) ** 2, most = 5.3 * ((from[4] - from[0]) ** 2);
+          const { order, solid } = made, cell = (from[4] - from[0]) ** 2, far = (a, b) => ((knots[start + a * 5] - knots[start + b * 5]) ** 2 + (knots[start + a * 5 + 1] - knots[start + b * 5 + 1]) ** 2) / cell;
           if (torn + order.length > loose.length) { const more = new Uint16Array(loose.length * 2 + order.length); more.set(loose); loose = more; }
           first = torn;
           for (let i = 0; i < order.length; i += 6) {
             const a = order[i], b = order[i + 1], c = order[i + 2], d = order[i + 5];
-            if (far(a, b) > most || far(a, c) > most || far(b, d) > most || far(c, d) > most || far(b, c) > most * 2) continue;
-            for (let k = 0; k < 6; k++) loose[torn++] = order[i + k];
+            const pull = Math.max(far(a, b), far(a, c), far(b, d), far(c, d), far(b, c) / 2);
+            // Right through him the edges of such a gap are soft.
+            if (pull > 4.6 && solid[a] && solid[b] && solid[c] && solid[d]) { const left = clamp((5.3 - pull) / .7); for (const k of [a, b, c, d]) knots[start + k * 5 + 4] = Math.min(knots[start + k * 5 + 4], left); }
+            if (pull < 5.3) for (let k = 0; k < 6; k++) loose[torn++] = order[i + k];
           }
           long = torn - first;
         }
@@ -586,10 +590,12 @@
       if (time > nextShift) { shift = shift > 0 ? some(-1, -.3) : some(.3, 1); nextShift = time + some(3800, 8000); }
       const calm = 1 - clamp(groove + stride + shiver * .5), dance = sin(time / 500 * PI) * groove, run = sin(time / 200 * PI) * stride;
       const raise = side => inside(stance.now, side) ? 0 : clamp((arms[side].upper.x - 1.7) / 1.5, -.1, 1.2), raised = raise('left') - raise('right');
-      follow(s.sway, state.sway + shift * .8 * calm * (data.bodies[stance.now].whole ? .35 : 1) + dance * .8 + balance[0] * 1.1, dt);
-      follow(s.lean, state.lean * PI / 180 + raised * .022 - s.sway.x * .012 + dance * .035 + balance[0] * .085 + wave(76) * shiver * .006, dt);
+      follow(s.sway, state.sway + shift * .8 * calm * (data.bodies[stance.now].whole ? .35 : 1) + dance * .8 + balance[0] * 3, dt);
+      follow(s.lean, state.lean * PI / 180 + raised * .022 - s.sway.x * .012 + dance * .035 + balance[0] * .19 + wave(76) * shiver * .006, dt);
       follow(s.twist, state.twist - raised * .35 + wave(9100, 1) * .12 + dance * .5 + balance[0] * .5, dt);
-      for (const name of ['crouch', 'rise', 'shrug', 'bow']) follow(s[name], state[name], dt);
+      // On a floor that tips forward he leans back and looks up, and on one that tips back he bends forward.
+      const upright = { crouch: abs(balance[0]) * .12, rise: Math.max(0, balance[1]) * .6, shrug: abs(balance[0]) * .3, bow: Math.max(0, -balance[1]) * .42 };
+      for (const name in upright) follow(s[name], state[name] + upright[name], dt);
       for (const name of ['sway', 'lean', 'twist', 'crouch', 'rise', 'shrug', 'bow']) body[name] = s[name].x;
       body.shrug += giggle * (.18 + .3 * abs(wave(360))) + shiver * (.25 + .1 * wave(90));
       body.bounce = 11 * abs(dance) + 15 * abs(run) + giggle * 4 * abs(wave(360));
@@ -607,8 +613,8 @@
       follow(nodding, 0, dt);
       const shake = shaking > 0 ? sin(shaking * 2 * PI * 1.9) * .62 * ease(0, .25, shaking) : 0;
       follow(s.yaw, state.yaw + aside + (looks === glance ? glance[0] * .14 : 0) + shake + balance[0] * .4 + wave(5300) * .05 + wave(2900, 2) * .025 + wave(83) * shiver * .08, dt);
-      follow(s.pitch, state.pitch + above + balance[1] * .4 + wave(4700, 4) * .05 + (talk ? wave(1300) * .06 : 0) - sleep * (.25 - .2 * body.breath) + giggle * abs(wave(360, 1)) * .22, dt);
-      follow(s.tilt, (state.tilt + wave(6700, 3) * .9 + wave(3100, 5) * .4 + (talk ? wave(1900, 1) * .9 : 0) - balance[0] * 5) * PI / 180 - s.sway.x * .012 + s.yaw.x * .02 + sin(time / 500 * PI + .7) * groove * .06, dt);
+      follow(s.pitch, state.pitch + above + balance[1] * .7 + wave(4700, 4) * .05 + (talk ? wave(1300) * .06 : 0) - sleep * (.25 - .2 * body.breath) + giggle * abs(wave(360, 1)) * .22, dt);
+      follow(s.tilt, (state.tilt + wave(6700, 3) * .9 + wave(3100, 5) * .4 + (talk ? wave(1900, 1) * .9 : 0) - balance[0] * 9) * PI / 180 - s.sway.x * .012 + s.yaw.x * .02 + sin(time / 500 * PI + .7) * groove * .06, dt);
       // --- mouth, brows, blinking
       speak(ms);
       const word = speech[0], [spoken, much] = word ? data.mouths[word[0]] || ['', 0] : [state.mouth, state.much];
