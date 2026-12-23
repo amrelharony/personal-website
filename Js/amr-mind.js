@@ -416,7 +416,7 @@
     });
     on(window, 'amr:theme', () => {
       toldAt = now();
-      later('theme', 60, () => told(document.documentElement.dataset.amrTheme === 'dark' ? ['lantern', 'light'] : ['shade']));
+      later('theme', 60, () => told(document.documentElement.dataset.amrTheme === 'dark' ? ['light', 'lantern'] : ['shade']));
     });
     on(window, 'amr:scene-open', () => told(['wow']));
     let nextPrize = 0;                    // several of them can come at once
