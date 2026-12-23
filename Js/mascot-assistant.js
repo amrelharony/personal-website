@@ -158,7 +158,8 @@
     if (large || !window.AmrSprite) return;
     small = window.AmrSprite.portrait(host);
     large = window.AmrSprite.portrait(find('.amr-stage'), { fine: true, above: 320 });        // from there his headphones come
-    const him = large, parts = { fine: true, all: false, also: ['more', 'heads', 'things'] };
+    // Without a mouse there is less to look at, so there his other heads can wait.
+    const him = large, parts = { fine: true, all: false, also: ['more', 'quick', 'heads', 'things', ...matchMedia('(pointer: fine)').matches ? ['looks'] : []] };
     act(pending ? 'think' : input.value || voice ? 'listen' : 'hello', pending ? Infinity : 1);
     small.wake(parts);
     him.wake(parts).then(ready => { if (ready && him === large) panel.classList.add('amr-full'); });
@@ -178,6 +179,13 @@
   }
   // The first of these that he has all pictures for.
   const best = (...names) => names.find(name => window.AmrParts?.ready(name)) || names.at(-1);
+  // They take turns: the one he has not done for the longest time.
+  const lately = [];
+  function inTurn(...names) {
+    const name = best(...names.sort((a, b) => lately.indexOf(a) - lately.indexOf(b)));
+    lately.splice(0, lately.length, ...lately.filter(old => old !== name), name);
+    return name;
+  }
   // He looks at something in the conversation with his whole head, and then back at the visitor.
   let lookTimer;
   function lookAt(thing) {
@@ -186,6 +194,17 @@
     for (const amr of [large, small]) amr?.look(x, y);
     clearTimeout(lookTimer);
     lookTimer = setTimeout(() => { large?.glanceAway(); small?.glanceAway(); }, 1500);
+  }
+  // After an answer he looks at it. Where he stands beside the conversation he turns to it with his whole body, and reads along.
+  let readTimer;
+  function readAlong(reply) {
+    lookAt(reply);
+    clearTimeout(readTimer);
+    if (!large?.element.getClientRects().length || large.element.getBoundingClientRect().right > feed.getBoundingClientRect().left + 90) return;
+    window.AmrSprite.loadParts({ fine: true, all: false, also: ['turned-right'] });
+    readTimer = setTimeout(() => {
+      if (panel.open && !pending && !voice && !input.value && !large?.playing && window.AmrParts.ready('turned-right')) { large.play('turned-right', 2); lookAt(reply); }
+    }, 2200);
   }
   const say = text => { large?.say(text); small?.say(text); };
   const hush = () => { large?.hush(); small?.hush(); };
@@ -205,7 +224,7 @@
   function schedulePeek() {
     clearTimeout(peekTimer);
     peekTimer = setTimeout(() => {
-      if (panel.open && !input.value && !pending && !voice && !document.hidden) act(best('peek', 'peekaboo'), 1);
+      if (panel.open && !input.value && !pending && !voice && !document.hidden) act(inTurn('ask-me', 'peek', 'whistle', 'peekaboo'), 1);
     }, 20000);
   }
   // He points at the question or the link under the pointer.
@@ -219,7 +238,7 @@
     aimed = choice || null;
     if (choice) aimTimer = setTimeout(() => {
       const stage = find('.amr-stage').getBoundingClientRect(), left = event.clientX < stage.left + stage.width / 2;
-      if (panel.open && !pending && !voice) act(left ? 'there' : 'show', 1);
+      if (panel.open && !pending && !voice) act(!left ? 'show' : choice.matches('a') ? best('this-one', 'there') : 'there', 1);
     }, 80);
   }
   const bottom = () => { feed.scrollTop = welcome.hidden ? feed.scrollHeight : 0; };
@@ -295,7 +314,7 @@
     sprite?.setOpen(false);
     sprite?.react('goodbye');
     invitationTimer = setTimeout(() => {
-      if (!panel.open && !document.hidden && !document.querySelector('dialog[open],input:focus,textarea:focus')) sprite?.react('come');
+      if (!panel.open && !document.hidden && !document.querySelector('dialog[open],input:focus,textarea:focus')) sprite?.react(best('ask-me', 'come'));
     }, 45000);
     launcher.setAttribute('aria-expanded', 'false');
     const target = opener && opener !== document.body && opener.getClientRects().length ? opener : launcher;
@@ -517,7 +536,7 @@
       waited = true;
       act('wait');
       // After a long time he looks at his watch.
-      waitTimer = setTimeout(() => { if (waiting()) act(best('watch', 'wait'), 1, amr => { if (waiting()) amr.play('wait'); }); }, 9000);
+      waitTimer = setTimeout(() => { if (waiting()) act(inTurn('watch', 'whistle', 'wait'), 1, amr => { if (waiting()) amr.play('wait'); }); }, 9000);
     }, 6000);
     spoken = 0;
     const current = () => pending === controller;
@@ -548,7 +567,9 @@
       settle();
       const stopped = signal.aborted;
       hush();
-      act(stopped ? 'rest' : lastFailure === question ? 'facepalm' : 'sorry', 1);
+      if (stopped) act('rest');
+      else if (lastFailure === question) act('facepalm', 1);
+      else act('oops', 1, amr => { if (!pending && !input.value) amr.play('sorry', 1); });
       lastFailure = stopped ? null : question;
       const limited = err?.message === 'rate_limited';
       const reason = stopped ? 'Reply stopped.' : limited
@@ -580,7 +601,7 @@
           : /[?؟]$/.test(answer) ? 'ask-you'
           : reply.querySelector('ol') || /(?:^|\n)\s*1[.)] /.test(text) ? 'count'
           : reply.querySelector('a[href]') || /https?:\/\//i.test(text) ? 'show' : '';
-        act(ending && !meant?.said ? ending : meant ? best(meant.pose, 'approve') : 'approve', 1, () => { if (!pending && !voice && !input.value) lookAt(reply); });
+        act(ending && !meant?.said ? ending : meant ? best(meant.pose, 'approve') : inTurn('approve', 'thumbs', 'wink', 'guns', 'snap'), 1, () => { if (!pending && !voice && !input.value) readAlong(reply); });
       } else if (!input.value && !voice) act('rest');
       else act(voice ? 'listen' : best('type', 'write'));
       window.VDna?.addXp?.(2);

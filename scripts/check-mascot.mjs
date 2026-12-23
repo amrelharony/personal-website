@@ -178,10 +178,12 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   const weigh = (list) => list.reduce((sum, name) => sum + statSync(file("Assets/amr-natural/" + name)).size, 0);
   const large = names.map(name => name + ".webp"), small = names.map(name => name + "-small.webp"), other = ["amr.webp", "paper.webp", "parts.json"];
   assert.deepEqual(readdirSync(file("Assets/amr-natural/")).sort(), [...large, ...small, ...other].sort(), "A file is missing or not used");
-  const early = ["core", "walk", "heads"], chat = ["core", "more", "heads", "things"];
+  const early = ["core", "walk", "heads"], visit = ["core", "more", "whole-1", "whole-2", "walk", "heads", "quick", "looks", "things"], chat = ["core", "more", "quick", "heads", "things"];
   assert(weigh(early.map(name => name + "-small.webp")) < 90000, "What he needs for his first steps exceeds 90 kB");
-  assert(weigh(small) < 560000, "The pictures for the corner of the page exceed 560 kB");
-  assert(weigh(chat.map(name => name + ".webp")) < 640000, "The pictures for the chat exceed 640 kB");
+  assert(weigh(visit.map(name => name + "-small.webp")) < 550000, "What comes when somebody moves the pointer exceeds 550 kB");
+  assert(weigh(small) < 780000, "The pictures for the corner of the page exceed 780 kB");
+  for (const name of small) assert(weigh([name]) < 112000, name + " exceeds 112 kB");
+  assert(weigh(chat.map(name => name + ".webp")) < 740000, "The pictures for the chat on a phone exceed 740 kB");
   for (const name of large) assert(weigh([name]) < 280000, name + " exceeds 280 kB");
   assert(weigh(["amr.webp"]) < 12000, "The first picture on every page exceeds 12 kB");
 
@@ -192,12 +194,13 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   const place = ([x, y]) => x >= 0 && x <= 1026 && y >= 0 && y < 1420;
   for (const [name, { sheet, at: [x, y, width, height], from: [left, top], scale }] of Object.entries(pictures)) {
     assert(sheets[sheet] && x >= 0 && y >= 0 && x + width <= sheets[sheet][0] && y + height <= sheets[sheet][1], name + " lies outside its sheet");
-    // The umbrella and the balloons need more room. They only come in the corner of the page, where there is some over his head.
+    // What carries him needs more room. It only comes in the corner of the page, where there is some over his head.
     const above = Number(script.match(/above: (\d+)/)[1]), right = left + width / scale, bottom = top + height / scale;
-    assert(sheet === "air" ? left > -80 && right < 1100 && top > -above && bottom < 1420 : place([left, top]) && place([right, bottom]), name + " would be cut off");
+    assert(["air", "wind"].includes(sheet) ? left > -80 && right < 1100 && top > -above && bottom < 1420 : place([left, top]) && place([right, bottom]), name + " would be cut off");
   }
   for (const [name, { joints }] of Object.entries(arms)) assert(joints.length === 4 && joints.every(place), name + " needs a shoulder, an elbow, a wrist and a fingertip");
-  for (const [name, { joints }] of Object.entries(bodies)) {
+  for (const [name, { joints, whole }] of Object.entries(bodies)) {
+    const place = ([x, y]) => x > (whole?.sheet === "wind" ? -80 : 0) && x < (whole?.sheet === "wind" ? 1100 : 1026) && y > (whole?.sheet === "wind" ? -200 : 0) && y < 1420;
     for (const [limb, count] of [["spine", 2], ["armL", 4], ["armR", 4], ["legL", 4], ["legR", 4]]) assert(joints[limb]?.length === count && joints[limb].every(place), `${name} needs ${count} joints for ${limb}`);
   }
   for (const [name, face] of Object.entries(eyes)) assert(faces[face], `The eyes "${name}" need the face ${face}`);
@@ -207,7 +210,7 @@ test("his pictures are complete, fit their sheets and stay light", () => {
 
 test("every reaction is complete and runs from beginning to end", async () => {
   // His data and all his movements are real. The pictures are stand-ins, and WebGL only looks at the numbers it gets.
-  const bound = {};
+  const bound = {}, drawn = new Set();
   let start = 0;
   const gl = standIn({
     canvas: standIn({ width: 0, height: 0 }), createBuffer: () => ({}), getParameter: () => bound.ELEMENT_ARRAY_BUFFER,
@@ -216,6 +219,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
     drawElements: (_, count, type, offset) => {
       const order = bound.ELEMENT_ARRAY_BUFFER.values, knots = bound.ARRAY_BUFFER.values;
       assert(offset / 2 + count <= order.length, "draws more than there is");
+      drawn.add(offset + ":" + count);
       for (const knot of order.subarray(offset / 2, offset / 2 + count)) assert(Math.abs(knots[start + knot * 5]) + Math.abs(knots[start + knot * 5 + 1]) < 5000, "loses a part of him");
     },
   });
@@ -231,7 +235,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
   await bring(Object.keys(parts.sheets));
   await new Promise(setImmediate);
 
-  assert.equal(Object.keys(parts.reactions).length, 105);
+  assert.equal(Object.keys(parts.reactions).length, 130);
   const used = new Set();
   for (const [name, { steps, still = 0, end, loop }] of Object.entries(parts.reactions)) {
     assert(ready(name), name + " waits for a picture that never comes");
@@ -262,15 +266,28 @@ test("every reaction is complete and runs from beginning to end", async () => {
       try { amr.draw(context, VIEW, 120, 144, false); } catch (error) { assert.fail(`${name} ${error.message} after ${time} ms`); }
     }
   }
-  // How he points and how he walks depends on where to, so no reaction asks for these pictures.
-  const chosen = new Set(["free", "point-up", "point-down", "walk-left", "walk-right"]);
+  // How he points, looks, walks and rides depends on where to, so no reaction asks for these pictures.
+  const chosen = new Set(["free", "point-up", "point-down", "walk-left", "walk-right", "skate-left", "skate-right", "up-half", "up-front", "up-right", "down-half", "down-front", "down-right"]);
   for (const name of Object.keys({ ...parts.arms, ...parts.bodies, ...parts.turns, ...parts.wear })) assert(used.has(name) !== chosen.has(name), `The picture "${name}" is never shown`);
 
-  for (const far of [-1484, 700]) {
+  // He follows the pointer with twelve heads, and each of them comes when he looks there.
+  const heads = new Set(), views = Object.values(parts.turns).map(({ place }) => {
+    const amr = figure();
+    amr.aim(REST);
+    for (let time = 0; time < 1400; time += 8) { if (time % 80 === 0) amr.look(0, 0, 0, 0, place); amr.step(8); }
+    drawn.clear();
+    amr.draw(context, VIEW, 120, 144, false);
+    return [...drawn];
+  });
+  assert.equal(views.length, 12);
+  for (const view of views) for (const net of view) if (views.filter(other => other.includes(net)).length === 1) heads.add(view);
+  assert.equal(heads.size, 12, "Every head is seen somewhere");
+
+  for (const [far, how] of [[-1484], [700], [-1484, { board: true }], [1484, { board: true, rolling: true }], [-4600, { board: true, leaving: true }]]) {
     const amr = figure();
     let arrived = false, last = 0, most = 0;
     amr.aim(REST);
-    amr.stroll(far, () => { arrived = true; });
+    amr.stroll(far, () => { arrived = true; }, how);
     for (let time = 0; time < 6000; time += 8) {
       amr.step(8);
       if (arrived) break;
@@ -279,7 +296,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
       if (time % 80 === 0) amr.draw(context, VIEW, 120, 144, false);
     }
     assert(arrived && Math.abs(last - far) < 5, `He walks ${last} instead of ${far}`);
-    assert(most < 20, "He never jumps on his way");
+    assert(most < 40, "He never jumps on his way");
   }
 });
 
@@ -290,13 +307,13 @@ test("the site only asks for reactions he knows", () => {
     for (const [, words] of source.matchAll(/\b(?:answer|act|best|play|react)\(([^()]*)/g)) for (const [, name] of words.matchAll(/'([a-z-]+)'/g)) asked.add(name);
     for (const [, name] of source.matchAll(/[?:] '([a-z-]+)'/g)) if (parts.reactions[name]) asked.add(name);
   }
-  const { TOPICS, MEANINGS, ROLES, AFTER, PLAIN } = visitor().mind;
-  for (const list of [...Object.values(TOPICS).flatMap(({ stays, press }) => [stays, press]), ...MEANINGS.map(([, names]) => names), ...Object.values(ROLES), ...Object.values(AFTER), PLAIN]) for (const name of list) asked.add(name);
+  const { TOPICS, MEANINGS, ROLES, AFTER, PLAIN, FLIGHTS, TURNED } = visitor().mind;
+  for (const list of [...Object.values(TOPICS).flatMap(({ stays, press }) => [stays, press]), ...MEANINGS.map(([, names]) => names), ...Object.values(ROLES), ...Object.values(AFTER), PLAIN, ...FLIGHTS.flat(), ...Object.values(TURNED)]) for (const name of list) asked.add(name);
   // In the rest of that file they stand in lists such as ['cheer', 'jump'], or after a time or a question mark.
   const rest = mind.slice(mind.indexOf("function watch(host"));
   for (const [, names] of rest.matchAll(/\[((?:'[a-z][a-z-]*'(?:, )?)+)\]/g)) for (const [, name] of names.matchAll(/'([a-z-]+)'/g)) asked.add(name);
-  for (const [, name] of rest.matchAll(/(?:\? |: |\d, )'([a-z][a-z-]*)'/g)) asked.add(name);
-  assert(asked.size > 85);
+  for (const [, name] of rest.matchAll(/(?:\? |: |\d, )'([a-z][a-z-]*)'/g)) if (!["left", "right"].includes(name)) asked.add(name);
+  assert(asked.size > 110);
   for (const name of asked) assert(parts.reactions[name] || parts.sheets[name], "The site asks for the unknown reaction " + name);
   const silent = Object.keys(parts.reactions).filter(name => !asked.has(name) && !["rest", "talk"].includes(name));
   assert.deepEqual(silent, [], "Nobody ever sees these reactions");
@@ -330,28 +347,46 @@ test("the words on a link tell him what it is", () => {
   })) assert.equal(said(words), name, words);
 });
 
-test("he floats while the page rushes past, and lands", async () => {
-  const { pass, scroll, played } = visitor({ height: 9000 });
+test("the page moves him, and he lands when it stops", async () => {
+  const { pass, scroll, played } = visitor({ height: 30000 });
   await pass(12000);
   await scroll(.3, 900);
-  assert.deepEqual(played(), [], "Slow reading is no reason to fly");
-  await scroll(2, 1500);
-  await pass(1000);
-  assert.deepEqual(played(), ["glide", "rest"]);
-  await scroll(6, 700);
-  await scroll(2, 600, false);
-  await pass(1000);
-  assert.deepEqual(played(), ["run", "glide", "rest", "phew"], "After running he has to catch his breath");
+  await scroll(1.2, 160);
+  assert.deepEqual(played(), [], "Slow reading is no reason to fall");
+  await scroll(1.4, 900);
   await pass(3000);
-  await scroll(-4, 3000);
-  await pass(1200);
-  assert.deepEqual(played(), ["soar", "rest", "cheer"], "He is glad to be at the top again");
-  await scroll(6, 700);
+  assert.deepEqual(played(), ["fall", "land"]);
+  await scroll(-1.4, 900);
+  await pass(1000);
+  assert.deepEqual(played(), ["duck", "rest"], "On the way up it presses him down");
+  await scroll(3.4, 900);
+  await scroll(1.2, 700, false);
+  await pass(3000);
+  assert.deepEqual(played(), ["glide", "land"], "A page that slows down is no reason for something new");
+  await scroll(3.4, 900);
+  await pass(3000);
+  assert.deepEqual(played(), ["fly", "land"], "The umbrella and the book take turns");
+  await scroll(6, 300);
+  await pass(3000);
+  assert.deepEqual(played(), ["glide", "land"], "A single flick doesn't make him run");
+  await scroll(6, 1100);
+  await pass(4000);
+  assert.deepEqual(played(), ["fly", "run", "brake", "phew"], "After running he has to catch his breath");
+  await scroll(-3.4, 900);
+  await pass(3000);
+  await scroll(-6, 5000);
   await pass(5000);
-  played();
-  await scroll(-6, 700);
-  await pass(1200);
-  assert.deepEqual(played(), ["run-back", "rest", "phew"], "Up again he runs the other way");
+  assert.deepEqual(played(), ["soar", "land", "rocket", "run-back", "brake", "phew"], "Up again he runs the other way");
+});
+
+test("nothing of that keeps the visitor waiting", async () => {
+  const { pass, scroll, press, played, control } = visitor({ height: 30000 });
+  await pass(12000);
+  await scroll(1.4, 900);
+  await pass(400);
+  assert.deepEqual(played(), ["fall", "land"]);
+  press(control("Copy English bio"));
+  assert.deepEqual(played(), ["catch"], "He answers while he lands");
 });
 
 test("he answers what is pressed, and has manners", async () => {
@@ -366,7 +401,7 @@ test("he answers what is pressed, and has manners", async () => {
   await pass(5000);
   const next = control("Next event");
   for (let i = 0; i < 5; i++) { press(next); await pass(400); }
-  assert.deepEqual(played(), ["~nod", "~beat", "~nod", "~beat", "count"], "Again and again is only worth a sign");
+  assert.deepEqual(played(), ["~nod", "~beat", "wink", "~nod", "count"], "Again and again is mostly worth a sign");
   await pass(8000);
   for (let i = 0; i < 6; i++) { press(control("Next event")); await pass(200); }
   assert.equal(played().at(-1), "ears", "So many clicks are too loud for him");
@@ -385,7 +420,7 @@ test("he answers what is pressed, and has manners", async () => {
   assert.equal(tell(["wow"]), false, "He doesn't interrupt what he was asked for");
   played();
   press(control("Listen on Spotify"));
-  assert.deepEqual(played(), ["rest", "dance"], "But what the visitor presses next comes first");
+  assert.deepEqual(played(), ["rest", "whistle"], "But what the visitor presses next comes first");
   await pass(5000);
   played();
   assert.equal(tell(["wow", "clap"]), true);
@@ -420,7 +455,7 @@ test("he remembers on the next page, and what he remembers stays small", async (
 test("he walks into the page, steps aside, and comes along to the next page", async () => {
   const { pass, press, control, played, world, host, amr, watching, store } = visitor({ path: "/speaking", store: { session: { "amr-visit-v1": '{"seen":["talks"]}' }, local: {} } });
   const place = () => Number.parseFloat(host.style.kept["--amr-shift"] || 0);
-  Object.assign(amr, { walks: true, async walk(far, move) { played.log.push("walk " + Math.round(far)); amr.playing = "walk"; for (const part of [.5, 1]) { await new Promise(done => world.setTimeout(done, 400)); move(far * part); } amr.playing = ""; return true; } });
+  Object.assign(amr, { walks: true, async walk(far, move, how) { played.log.push((how.board ? "ride " : "walk ") + Math.round(far)); amr.playing = "walk"; for (const part of [.5, 1]) { await new Promise(done => world.setTimeout(done, 400)); move(far * part); } amr.playing = ""; return true; } });
   host.classList.add("amr-outside");
   watching.welcome();
   await pass(2500);
@@ -459,8 +494,18 @@ test("he walks into the page, steps aside, and comes along to the next page", as
   press(link);
   await pass(500);
   world.window.dispatchEvent(new Event("pagehide"));
-  assert.deepEqual(played(), ["walk -96"]);
-  assert.equal(JSON.parse(store.session["amr-visit-v1"]).at, -48, "On the next page he starts from here");
+  assert.deepEqual(played(), ["ride -420"]);
+  assert(host.classList.contains("amr-rides") && place() === 0, "He rolls away, and his name stays");
+  assert.equal(JSON.parse(store.session["amr-visit-v1"]).rides, true);
+  watching.stop();
+
+  const next = visitor({ path: "/books", store });
+  Object.assign(next.amr, { walks: true, async walk(far, move, how) { next.played.log.push(`${how.rolling ? "rolls in" : "walks"} ${Math.round(far)}`); move(far); return true; } });
+  next.host.classList.add("amr-outside");
+  next.watching.welcome();
+  await next.pass(2500);
+  assert.deepEqual(next.played(), ["rolls in -109", "books"], "On the next page he comes in on his board");
+  assert.equal(JSON.parse(store.session["amr-visit-v1"]).rides, false);
 });
 
 test("he pushes and pulls while something is dragged", async () => {

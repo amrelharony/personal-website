@@ -9,15 +9,18 @@
  *   core.webp, more.webp       legs, tops with and without arms, the left arm in 35 poses (the right one is the left one
  *                              mirrored), the head and eleven more faces
  *   whole-1.webp, whole-2.webp the poses of the whole body, such as the jump
- *   heads.webp                 his head turned to the left, up, down and to the right
+ *   heads.webp, looks.webp     his head turned to the left, up, down and to the right, and the eight heads in between
  *   things.webp                sixteen more arms and five more poses with what he holds, his headphones and his sunglasses
- *   walk.webp, air.webp, drag.webp    how he walks, how he flies and runs, and how he pushes and pulls
+ *   quick.webp                 seven more arms, his crossed arms and six more faces, for his quickest answers
+ *   pose.webp                  he leans in, kneels down, stands on tiptoe, or stands turned to one side
+ *   walk.webp, skate.webp      how he walks, and how he goes by skateboard
+ *   air.webp, wind.webp, drag.webp    how he flies and runs, how the page moves him, and how he pushes and pulls
  *   *-small.webp               the same in half the size, for the small figure
  *   parts.json                 where everything is, the joints, the net of the head, and the reactions
  *
  *   await AmrParts.load({ fine: true })   true when he can move, false if the pictures or WebGL are missing.
  *                                         fine is the large size, and all: false leaves it at the first sheet
- *   AmrParts.has('hello'), .ready('hello')    true when this reaction exists, and when all its pictures have arrived
+ *   AmrParts.has('hello'), .ready('hello')    true when this reaction exists, and when all its pictures or this sheet have arrived
  *   AmrParts.bring(['glide', 'walk'])     loads what these reactions or sheets need. Only the first four sheets come by themselves
  *   const amr = AmrParts.mount(host, { fine: true })      above: 640 leaves room over his head for the umbrella
  *   amr.play('hello')                     resolves to true at the end, or to false if something newer took over
@@ -27,7 +30,9 @@
  *   amr.look(x, y), amr.glanceAway()      eyes and head follow a point on the screen while he rests
  *   amr.walk(-96, x => …)                 he walks this far on the page, here to the left. For every picture the page is told how
  *                                         far he is, and moves him there, so that his feet stay where he puts them. false if
- *                                         something else came first. Where he can't walk, see amr.walks, he is there at once
+ *                                         something else came first. Where he can't walk, see amr.walks, he is there at once.
+ *                                         { board: true } takes his skateboard. With rolling he comes in on it, and with leaving
+ *                                         he is on it at once
  *   amr.lean(x, y)                        he keeps his balance when the phone is tilted, both from -1 to 1
  *   amr.ride(speed)                       the page moves past him, in screens per second: he is lifted, pressed down, and lands
  *   amr.point(x, y)                       his finger follows a place on the screen while he points. Without a place it stops
@@ -42,8 +47,8 @@
  *   pose:jump pose:write          a picture with both arms, or of the whole body. 'pose:none' brings him back
  *   arms:rest                     both arms and the body as at rest
  *   eyes:happy mouth:open         parts of the face. 'face' takes them away
- *   head:left                     his whole head turns: left, up, down or right. 'head:there' is where he was told to look last,
- *                                 or up. 'head:none' brings it back
+ *   head:left                     his whole head turns: left, up, down, right, or a place in between, see turns in parts.json.
+ *                                 'head:there' is where he was told to look last, or up. 'head:none' brings it back
  *   wear:phones wear:shades       what he has on. 'wear:none' takes it off
  *   tilt:4 yaw:.4 pitch:-.3       the head: degrees, then parts of a turn to his left and up
  *   gx:-1 gy:.5 brow:1            where the eyes look, and raised brows
@@ -57,7 +62,7 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '8';                 // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '9';                 // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'more', 'whole-1', 'whole-2'];          // in this order they come. The others come when they are needed, see bring()
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
@@ -135,8 +140,8 @@
     }
     return needs[name] = [...found];
   }
-  // Are all pictures for this reaction here? He plays it in any case, but with his arms at rest where one is missing.
-  const ready = name => has(name) && sheetsOf(name).every(there);
+  // Are all pictures for this reaction here, or is this sheet? He plays it in any case, but with his arms at rest where one is missing.
+  const ready = name => has(name) ? sheetsOf(name).every(there) : there(name);
   // Loads the pictures for these reactions, or whole sheets. Most of the new ones are for one place of the site only.
   function bring(names, fine = !images.small.core && !!images.large.core) {
     const sheets = new Set(data ? names.flatMap(name => has(name) ? sheetsOf(name) : data.sheets[name] ? [name] : []) : []);
@@ -148,10 +153,11 @@
     letters = Object.entries(json.speech).flatMap(([mouth, { of, ms }]) => of.split(' ').map(l => [l, mouth, ms])).sort((a, b) => b[0].length - a[0].length);
     const all = [], add = made => { all.push(made); return made; };
     nets = { legs: add(net(json.legs, 38)), arms: {}, bodies: {}, faces: {} }; poses = {}; frames = {};
+    prepareHead(add);
     for (const [name, body] of Object.entries(json.bodies)) {
       const joints = body.points = points(body.joints), made = nets.bodies[name] = add(net(body.top || body.whole, body.top ? 28 : 23));
       const uses = BONES.map((_, i) => (i < 4 || i > 9 && !body.leg || body.arms.includes(i < 7 ? 'left' : 'right')) && !body.hidden?.includes(i));
-      made.skin = skin(made.knots, joints, uses, body.front || [], body.whole && body.head);
+      made.skin = skin(made.knots, joints, uses, body.front || [], body.whole && body.head, body.looks);
       if (body.leg) prepareWalk(made, body, add);
       if (body.thing) made.thing = held(made, body.thing);
       if (body.whole) {
@@ -178,7 +184,6 @@
       nets.arms[name] = cut(arm, arm.upper && 'fore');
       nets.arms[name].under = arm.upper && cut(arm.upper, 'upper');          // the upper arm behind the hand
     }
-    prepareHead(add);
     nets.floor = add({ sheet: '', knots: Float32Array.of(-1, -1, -1, -1, 1, -1, 1, -1, -1, 1, -1, 1, 1, 1, 1, 1), order: [0, 1, 2, 2, 1, 3], first: 0 });
     let count = 0;
     for (const made of all) { made.first = count; count += made.order.length; }
@@ -217,8 +222,8 @@
     return Float32Array.from([neck, waist, pelvis, ...armL, ...armR, ...legL, ...legR].flat());
   }
   // Which bones every knot follows: the three nearest, measured by how thick they are. A limb in front of the body goes first.
-  function skin(knots, j, uses, front, head) {
-    const count = knots.length / 4, bone = new Uint8Array(count * 3), share = new Float32Array(count * 3), power = new Float32Array(16);
+  function skin(knots, j, uses, front, head, looks) {
+    const count = knots.length / 4, bone = new Uint8Array(count * 3), share = new Float32Array(count * 3), power = new Float32Array(16), line = head && ringOf(looks);
     for (let i = 0; i < count; i++) {
       const x = knots[i * 4], y = knots[i * 4 + 1];
       power.fill(0);
@@ -234,7 +239,7 @@
       let sum = 0, much = 0;
       if (head) {                                       // the head stays as it is, only a hand in front of it moves on its own
         const [, , roll, size, hx, hy] = head, c = cos(roll) / size, d = sin(roll) / size, u = (x - hx) * c + (y - hy) * d, v = (y - hy) * c - (x - hx) * d;
-        const far = outside(u, v), free = v < 60 && [4, 5, 6, 7, 8, 9].every(k => power[k] < .55);
+        const far = outside(line, u, v), free = v < 60 && [4, 5, 6, 7, 8, 9].every(k => power[k] < .55);
         much = front.some(k => power[k] > 60) ? 0 : 1 - (free ? ease(26, 50, far) : ease(-13, -2, far));
       }
       for (let n = 0; n < 3; n++) {
@@ -283,13 +288,18 @@
     });
   }
 
-  // How far a point lies outside the ring around his head, seen from the middle of the head. Inside it is less than nothing.
-  function outside(u, v) {
-    if (abs(u) > 230 || v < -330 || v > 200) return 99;
-    const { knots, middle: [mx, my], ring: [first, last] } = data.head;
+  // The ring around his head, seen from its middle, on the head that looks there: turned heads reach farther to the back.
+  function ringOf(looks) {
+    const { middle: [mx, my], ring: [first, last] } = data.head, line = Array.from({ length: last - first + 1 }, () => [-mx, -my]);
+    for (const [name, share] of looks ? around(...looks, true) : [['', 1]]) line.forEach((at, i) => { at[0] += share * nets.turns[name].own[i * 2]; at[1] += share * nets.turns[name].own[i * 2 + 1]; });
+    return line;
+  }
+  // How far a point lies outside of that ring. Inside it is less than nothing.
+  function outside(line, u, v) {
+    if (abs(u) > 270 || v < -330 || v > 200) return 99;
     let near = 1e9, inner = false;
-    for (let i = first, k = last; i <= last; k = i++) {
-      const ax = knots[k * 3] - mx, ay = knots[k * 3 + 1] - my, bx = knots[i * 3] - mx, by = knots[i * 3 + 1] - my, dx = bx - ax, dy = by - ay;
+    for (let i = 0, k = line.length - 1; i < line.length; k = i++) {
+      const [ax, ay] = line[k], [bx, by] = line[i], dx = bx - ax, dy = by - ay;
       const t = clamp(((u - ax) * dx + (v - ay) * dy) / (dx * dx + dy * dy));
       near = Math.min(near, hypot(u - ax - t * dx, v - ay - t * dy));
       if (ay > v !== by > v && u < dx * (v - ay) / dy + ax) inner = !inner;
@@ -305,12 +315,13 @@
   }
   // The lengths and angles of an arm from its joints. The angles go on counting where the arm swings outwards,
   // so that a hand on its way up takes the way beside the body, and a hand on its way to the chest the one in front of it.
-  function pose([shoulder, elbow, wrist, tip], arm, { out, late, touch, level, near = .24, comes, goes = 1, like = arm, first = arm }, place) {
+  // lift: so much higher than with an arm that hangs is the shoulder of the jacket, and inward: so much nearer to the neck.
+  function pose([shoulder, elbow, wrist, tip], arm, { out, late, touch, level, near = .24, comes, goes = 1, like = arm, first = arm, lift, inward }, place) {
     const upper = atan2(elbow[1] - shoulder[1], elbow[0] - shoulder[0]);
     const fore = atan2(wrist[1] - elbow[1], wrist[0] - elbow[0]), hand = atan2(tip[1] - wrist[1], tip[0] - wrist[0]);
     const turn = 2 * PI, raised = out && fore < 1 ? fore + turn : fore;
     return {
-      arm, like, first, late, touch, level, near, comes: comes ?? (arm || raised < 1.6 ? .4 : .6), goes, shoulder, elbow, wrist, tip, seat: place,
+      arm, like, first, late, touch, level, near, comes: comes ?? (arm || raised < 1.6 ? .4 : .6), goes, shoulder, elbow, wrist, tip, seat: place, lift, inward,
       upper: upper < -PI / 2 ? upper + turn : upper, fore: raised, hand: ((hand - fore + 3 * PI) % turn) - PI,
       upperLong: hypot(elbow[0] - shoulder[0], elbow[1] - shoulder[1]), foreLong: hypot(wrist[0] - elbow[0], wrist[1] - elbow[1]), handLong: hypot(tip[0] - wrist[0], tip[1] - wrist[1]),
     };
@@ -371,7 +382,7 @@
       return { sheet, knots, order: head.order, first: 0 };
     };
     own.net = add(lay(head, [0, 0]));
-    for (const thing of [...Object.values(data.faces), ...Object.values(data.bodies)]) if (thing.moved) thing.moved = Float32Array.from(thing.moved, v => v / 4);
+    for (const thing of [...Object.values(data.faces), ...Object.values(data.bodies)]) if (thing.moved) thing.moved = Float32Array.from({ length: count * 2 }, (_, i) => (thing.moved[i] || 0) / (thing.looks ? 1 : 2));
     for (const [name, face] of Object.entries(data.faces)) {
       const made = nets.faces[name] = add(lay(face, face.turn, face.moved)), [long, tall] = data.sheets[face.sheet], [u, v, w, h] = face.at;
       for (const mask of ['eyes', 'mouth']) made[mask] = own[mask].map((v, i) => face.weak?.includes(i) ? 0 : v);      // not where that head was turned away
@@ -380,25 +391,59 @@
     }
     prepareTurns(add);
   }
-  // His head turned to one side is the same net on another picture. moved: where its knots go. own: where the ring and the hair are
-  // on that picture, and came: where they come from. With each of these heads comes its neck, which holds on to the head above and to the collar below.
+  // His other heads are the same net on other pictures. moved: how far the knots of his face go. own: where the ring and the hair lie on
+  // that picture, and reach: how far the hair reaches on the way to the ring. With each of these heads comes its neck, which holds on to
+  // the head above and to the collar below.
   function prepareTurns(add) {
-    const { head, turns, wear } = data, count = head.knots.length / 3, start = head.ring[0], halves = list => Float32Array.from(list, v => v / 2);
-    nets.turns = {}; nets.wear = {};
-    for (const [name, turn] of Object.entries(turns)) {
+    const { head, turns, wear } = data, count = head.knots.length / 3, [first, last] = head.ring, ring = last - first + 1, own = nets.head, { oval } = head;
+    const at = (k, i) => own.base[i * 3 + k], nearest = i => oval.map((o, k) => [hypot(at(0, i) - at(0, o), at(1, i) - at(1, o)), k]).sort((a, b) => a[0] - b[0])[0][1];
+    const circle = Array.from({ length: ring }, (_, i) => first + i);
+    own.chin = oval.filter(i => at(1, i) > 430);
+    own.near = circle.map(nearest);                                                  // the knot of the outline next to each knot of the ring
+    own.hair = circle.filter(i => at(1, i) < 330).map(i => i - first);
+    own.jaw = Float32Array.from(circle, i => ease(400, 440, at(1, i)));             // along the jaw the ring goes with the outline
+    own.most = Float32Array.from(circle, i => at(1, i) < 310 ? 1.5 : 1.12);         // so far the hair may be drawn out
+    nets.turns = {}; nets.wear = {}; rows = [[], [['', 0]], []];
+    for (const [name, turn] of [['', { place: [0, 0], moved: [], own: Array.from({ length: (count - first) * 2 }, (_, i) => 2 * at(i % 2, first + (i >> 1))), reach: head.reach }], ...Object.entries(turns)]) {
+      const moved = Float32Array.from({ length: first * 2 }, (_, i) => turn.moved[i] || 0), mine = Float32Array.from(turn.own, v => v / 2);
+      const way = Float32Array.from({ length: ring * 2 }, (_, i) => { const o = oval[own.near[i >> 1]]; return mine[i] - at(i % 2, o) - moved[o * 2 + i % 2]; });
+      const made = { moved, own: mine, way, reach: Float32Array.from(turn.reach, v => v / 100), late: turn.late || 0 };
+      if (!name) { nets.turns[''] = Object.assign(own.net, made); continue; }
+      rows[turn.place[1] + 1].push([name, turn.place[0]]);
       const { at: [u, v], from: [x, y], scale, sheet } = turn, [long, tall] = data.sheets[sheet], knots = new Float32Array(count * 4);
-      for (const list of ['moved', 'own', 'came']) turn[list] = halves(turn[list]);
       for (let i = 0; i < count; i++) for (const k of [0, 1]) {
-        const place = i < start ? head.knots[i * 3 + k] + turn.moved[i * 2 + k] : turn.own[(i - start) * 2 + k];
+        const place = i < first ? at(k, i) + moved[i * 2 + k] : mine[(i - first) * 2 + k];
         knots[i * 4 + 2 + k] = k ? (v + (place - y) * scale) / tall : (u + (place - x) * scale) / long;
       }
       const neck = add(net(turn.neck, 17)), { jaw, collar } = turn.neck, places = Array.from({ length: neck.knots.length / 4 }, (_, i) => neck.knots.slice(i * 4, i * 4 + 2));
       const height = (line, x) => { const k = clamp(line.findIndex(p => p[0] > x), 1, line.length - 1), [ax, ay] = line[k - 1], [bx, by] = line[k]; return mix(ay, by, clamp((x - ax) / (bx - ax))); };
       neck.holds = Float32Array.from(places, ([x, y]) => clamp((height(collar, x) - y) / (height(collar, x) - height(jaw, x))));
-      neck.shown = Float32Array.from(places, ([x, y]) => ease(-15, -3, y - height(jaw, x)));
-      nets.turns[name] = Object.assign(add({ sheet, knots, order: head.order, first: 0 }), { neck });
+      // The two knots of the jaw over each of its knots, and how far it is from one to the other.
+      const under = oval.filter(i => at(1, i) > 400).map(i => [i, at(0, i) + moved[i * 2]]).sort((a, b) => a[1] - b[1]);
+      neck.over = places.map(([x]) => { const k = clamp(under.findIndex(p => p[1] > x), 1, under.length - 1), [a, from] = under[k - 1], [b, to] = under[k]; return [a, b, clamp((x - from) / (to - from))]; });
+      nets.turns[name] = Object.assign(add({ sheet, knots, order: head.order, first: 0 }), made, { neck });
     }
+    for (const row of rows) row.sort((a, b) => a[1] - b[1]);
+    // A whole picture whose head looks like one of these has only the small rest written down.
+    for (const { looks, moved } of Object.values(data.bodies)) if (looks) for (const [name, share] of around(...looks, true)) nets.turns[name].moved.forEach((v, i) => { moved[i] += share * v; });
     for (const [name, thing] of Object.entries(wear)) nets.wear[name] = add(net(thing, 23));
+  }
+  // His twelve heads lie on a plane: how far he looks to the side, from -1 to 1, and from -1, up, to 1, down. The first one lies in the
+  // middle, and it stands in for those that have not arrived yet. In between he is a mixture of the heads around that point: which ones,
+  // and how much of each.
+  let rows;
+  function around(x, y, all) {
+    const found = new Map(), side = clamp(x, -1, 1), high = clamp(y, -1, 1);
+    for (const [row, much] of [[1, 1 - abs(high)], [1 + sign(high), abs(high)]]) {
+      const list = rows[row], k = clamp(list.findIndex(([, at]) => at >= side), 1, list.length - 1), [a, from] = list[k - 1], [b, to] = list[k], t = clamp((side - from) / (to - from));
+      for (const [head, share] of [[a, (1 - t) * much], [b, t * much]]) if (share > .001) { const name = head && (all || there(data.turns[head].sheet)) ? head : ''; found.set(name, (found.get(name) || 0) + share); }
+    }
+    return found;
+  }
+  // The part of the plane where the first head, the one that can speak and show faces, is the nearest one.
+  function ahead([x, y]) {
+    const far = abs(x) / (x < 0 ? .55 : .35) + abs(y), less = Math.min(1, .46 / (far || 1));
+    return [x * less, y * less];
   }
   // How much a knot belongs to the back of the head, to hair and ears.
   const behindFace = (x, y) => ease(.6, 1, hypot(x / 160, (y + 50) / 215)) * ease(110, 40, y);
@@ -413,6 +458,7 @@
   // ---------------------------------------------------------------- the painter: one hidden WebGL canvas for every Amr on the page
 
   let painter, spare, nextTry = 0;
+  const ON_FLOOR = -1, ON_HIM = -2;      // a round shadow on the floor, and one that falls only on him, under his chin
   function context() {
     const canvas = document.createElement('canvas'), wish = { alpha: true, antialias: false, depth: false, stencil: false };
     return canvas.getContext('webgl2', wish) || canvas.getContext('webgl', wish);
@@ -431,7 +477,11 @@
       precision highp float; uniform sampler2D sheet; uniform vec2 size; uniform float strength, shadow; varying vec3 at;
       void main() {
         if (shadow == 0.) { gl_FragColor = texture2D(sheet, at.xy, -.5) * strength * at.z; return; }
-        if (shadow < 0.) { float far = dot(at.xy, at.xy); gl_FragColor = vec4(.05, .1, .08, 1.) * strength * exp(-3.2 * far) * (1. - smoothstep(.6, 1., far)); return; }
+        if (shadow < 0.) {
+          float far = dot(at.xy, at.xy);
+          gl_FragColor = shadow < -1. ? vec4(0., 0., 0., strength * (1. - smoothstep(.5, 1., far))) : vec4(.05, .1, .08, 1.) * strength * exp(-3.2 * far) * (1. - smoothstep(.6, 1., far));
+          return;
+        }
         float dark = 0.; vec2 far = 4. / size;
         for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) dark += texture2D(sheet, at.xy + far * vec2(float(i), float(j)), 2.).a;
         gl_FragColor = vec4(0., 0., 0., dark / 9. * shadow * strength);
@@ -508,10 +558,10 @@
           const size = fine && textures.large[made.sheet] || !textures.small[made.sheet] ? 'large' : 'small', texture = textures[size][made.sheet];
           if (!texture && shadow >= 0) continue;
           if (texture) { gl.bindTexture(gl.TEXTURE_2D, texture); gl.uniform2f(place.size, images[size][made.sheet].width, images[size][made.sheet].height); }
-          if (shadow < 0) gl.uniform4f(place.lift, 1, 1, 0, 0); else gl.uniform4f(place.lift, across, up, AXIS * (1 - across), FLOOR * (1 - up) - hop);
+          if (shadow === ON_FLOOR) gl.uniform4f(place.lift, 1, 1, 0, 0); else gl.uniform4f(place.lift, across, up, AXIS * (1 - across), FLOOR * (1 - up) - hop);
           gl.uniform1f(place.strength, strength);
           gl.uniform1f(place.shadow, shadow);
-          gl.blendFunc(shadow > 0 ? gl.DST_ALPHA : gl.ONE, gl.ONE_MINUS_SRC_ALPHA);      // a shadow falls only on what is there
+          gl.blendFunc(shadow > 0 || shadow === ON_HIM ? gl.DST_ALPHA : gl.ONE, gl.ONE_MINUS_SRC_ALPHA);      // a shadow falls only on what is there
           gl.vertexAttribPointer(knot, 4, gl.FLOAT, false, 20, start * 4);
           gl.vertexAttribPointer(much, 1, gl.FLOAT, false, 20, start * 4 + 16);
           gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, first < 0 ? wholeNets : tornNets);
@@ -601,7 +651,7 @@
   const closest = (angle, to) => angle - 2 * PI * Math.round((angle - to) / (2 * PI));      // the same angle, counted on from another one
   const bodyOf = state => state.body || (state.right === 'pocket' ? 'pocket' : 'free');
   const inside = (body, side) => data.bodies[body].arms.includes(side);
-  const AIMS = { point: -.25, 'point-up': 0, 'point-down': .03 };        // these arms can follow a place on the page. The finger is not on the line from wrist to fingertip
+  const AIMS = { point: -.25, 'point-up': 0, 'point-down': .03, across: -.27 };        // these arms can follow a place on the page. The finger is not on the line from wrist to fingertip
   const POCKETS = { pocket: 1, pockets: 1 }, SHUT = new Set(['doze', 'laugh', 'sneeze', 'stretch', 'dizzy']);
   // The pose without the pictures that have not arrived yet. free: his hands may not stay in his pockets.
   function possible(state, free) {
@@ -630,19 +680,20 @@
     const eyes = { now: '', before: '', age: 1e9, ms: 90 }, mouth = { now: '', before: '', age: 1e9, ms: 90, much: spring(0, [24, 1]) };
     const stance = { now: 'pocket', before: '', age: 1e9, ms: 90 }, base = { now: '', before: '', age: 1e9, ms: 90, wait: 0 };
     const arms = { left: arm('hang'), right: arm('pocket:right') };
-    const count = nets.head.base.length / 3, front = new Float32Array(count * 2), places = new Float32Array(count * 2);
+    const count = nets.head.base.length / 3, lying = new Float32Array(count * 2), places = new Float32Array(count * 2), going = new Float32Array(nets.head.near.length * 3);
     let asked = REST, state = possible(REST), time = some(0, 60000), shaking = 0, waving = {}, clapping = 0, leap = null, waiting = 0;
     let shift = 0, nextShift = 0, glance = [0, 0], nextGlance = time + 3000, gaze = [0, 0], aside = 0, above = 0, balance = [0, 0], blinkAt = time + some(1500, 4000), blinks = 0, lid = 0;
     let speech = [], spokenFor = 0, talking = 0, flash = 0, still = false;
     // The page moves past him, in screens per second. He feels it as wind from below or from above. target: where his finger points.
-    const wind = spring(0, [19, .9]), loft = spring(0, [14, .62]);
-    let pull = 0, pulledAt = -1e9, loose = false, calmSince = 0, target = null, jumped = 0;
-    // His head turns to four sides, each with a picture of its own. facing: where he looks by himself. away: how far his head is turned.
-    const sides = Object.fromEntries(Object.keys(data.turns).map(name => [name, spring(0, [11, .95])]));
-    let facing = '', turnedTo = '', faced = -1e9, wish = { name: '', since: 0, last: -1e9 }, away = 0;
+    const wind = spring(0, [27, .92]), loft = spring(0, [18, .64]);
+    let pull = 0, pulledAt = -1e9, loose = false, calmSince = 0, target = null, jumped = 0, dangle = 1;      // dangle: his legs hang freely in the air
+    // Where his head looks, see around(). among: the heads around that point. turned: the one that is shown. away: how little of the first one is left.
+    // wish: where the visitor points, seen from his head. follows: whether he looks there. glimpse: where he looks by himself.
+    const facing = { x: spring(0, [13, .95]), y: spring(0, [13, .95]) }, shown_ = { now: '', before: '', age: 1e9, ms: 70 };
+    let among = around(0, 0), away = 0, wish = { at: null, last: -1e9 }, follows = false, since = 0, glimpse = { at: null, until: 0 }, meant = [0, 0], targetSide = [0, 0];
     let worn = { name: '' }, stroll = null, unseated = false;      // unseated: his shoulders are not where they are when he stands
     let pace = 1, tempo = 1, awakeUntil = 0, seconds = 0;           // pace: how fast his clock goes. seconds: how long this step is in real time
-    const drawn = new Float32Array(live.length + 17);
+    const drawn = new Float32Array(live.length + 18);
 
     function arm(name) {
       const p = poses[name];
@@ -651,8 +702,14 @@
         upper: spring(p.upper, [11.5, .86]), fore: spring(p.fore, [12.5, .8]), hand: spring(p.hand, [15, .62]),
         upperLong: spring(p.upperLong, [11, 1]), foreLong: { ...spring(p.foreLong, [11, 1]), now: p.foreLong }, handLong: spring(p.handLong, [11, 1]),
         along: spring(p.seat[0], [11.5, .95]), across: spring(p.seat[1], [11.5, .95]),
+        up: spring(padded(p)[0], [11.5, .95]), out: spring(padded(p)[1], [11.5, .95]), jacket: [0, 0],
         shoulder: [...p.shoulder], elbow: [...p.elbow], wrist: [...p.wrist], tip: [...p.tip],
       };
+    }
+    // Where the shoulder of the jacket belongs with this arm, seen from the neck like a seat. A drawn arm brings a jacket of its own.
+    function padded({ arm, seat, lift, inward }) {
+      const [along, across] = poses.hang.seat;
+      return !arm ? [along, across] : [lift == null ? seat[0] : along + lift, inward == null ? seat[1] : across + inward];
     }
     function send(a, name) {
       if (a.pose === name) return;
@@ -674,14 +731,15 @@
       state = possible(asked, loose);
       if (target && there('things')) for (const side of ['left', 'right']) if (state[side] === 'point') {
         state[side] = pointing(side);
-        if (state.head) state.head = side === 'left' && { 'point-up': 'up', 'point-down': 'down' }[state[side]] || side;
+        if (state.head) state.head = 'target';
       }
-      if (stroll) state = { ...state, body: stroll.on ? 'walk-' + stroll.way : '', left: 'hang', right: stroll.on ? 'hang' : state.right, eyes: '', mouth: '', much: 0, head: stroll.way };
+      if (stroll) state = { ...state, body: stroll.board || (stroll.on ? 'walk-' + stroll.way : ''), left: 'hang', right: stroll.on ? 'hang' : state.right, eyes: '', mouth: '', much: 0, head: stroll.way };
     }
     function pointing(side) {
       const a = arms[side], x = side === 'left' ? target[0] : 2 * AXIS - target[0], high = atan2(a.shoulder[1] - target[1], a.shoulder[0] - x), now = a.pose, stays = .1;
       return high > (now === 'point-up' ? .5 - stays : .5 + stays) ? 'point-up' : high < -(now === 'point-down' ? .42 - stays : .42 + stays) ? 'point-down' : 'point';
     }
+    const walking = () => stroll?.board ? null : stroll;
     const wanted = side => inside(bodyOf(state), side) ? bodyOf(state) + ':' + side : state[side] === 'pocket' ? 'pocket:right' : state[side];
 
     function change(layer, name, ms) {
@@ -707,11 +765,12 @@
       const calm = 1 - clamp(groove + stride + shiver * .5), dance = sin(time / 500 * PI) * groove, run = sin(time / 200 * PI) * stride;
       const raise = side => inside(stance.now, side) ? 0 : clamp((arms[side].upper.x - 1.7) / 1.5, -.1, 1.2), raised = raise('left') - raise('right');
       follow(s.sway, stroll?.on ? 0 : state.sway + shift * .8 * calm * (data.bodies[stance.now].whole ? .35 : 1) + dance * .8 + balance[0] * 3, dt);
-      follow(s.lean, state.lean * PI / 180 + aside * .045 + raised * .022 - s.sway.x * .012 + dance * .035 + balance[0] * .19 + wave(76) * shiver * .006 + wave(430) * wind.x * .012 + wave(1900) * s.float.x * .06, dt);
+      follow(s.lean, state.lean * PI / 180 + rolls() + aside * .045 + raised * .022 - s.sway.x * .012 + dance * .035 + balance[0] * .19 + wave(76) * shiver * .006 + wave(430) * wind.x * .012 + wave(1900) * s.float.x * .06, dt);
       follow(s.twist, state.twist + aside * .7 - raised * .35 + wave(9100, 1) * .12 + dance * .5 + balance[0] * .5, dt);
       // On a floor that tips forward he leans back and looks up, and on one that tips back he bends forward.
       const upright = { crouch: abs(balance[0]) * .12, rise: Math.max(0, balance[1]) * .6, shrug: abs(balance[0]) * .3, bow: Math.max(0, -balance[1]) * .42 };
       const { down, up } = ride(dt);
+      dangle += ((data.bodies[bodyOf(state)].firm ? 0 : 1) - dangle) * (1 - Math.exp(-ms / 110));
       upright.crouch += up * .5 + clamp(-wind.v / 17) * .42; upright.rise += clamp(wind.v / 17) * .9; upright.shrug += up * .4 + down * .25;
       follow(s.float, state.float, dt);
       for (const name in upright) follow(s[name], state[name] + upright[name], dt);
@@ -725,18 +784,19 @@
         const free = !state.busy;
         glance = glance[0] || glance[1] || !free ? [0, 0] : [[-1, 0], [1, 0], [.8, -.7], [-.8, -.7], [.7, .8]][Math.floor(some(0, 5))];
         nextGlance = time + (glance[0] ? some(500, 1300) : some(2600, 6500));
-        // Now and then he looks there with his whole head.
-        if (glance[0] && time - faced > 6000 && Math.random() < .4) { wish = { name: glance[1] ? glance[0] < 0 ? 'up' : '' : glance[0] < 0 ? 'left' : 'right', since: -1e9, last: time - 500 }; nextGlance = time + 1500; }
+        // Now and then he looks there with his whole head, a little or far.
+        if (glance[0] && !follows && Math.random() < .5) { glimpse = { at: [glance[0] * some(.35, .6), glance[1] * some(.5, .9)], until: time + some(800, 1400) }; nextGlance = glimpse.until + 300; }
       }
-      turnHead(dt, talk);
       const looks = state.gx || state.gy ? [state.gx, state.gy] : down || up ? [glance[0] * .4, down - up] : gaze[0] || gaze[1] ? gaze : glance;
       follow(s.gx, looks[0] + balance[0] * .5, dt);
       follow(s.gy, looks[1], dt);
       if (shaking > 0) shaking -= seconds;
       follow(nodding, 0, dt);
       const shake = shaking > 0 ? sin(shaking * 2 * PI * 1.9) * .62 * ease(0, .25, shaking) : 0;
-      follow(s.yaw, state.yaw + aside * (1 - .7 * away) + (looks === glance ? glance[0] * .14 : 0) + shake + balance[0] * .4 + wave(5300) * .05 + wave(2900, 2) * .025 + wave(83) * shiver * .08, dt);
-      follow(s.pitch, state.pitch + above + balance[1] * .7 - down * .35 + up * .4 + wave(4700, 4) * .05 + (talk ? wave(1300) * .06 : 0) - sleep * (.25 - .2 * body.breath) + giggle * abs(wave(360, 1)) * .22, dt);
+      turnHead(dt, talk, shake, down - up);
+      const drawn = there('looks') ? .45 : 1;          // the rest of these turns is done by his other heads
+      follow(s.yaw, (state.yaw + aside) * drawn + (looks === glance ? glance[0] * .14 : 0) + shake + balance[0] * .4 + wave(5300) * .05 + wave(2900, 2) * .025 + wave(83) * shiver * .08, dt);
+      follow(s.pitch, (state.pitch + above) * drawn + balance[1] * .7 - down * .35 + up * .4 + wave(4700, 4) * .05 + (talk ? wave(1300) * .06 : 0) - sleep * (.25 - .2 * body.breath) + giggle * abs(wave(360, 1)) * .22, dt);
       follow(s.tilt, (state.tilt + wave(6700, 3) * .9 + wave(3100, 5) * .4 + (talk ? wave(1900, 1) * .9 : 0) - balance[0] * 9) * PI / 180 - s.sway.x * .012 + s.yaw.x * .02 + sin(time / 500 * PI + .7) * groove * .06, dt);
       // --- mouth, brows, blinking
       speak(passed);
@@ -751,10 +811,10 @@
       const since = time - blinks;
       lid = blinks && !SHUT.has(eyes.now) ? ease(0, 62, since) * (1 - ease(98, 190, since)) : 0;
       if (since > 200) blinks = 0;
-      for (const layer of [eyes, mouth, stance, base]) layer.age += ms;
+      for (const layer of [eyes, mouth, stance, base, shown_]) layer.age += ms;
       // --- the body: springs first, then everything that comes on top
-      if (stroll?.on) march(dt); else carried.forEach((c, i) => follow(c, frames[bodyOf(state)][i], dt));
-      for (const { upper, fore } of [arms.left, arms.right]) { upper.speed = stroll?.on ? 19 : 11.5; fore.speed = stroll?.on ? 20 : 12.5; }
+      if (walking()?.on) march(dt); else carried.forEach((c, i) => follow(c, frames[bodyOf(state)][i], dt));
+      for (const { upper, fore } of [arms.left, arms.right]) { upper.speed = walking()?.on ? 19 : 11.5; fore.speed = walking()?.on ? 20 : 12.5; }
       for (const side of ['left', 'right']) moveArm(side, ms, dt, run * (side === 'left' ? 1 : -1), dance);
       stand(ms);
       carry(run);
@@ -762,17 +822,45 @@
       dress(ms, dt);
     }
 
-    // He looks somewhere with his whole head, for a moment, and back at the visitor. Not while he speaks or has a hand at his head.
-    // People blink when they turn their head, and so does he.
-    function turnHead(dt, talk) {
-      if (time - wish.last > 1600 || time - faced > 3800 && facing) wish.name = '';
-      if (wish.name !== facing && time - wish.since > 50 && time - faced > (facing ? 320 : 600)) { facing = wish.name; faced = time; }
-      const hands = ['left', 'right'].some(side => poses[arms[side].pose].touch || arms[side].held > .1), walks = stroll?.way || (data.bodies[stance.now].leg ? stance.now.slice(5) : '');
-      const to = !there('heads') ? '' : walks || (talk || hands || worn.name || !data.bodies[bodyOf(state)].top ? '' : state.head === 'there' ? wish.name || 'up' : state.head || (state.busy ? '' : facing));
-      if (to !== turnedTo) { turnedTo = to; blinkAt = time + (to ? 80 : 40); }
-      away = 0;
-      for (const name in sides) { follow(sides[name], name === to ? 1 : 0, dt); away += sides[name].x; }
-      away = clamp(away);
+    // Where his head looks. He follows the pointer in small steps for as long as it moves, and in between he looks back at the visitor.
+    // While he speaks or shows a face he turns only as far as the first head goes, and with a hand at his head he keeps it still.
+    function turnHead(dt, talk, shake, falls) {
+      const hands = ['left', 'right'].some(side => poses[arms[side].pose].touch || arms[side].held > .1), walks = walking()?.way || (data.bodies[stance.now].leg ? stance.now.slice(5) : ''), body = data.bodies[bodyOf(state)];
+      if (follows ? !wish.at || time - wish.last > 1500 || time - since > 7000 : wish.at && time - wish.last < 100 && time - since > 700) { follows = !follows; since = time; }
+      const wave = (period, start = 0) => sin(time / period * 2 * PI + start), place = name => data.turns[name].place;
+      let to = [0, 0], free = false;
+      if (walks) to = place(walks);
+      else if (!body.top) to = body.looks || to;         // he turns his head as it is drawn in the picture that comes,
+      else if (leaves()) to = leaves();                  // and he looks there until the picture has gone again
+      else if (!hands && !worn.name) {
+        const asked = state.head === 'target' ? targetSide : state.head === 'there' ? wish.at || place('up') : state.head ? place(state.head) : null;
+        free = !talk && (asked || !state.busy);
+        to = !(body.full && follows) && asked || (follows ? wish.at : time < glimpse.until ? glimpse.at : to);
+        to = [to[0] + state.yaw * .45 + wave(5300) * .07 + wave(2900, 2) * .04, to[1] - state.pitch * .6 + wave(4700, 4) * .06 + falls * .5];
+        if (!free) to = ahead(to);
+      }
+      // People blink when they turn their head far, and so does he.
+      if (hypot(to[0] - meant[0], to[1] - meant[1]) > .75) { meant = to; if (time - blinks > 1200) blinkAt = Math.min(blinkAt, time + 60); }
+      follow(facing.x, to[0], dt);
+      follow(facing.y, to[1], dt);
+      // When he shakes his head or nods, that comes on top.
+      let now = [facing.x.x, facing.y.x];
+      if (to[0] || to[1]) {
+        const more = [now[0] + shake * .42, now[1] - clamp(nodding.x, -1, 1) * .3], from = ahead(now), goes = ahead(more);
+        now = free || walks || body.looks ? more : now.map((v, i) => v + goes[i] - from[i]);
+      }
+      among = around(...now);
+      away = 1 - (among.get('') || 0);
+      // The nearest head is shown. The present one stays a little longer, and one that is turned far comes only when he is nearly there.
+      let best = shown_.now, most = (among.get(best) || 0) - nets.turns[best].late + .06;
+      for (const [name, much] of among) if (much - nets.turns[name].late > most) { best = name; most = much - nets.turns[name].late; }
+      change(shown_, best, 70);
+    }
+
+    // Where he looks in the whole picture that he is just leaving.
+    function leaves() {
+      const { now, before, age } = stance, body = data.bodies[now].top ? age < 70 && data.bodies[before] : data.bodies[now];
+      return body && !body.top && body.looks;
     }
 
     // The headphones come down on his head from above, and go up again. The sunglasses come with his left hand, and it takes them away.
@@ -844,12 +932,25 @@
     function walkOn(ms) {
       const it = stroll;
       it.t += ms;
-      if (!it.on) { it.on = sides[it.way].x > .55 || it.t > (there('heads') ? 400 : 60); if (it.on) { it.t = 0; settle(); } return; }
+      if (it.board) { roll(it); return; }
+      if (!it.on) { it.on = shown_.now === it.way || it.t > (there('heads') ? 400 : 60); if (it.on) { it.t = 0; settle(); } return; }
       if (it.phase >= it.end) { stroll = null; settle(); it.done?.(); return; }
       const next = Math.min(it.end, it.phase + ms / BEAT);
       it.gone += (it.way === 'left' ? -1 : 1) * it.step * stretch() * (next - it.phase);
       it.phase = next;
     }
+    // On his skateboard he pushes off softly and stops softly, or he comes rolling in. The board waits until he stands on it.
+    function roll(it) {
+      if (stance.now !== it.board && it.t < 700) { it.since = it.t; return; }
+      const t = clamp((it.t - it.since) / it.ms);
+      it.gone = it.far * (it.rolling ? 1 - (1 - t) ** 2.4 : t * t * (3 - 2 * t));
+      if (t < 1) return;
+      stroll = null;
+      settle();
+      it.done?.();
+    }
+    // At first he leans back a little, and forward when it stops.
+    const rolls = () => stroll?.board && stance.now === stroll.board ? sign(-stroll.far) * .055 * (stroll.rolling ? -1 : cos(PI * clamp((stroll.t - stroll.since) / stroll.ms))) : 0;
     // How his arms swing: each with the leg on the other side.
     function swung(side) {
       const much = stretch(), front = cos(PI * legPhase(side === 'left' ? 'right' : 'left')), way = (stroll.way === 'left' ? -1 : 1) * (side === 'left' ? -1 : 1);
@@ -885,7 +986,7 @@
     // How far an arm that points has to turn from where it was drawn, so that the finger shows to the target.
     function toward(a, p, side) {
       const drawn = p.fore + p.hand + AIMS[p.arm], x = side === 'left' ? target[0] : 2 * AXIS - target[0];
-      return clamp(closest(atan2(target[1] - a.elbow[1], x - a.elbow[0]), drawn) - drawn, -.85, .85);
+      return clamp(closest(atan2(target[1] - a.elbow[1], x - a.elbow[0]), drawn) - drawn, ...(p.arm === 'across' ? [-.35, .35] : [-.85, .85]));
     }
     function moveArm(side, ms, dt, run, dance) {
       const a = arms[side];
@@ -897,7 +998,7 @@
       a.aimFore += (to - a.aimFore) * (1 - Math.exp(-ms / (rises ? 45 : sinks ? 120 : 75)));
       const beat = beats[side], hanging = p.arm === 'hang', wave = (period, start = 0) => sin(time / period * 2 * PI + start + (side === 'left' ? 0 : 2));
       follow(beat, 0, dt);
-      const [walks, bends] = stroll?.on ? swung(side) : [0, 0];
+      const [walks, bends] = walking()?.on ? swung(side) : [0, 0];
       let swing = 0, clap = 0;
       if (waving[side] > 0) {
         const left = waving[side] -= seconds, whole = waving[side + 'For'];
@@ -914,6 +1015,9 @@
       const seat = nets.bodies[stance.now].seats?.[side] || (p.arm || waiting > 170 || stance.now === bodyOf(state) ? p : poses.hang).seat;      // the shoulders of a whole figure come just before it
       follow(a.along, seat[0], dt);
       follow(a.across, seat[1], dt);
+      const [up, out] = padded(p);
+      follow(a.up, up, dt);
+      follow(a.out, out, dt);
       const whole = to - a.from, done = a.done = abs(whole) < .3 ? a.since / 160 : clamp((a.fore.x - a.from) / whole);
       a.foreLong.now = a.foreLong.x * (1 - a.near * sin(PI * clamp(done)) * clamp((abs(whole) - .9) / 1.2));    // it comes towards us on the way
       if (a.next) {
@@ -922,6 +1026,14 @@
       } else if (p.first && a.drawing !== p.like && (done > Math.min(p.comes, poses[a.drawing].goes) || a.since > 420)) { a.next = p.like; a.age = 0; }
     }
 
+    // Are his hips, his shoulders and his head nearly where they are in this picture? Else its net would be torn between them.
+    function close(name) {
+      if (!data.bodies[name].whole) return true;
+      const place = at => { const x = at(0) + sin(at(2)) * at(3), y = at(1) - cos(at(2)) * at(3); return [at(0), at(1), x + at(20), y + at(21)]; };
+      const now = place(i => carried[i].x), goal = place(i => frames[name][i]);
+      return hypot(now[0] - goal[0], now[1] - goal[1]) < 18 && hypot(now[2] - goal[2], now[3] - goal[3]) < 20
+        && ['left', 'right'].every(side => { const { seat } = poses[name + ':' + side]; return hypot(arms[side].along.x - seat[0], arms[side].across.x - seat[1]) < 26; });
+    }
     // Which picture of the body is there. Usually it changes on the way to the new pose. But where a hand goes into the pocket, to the
     // head or in front of the body, he moves with single arms until the hands have arrived. When he sits down, his legs change first,
     // and he gets up on his own legs at once. A runner who turns back faces the visitor on the way.
@@ -935,8 +1047,8 @@
       if (want === now) { waiting = 0; return; }
       waiting += ms;
       if (stance.age < stance.ms * 1.6) return;
-      const settled = side => { const a = arms[side], p = poses[a.pose], near = POCKETS[want] ? .16 : .3; return abs(a.fore.x - p.fore - a.over) < near && abs(a.upper.x - p.upper) < near && abs(a.fore.v) < near * 15; };
-      if (first(want) ? waiting < 620 && !data.bodies[want].arms.every(settled) : !first(now) && !walks && waiting < 105) return;
+      const settled = side => { const a = arms[side], p = poses[a.pose], near = POCKETS[want] ? .16 : data.bodies[want].front ? .2 : .3; return abs(a.fore.x - p.fore - a.over) < near && abs(a.upper.x - p.upper) < near && abs(a.fore.v) < near * 15; };
+      if (first(want) ? waiting < 620 && !(data.bodies[want].arms.every(settled) && close(want)) : !first(now) && !walks && !data.bodies[now].firm && waiting < 105) return;
       // His arms come out of the picture with the hands they had in it, or already with the next ones if they are well on the way.
       for (const side of ['left', 'right']) if (inside(now, side) && !inside(want, side)) {
         const a = arms[side], p = poses[a.pose];
@@ -958,7 +1070,7 @@
       body.angle = atan2(nx - wx, wy - ny);
       for (const [side, start, hip, way, plant] of [['left', LEG.left, 4, -1, c(26)], ['right', LEG.right, 6, 1, c(27)]]) {
         const runs = RUNS[stance.now] || 0, pass = runs ? clamp(s.stride.x) * (.5 - .5 * cos(time / 200 * PI)) : 0, together = GATHERED[runs * way < 0 ? 'left' : 'right'];
-        const hang = clamp(s.float.x + loft.x * .45, 0, 1.15), swing = hang * (sin(time / 560 + way) * 9 - wind.v * .35);          // in the air his legs dangle
+        const hang = clamp(s.float.x + loft.x * .45, 0, 1.15) * dangle, swing = hang * (sin(time / 560 + way) * 9 - wind.v * .35);          // in the air his legs dangle
         const turn = body.lean * .3, hx = c(hip), hy = c(hip + 1), free = 1 - plant * (1 - clamp(hang)), knee = side === 'left' ? 8 : 10, step = run * way;
         set(start, px + hx * cos(turn) - hy * sin(turn), py + hx * sin(turn) + hy * cos(turn) + way * body.sway * 3);
         set(start + 1, c(knee) + dx * (1 - .52 * plant) + way * (body.crouch * 26 + hang * 10) + step * 16 + swing * .4, c(knee + 1) + dy * (1 - .52 * plant) - abs(step) * 6 - hang * (way < 0 ? 16 : 9));
@@ -988,6 +1100,8 @@
       const a = arms[side], p = poses[a.pose], right = side === 'right', at = x => right ? 2 * AXIS - x : x;
       const ux = sin(body.angle) * (right ? -1 : 1), uy = -cos(body.angle), along = a.along.x + 22 * body.shrug + 1.5 * body.breath, across = a.across.x * (1 + .01 * body.breath);
       a.shoulder[0] = at(live[0]) + ux * along - uy * across; a.shoulder[1] = live[1] + uy * along + ux * across;
+      const higher = along - a.along.x + a.up.x;
+      a.jacket[0] = at(at(live[0]) + ux * higher - uy * a.out.x); a.jacket[1] = live[1] + uy * higher + ux * a.out.x;
       a.turn = (body.angle - (p.arm ? 0 : frames[a.pose.split(':')[0]][2])) * (right ? -1 : 1);
       a.elbow[0] = a.shoulder[0] + cos(a.upper.x) * a.upperLong.x; a.elbow[1] = a.shoulder[1] + sin(a.upper.x) * a.upperLong.x;
       a.wrist[0] = a.elbow[0] + cos(a.fore.x) * a.foreLong.now; a.wrist[1] = a.elbow[1] + sin(a.fore.x) * a.foreLong.now;
@@ -1037,61 +1151,81 @@
     const slide = (yaw, pitch) => [data.head.rim * sin(yaw), -data.head.rim * sin(pitch)];
     // The face as it is now, on his own head or on the one of another picture. Leaves the knots in places.
     function shape(own) {
-      // When he turns his own head, the outline stays where it is and the face slides over it. On another picture it goes as it was drawn.
-      const [slideX, slideY, awayX, awayY] = own ? [0, 0, 0, 0] : [...slide(carried[24].x, carried[25].x), carried[BACK].x, carried[BACK + 1].x];
-      const { base, flat, high, low, lids, iris, upper, brows, back } = nets.head, [mx, my] = data.head.middle, zero = own?.moved, moved = name => name ? data.faces[name].moved : zero;
+      const { base, high, low, lids, iris, upper, brows } = nets.head, zero = own?.moved, moved = name => name ? data.faces[name].moved : zero, last = own ? count : data.head.ring[0];
       const [a, b, c, d, shut] = [moved(eyes.before), moved(eyes.now), moved(mouth.before), moved(mouth.now), data.faces.doze.moved];
       const e = eyes.age >= eyes.ms ? 1 : ease(0, eyes.ms, eyes.age), m = mouth.age >= mouth.ms ? 1 : ease(0, mouth.ms, mouth.age), much = clamp(mouth.much.x, 0, 1.1);
-      const cr = cos(head.roll) * head.size, sr = sin(head.roll) * head.size;
-      // A head that is turned away has the look of its own picture.
-      const stays = own ? 1 : 1 - away, turns = own ? [] : Object.entries(sides).filter(([, { x }]) => abs(x) > .002).map(([name, { x }]) => [data.turns[name].moved, x]);
-      for (let i = 0; i < count; i++) for (let k = i * 2, last = k + 1; k <= last; k++) {
+      const stays = own ? 1 : ease(.72, .5, away);      // a head that is turned away has the look of its own picture
+      for (let i = 0; i < last; i++) for (let k = i * 2, end = k + 1; k <= end; k++) {
         const mine = zero ? zero[k] : 0, one = mix(a ? a[k] : 0, b ? b[k] : 0, e), two = mine + (mix(c ? c[k] : 0, d ? d[k] : 0, m) - mine) * (mouth.now || mouth.before ? much : 0);
         let v = (high[i] * one + low[i] * two + (1 - high[i] - low[i]) * mine) * stays;
         if (lids[i] && lid) v = mix(v, shut[k], lid);
-        front[k] = v;
+        lying[k] = base[i * 3 + k % 2] + v;
       }
-      for (let i = 0; i < count; i++) {
-        let x = base[i * 3] + front[i * 2] - mx, y = base[i * 3 + 1] + front[i * 2 + 1] - my;
-        for (const [moved, much] of turns) { x += moved[i * 2] * much; y += moved[i * 2 + 1] * much; }
-        if (iris[i]) { x += 6.6 * s.gx.x * mix(.3, 1, stays); y += 2.6 * s.gy.x * mix(.3, 1, stays); }
-        y += 1.7 * s.gy.x * upper[i] - 8 * s.brow.x * brows[i];
-        turned(x, y, own ? base[i * 3 + 2] : flat[i] * mix(.6, 1, stays), head.yaw, head.pitch);
+      if (!own) for (const [name, share] of among) if (name) { const { moved } = nets.turns[name]; for (let k = 0; k < last * 2; k++) lying[k] += moved[k] * share; }
+      for (let i = 0; i < last; i++) {
+        if (iris[i]) { lying[i * 2] += 6.6 * s.gx.x * mix(.3, 1, stays); lying[i * 2 + 1] += 2.6 * s.gy.x * mix(.3, 1, stays); }
+        lying[i * 2 + 1] += 1.7 * s.gy.x * upper[i] - 8 * s.brow.x * brows[i];
+      }
+      lay(0, last, own);
+    }
+    // Where the ring around his head and his hair are, on the picture that is shown. His hair reaches as far as it does on the heads that
+    // he is between: so far this picture is drawn out or pushed together.
+    function surround(name) {
+      const { near, hair, jaw, most } = nets.head, { oval, ring: [first] } = data.head, mine = nets.turns[name], ring = near.length, long = oval.length;
+      const shift = (k, side) => { const o = oval[(k + long) % long] * 2 + side; return lying[o] - nets.head.base[(o >> 1) * 3 + side] - mine.moved[o]; };
+      for (let i = 0; i < ring; i++) {
+        let x = 0, y = 0, far = 0, high = 0;
+        for (const [name, share] of among) {
+          const { way, reach } = nets.turns[name];
+          x += share * way[i * 2]; y += share * way[i * 2 + 1];
+          far += share * reach[i] * way[i * 2]; high += share * reach[i] * way[i * 2 + 1];
+        }
+        const own = hypot(mine.way[i * 2], mine.way[i * 2 + 1]) || 1e-6;
+        going[i * 3] = clamp(hypot(far, high) / (own * mine.reach[i]), .12, most[i]);
+        const goes = own / (hypot(x, y) || 1e-6);
+        going[i * 3 + 1] = x * goes; going[i * 3 + 2] = y * goes;
+      }
+      for (let round = 0; round < 2; round++) for (let i = 0, before = going[(ring - 1) * 3], start = going[0]; i < ring; i++) {      // neighbours never differ much
+        const now = going[i * 3], next = i + 1 < ring ? going[i * 3 + 3] : start;
+        going[i * 3] = (before + 2 * now + next) / 4;
+        before = now;
+      }
+      for (let i = 0; i < ring; i++) for (const k of [0, 1]) {
+        const j = near[i], goes = lying[oval[j] * 2 + k] + going[i * 3 + 1 + k] * going[i * 3];
+        lying[(first + i) * 2 + k] = jaw[i] ? mix(goes, mine.own[i * 2 + k] + (shift(j - 1, k) + 2 * shift(j, k) + shift(j + 1, k)) / 4, jaw[i]) : goes;
+      }
+      hair.forEach((i, n) => { for (const k of [0, 1]) lying[(first + ring + n) * 2 + k] = lying[oval[near[i]] * 2 + k] * .52 + lying[(first + i) * 2 + k] * .48; });
+      lay(first, count);
+    }
+    // From where the knots lie on a head that looks at us to where they are on the page.
+    function lay(from, to, own) {
+      // When he turns his own head, the outline stays where it is and the face slides over it. On another picture it goes as it was drawn.
+      const [slideX, slideY, awayX, awayY] = own ? [0, 0, 0, 0] : [...slide(carried[24].x, carried[25].x), carried[BACK].x, carried[BACK + 1].x];
+      const { base, flat, back } = nets.head, [mx, my] = data.head.middle, cr = cos(head.roll) * head.size, sr = sin(head.roll) * head.size, less = mix(1, .6, away);
+      for (let i = from; i < to; i++) {
+        const x = lying[i * 2] - mx, y = lying[i * 2 + 1] - my;
+        turned(x, y, own ? base[i * 3 + 2] : flat[i] * less, head.yaw, head.pitch);
         const far = own ? 0 : back[i], u = mix(spot.x, x, far) + slideX + awayX * far, v = mix(spot.y, y, far) + slideY + awayY * far;      // from every side a head is as large
         places[i * 2] = head.x + u * cr - v * sr;
         places[i * 2 + 1] = head.y + u * sr + v * cr;
       }
     }
     const onFace = (x, y, i) => { spot.x = places[i * 2]; spot.y = places[i * 2 + 1]; };
-    // The same for the pictures of the turned heads. Only their ring and their hair come from other places.
-    function sideways(x, y, i) {
-      const start = data.head.ring[0], k = (i - start) * 2, { base } = nets.head, [mx, my] = data.head.middle;
-      if (k < 0) return onFace(x, y, i);
-      const x0 = base[i * 3], y0 = base[i * 3 + 1], sum = turnedBy() || 1;
-      let u = x0 - mx, v = y0 - my;
-      for (const name in sides) {
-        const { x: much } = sides[name], { own, came } = data.turns[name], before = (1 - away) * much / sum;
-        u += (own[k] - x0) * much + (came[k] - x0) * before; v += (own[k + 1] - y0) * much + (came[k + 1] - y0) * before;
-      }
-      withHead(u, v);
-    }
-    function withHead(u, v) {
-      const c = cos(head.roll) * head.size, d = sin(head.roll) * head.size;
-      spot.x = head.x + u * c - v * d; spot.y = head.y + u * d + v * c;
-    }
-    const turnedBy = () => Object.values(sides).reduce((all, { x }) => all + x, 0);
-    // Which of these pictures are there, and how strong. The first one covers what is under it, and the next one covers the first.
-    function turnedHeads() {
-      const there = ease(.5, .8, away), sum = turnedBy() || 1, list = [];
-      if (there) for (const name in sides) { const part = sides[name].x / sum; if (part > .02) list.push([nets.turns[name], there * (list.length ? ease(.3, .7, part) : 1)]); }
-      return list;
+    // Which of his heads are there, and how strong. The new one lies under the old one, which fades away, at once where he no longer looks
+    // there. Both have the same outline, so nothing behind them shines through.
+    function heads() {
+      const left = shown_.before === shown_.now ? 0 : (1 - ease(0, shown_.ms, shown_.age)) * ease(.04, .3, among.get(shown_.before) || 0);
+      return [[shown_.now, 1], [shown_.before, left]].filter(([, much]) => much > .01);
     }
     function necks(brush, strength, chest) {
-      const [mx, my] = data.head.middle, [p, q, r, s, x0, y0] = chest;
-      for (const [{ neck }, much] of turnedHeads()) brush.put(neck, (x, y, i) => {
-        withHead(x - mx, y - my);
-        spot.x = mix(p * x + q * y + x0, spot.x, neck.holds[i]); spot.y = mix(r * x + s * y + y0, spot.y, neck.holds[i]);
-      }, much * strength, 0, neck.shown);
+      const [mx, my] = data.head.middle, [p, q, r, s, x0, y0] = chest, c = cos(head.roll) * head.size, d = sin(head.roll) * head.size;
+      for (const [name, much] of heads()) if (name) {
+        const { neck, moved } = nets.turns[name], { base } = nets.head, shift = (i, k) => lying[i * 2 + k] - base[i * 3 + k] - moved[i * 2 + k];
+        brush.put(neck, (x, y, i) => {
+          const [a, b, t] = neck.over[i], u = x - mx + mix(shift(a, 0), shift(b, 0), t), v = y - my + mix(shift(a, 1), shift(b, 1), t);      // above it goes with the jaw
+          spot.x = mix(p * x + q * y + x0, head.x + u * c - v * d, neck.holds[i]); spot.y = mix(r * x + s * y + y0, head.y + u * d + v * c, neck.holds[i]);
+        }, much * strength);
+      }
     }
     // What he wears lies on his head like a mask that is bent a little.
     function wearing(brush, strength) {
@@ -1101,20 +1235,23 @@
       brush.put(nets.wear[name], (x, y) => { onHead(x, y, bulge * (1 - Math.min(1, abs(x - middle - 8) / 129) ** 4)); spot.x += off[0]; spot.y += off[1]; }, much * strength);
     }
     function drawFace(brush, strength, own) {
-      shape(own);
-      const { net: base, blink } = nets.head, mine = own?.face || '', whole = strength;
-      if (!own) brush.put(base, onFace, strength *= 1 - ease(.74, .88, away));
-      const lay = (name, much, mask) => { if (name && name !== mine) brush.put(nets.faces[name], onFace, much * strength, 0, mask === 'lids' || mask === 'eyes' && data.faces[name].lids ? blink : nets.faces[name][mask]); };
+      const { blink } = nets.head, mine = own?.face || '';
+      let whole = strength;
+      const lay = (name, much, mask) => { if (name && name !== mine) brush.put(nets.faces[name], onFace, much * whole, 0, mask === 'lids' || mask === 'eyes' && data.faces[name].lids ? blink : nets.faces[name][mask]); };
       const over = (layer, mask, much) => {
         const t = ease(0, layer.ms, layer.age);
         if (t < 1) lay(layer.before, (layer.now && layer.now !== mine ? 1 : 1 - t) * much, mask);
         lay(layer.now, t * much, mask);
       };
-      over(mouth, 'mouth', ease(.04, .28, mouth.much.x));
-      over(eyes, 'eyes', 1);
-      if (!own) for (const [made, much] of turnedHeads()) brush.put(made, sideways, much * whole);
-      strength = whole;
-      if (lid) lay('doze', ease(.25, .8, lid), 'lids');
+      shape(own);
+      for (const [name, much] of own ? [['', 1]] : heads()) {
+        whole = strength * much;
+        if (!own) { surround(name); brush.put(nets.turns[name], onFace, whole); }
+        if (name) continue;                               // his other heads have one look only, but their eyes close too
+        over(mouth, 'mouth', ease(.04, .28, mouth.much.x));
+        over(eyes, 'eyes', 1);
+        if (lid) lay('doze', ease(.25, .8, lid), 'lids');
+      }
     }
 
     // His shoulders go ahead to the next picture. As long as he still stands, his sleeves stay at the jacket, and only the elbow goes along.
@@ -1128,7 +1265,7 @@
       return { ...a, shoulder, upper: { x: closest(atan2(dy, dx), a.upper.x) }, upperLong: { x: hypot(dx, dy) } };
     }
 
-    const posture = () => [...live, head.x, head.y, body.hop, head.roll * 250, head.yaw * 250, head.pitch * 250, lid * 40, s.gx.x * 7, s.gy.x * 7, s.brow.x * 8, mouth.much.x * 40, carried[BACK].x, carried[BACK + 1].x, away * 160, ...(worn.off || [0, 0]), (worn.much || 0) * 60];
+    const posture = () => [...live, head.x, head.y, body.hop, head.roll * 250, head.yaw * 250, head.pitch * 250, lid * 40, s.gx.x * 7, s.gy.x * 7, s.brow.x * 8, mouth.much.x * 40, carried[BACK].x, carried[BACK + 1].x, facing.x.x * 160, facing.y.x * 160, ...(worn.off || [0, 0]), (worn.much || 0) * 60];
     function draw(context, view, wide, high, fine) {
       const brush = paint();
       if (!brush) return;
@@ -1153,12 +1290,13 @@
         const end = (foreign || late) && made.knots.filter((_, i) => i % 4 === 1).map(y => 1 - Math.max(ease(950, 1035, y) * foreign, ease(1000, 1056, y) * (late && come)));
         const joints = live.slice();
         for (const side of ['left', 'right']) if (!inside(name, side)) {
-          const { shoulder: [x, y] } = seated(arms[side], poses[arms[side].drawing], side === 'right');
-          joints[ARM[side] * 2] = side === 'right' ? 2 * AXIS - x : x; joints[ARM[side] * 2 + 1] = y;
+          const { shoulder: [x, y], jacket } = arms[side];
+          [joints[ARM[side] * 2], joints[ARM[side] * 2 + 1]] = !data.bodies[name].leg ? jacket : [side === 'right' ? 2 * AXIS - x : x, y];
         }
         brush.put(made, flow(made.skin, bones(data.bodies[name].points, joints, null, null, wider), body.twist * 13), strength, 0, end, data.bodies[name].arms.length > 0);
       };
       const all = name => bones(data.bodies[name].points, live, data.bodies[name].head, head, wider);
+      const full = name => !!data.bodies[name]?.full, necked = name => full(name) || !!data.bodies[name]?.leg;      // these jackets have a neck of their own
       const steps = (name, strength) => {              // the leg that is farther away is in the shade of the other one
         const { leg, skins } = nets.bodies[name], { far, points } = data.bodies[name], m = bones(points, live, null, null, 1);
         for (const side of [far, far === 'left' ? 'right' : 'left']) { brush.put(leg, flow(skins[side], m), strength); if (side === far) brush.put(leg, flow(skins[side], m), strength, FAR); }
@@ -1175,11 +1313,16 @@
           else brush.put(nets.bodies[name], flow(nets.bodies[name].skin, all(name)), much * strength, 0, nets.bodies[name].low, true);
         }
       };
-      const headShadow = strength => { shape(); brush.put(nets.head.net, (x, y, i) => { onFace(x, y, i); spot.y += 12; }, strength, .2); };
+      // His head throws a soft shadow on collar and jacket.
+      const headShadow = strength => {
+        shape();
+        const { chin } = nets.head, xs = chin.map(i => places[i * 2]), low = Math.max(...chin.map(i => places[i * 2 + 1])), from = Math.min(...xs), wide = (Math.max(...xs) - from) / 2 + 12;
+        brush.put(nets.floor, (x, y) => { spot.x = from - 12 + wide * (1 + x); spot.y = low - 62 + y * 84; }, .2 * strength, ON_HIM);
+      };
       const upperPart = (names, strength) => {          // head and arms. names: which arms, and how strong each is
         for (const [side, much] of names) if (behind(side)) drawArm(side, much * strength);
         headShadow(strength);
-        if (away > .5) necks(brush, strength * (data.bodies[now].leg ? old : data.bodies[before]?.leg ? 1 - old : 1), bent('free').subarray(6, 12));
+        necks(brush, strength * (necked(now) ? necked(before) ? 0 : old : necked(before) ? 1 - old : 1), bent('free').subarray(6, 12));
         drawFace(brush, strength);
         wearing(brush, strength);
         for (const [side, much] of names) if (!behind(side)) drawArm(side, much * strength);
@@ -1213,7 +1356,7 @@
       };
       const stands = (name, strength) => {
         if (strength <= 0) return;
-        legs(strength);
+        if (!full(name)) legs(strength);
         top(name, strength);
         upperPart(loose(name).map(side => [side, 1]), strength);
       };
@@ -1221,8 +1364,8 @@
       if (standing(now) && (!old || standing(before))) {
         const far = data.bodies[now].far || old && data.bodies[before].far, front = data.bodies[now].far ? old : fresh;      // while he walks, one arm is behind him
         if (far) drawArm(far, 1, true);
-        legs(1);
-        if (far && away > .5) necks(brush, 1, neckOf(far === data.bodies[now].far ? now : before));
+        legs(full(now) ? full(before) ? 0 : old : full(before) ? fresh : 1);
+        if (far) necks(brush, 1, neckOf(far === data.bodies[now].far ? now : before));
         if (old) top(before, old);
         top(now, fresh);
         upperPart(['left', 'right'].filter(side => !inside(now, side) || old && !inside(before, side)).map(side => [side, (inside(now, side) ? old : old && inside(before, side) ? fresh : 1) * (side === far ? front : 1)]), 1);
@@ -1243,7 +1386,7 @@
       const feet = [LEG.left + 2, LEG.left + 3, LEG.right + 2, LEG.right + 3], xs = feet.map(i => live[i * 2]), low = Math.max(...feet.map(i => live[i * 2 + 1]));
       const from = Math.min(...xs, live[PELVIS * 2] - 60), to = Math.max(...xs, live[PELVIS * 2] + 60), up = clamp((FLOOR - 22 - low + body.hop) / 260);
       const wide = (to - from) / 2 + 52 + up * 20, middle = (from + to) / 2;
-      brush.put(nets.floor, (x, y) => { spot.x = middle + x * wide; spot.y = FLOOR + y * 26; }, .34 * (1 - .72 * up), -1);
+      brush.put(nets.floor, (x, y) => { spot.x = middle + x * wide; spot.y = FLOOR + y * 26; }, .34 * (1 - .72 * up), ON_FLOOR);
     }
 
     // ------------------------------------------------- something small around him, drawn over the finished picture
@@ -1271,6 +1414,15 @@
       }
     }
 
+    // He is in this pose at once, with nothing on the way to it.
+    function stepOn(name) {
+      const { looks } = data.bodies[name];
+      Object.assign(stance, { now: name, before: '', age: 1e9 });
+      carried.forEach((c, i) => { c.x = frames[name][i]; c.v = 0; });
+      for (const side of ['left', 'right']) arms[side] = arm(name + ':' + side);
+      ['x', 'y'].forEach((axis, i) => { facing[axis].x = looks[i]; facing[axis].v = 0; });
+    }
+
     return {
       step, draw,
       aim(next) { asked = next; settle(); },
@@ -1281,12 +1433,12 @@
         still = true;
         time = shift = aside = above = blinks = 0;
         gaze = glance = [0, 0];
-        facing = wish.name = '';
+        wish = { at: null, last: -1e9 }; glimpse.until = 0; follows = false;
         nextShift = nextGlance = Infinity;
         for (let i = 0; i < 160; i++) { blinkAt = Infinity; step(16); }
         time = nextShift = nextGlance = blinkAt = now;
         lid = blinks = 0;
-        faced = -1e9;
+        since = now;
       },
       move(what, much) {
         still = false;
@@ -1302,17 +1454,26 @@
         else if (what === 'dip') { s.crouch.v += 12 * much; nodding.v -= 1.6 * much; }
         else if (what === 'tap') { beats.left.v += 3 * much; nodding.v -= .35 * much; }
       },
-      look(x, y, turn, lift, name = '') {
+      // Where the visitor points: for his eyes, for his body, and for his head, see around().
+      look(x, y, turn, lift, at = null) {
         gaze = [x, y]; aside = turn; above = lift;
         if (x || y) wakeUp(900);
-        wish = { name, since: name === wish.name ? wish.since : time, last: time };
+        wish = { at, last: at ? time : -1e9 };
       },
       lean(x, y) { balance = [clamp(x, -1, 1), clamp(y, -1, 1)]; },
       ride(speed) { pull = clamp(speed, -7, 7); pulledAt = time; wakeUp(600); },
       hurry(times) { tempo = times; },
-      point(place) { target = place; settle(); },
+      point(place, side = [0, 0]) { target = place; targetSide = side; settle(); },
       // He walks so far to the left or to the right, in the pixels of his pictures. gone: how far he is.
-      stroll(far, done) {
+      // board: he goes by skateboard. rolling: he comes in on it. leaving: he is on it at once, because there is no time to lose.
+      stroll(far, done, { board, rolling, leaving } = {}) {
+        if (far && board) {
+          const way = far < 0 ? 'left' : 'right', name = 'skate-' + way;
+          stroll = { board: name, way, far, rolling, ms: 420 + abs(far) / 1.7, t: 0, since: 0, gone: 0, done };
+          settle();
+          if (rolling || leaving) stepOn(name);
+          return;
+        }
         const steps = Math.max(1, Math.round(abs(far) / STEP + RAMP));
         stroll = far ? { way: far < 0 ? 'left' : 'right', start: .5, phase: .5, end: .5 + steps, step: abs(far) / (steps - RAMP), on: false, t: 0, gone: 0, done } : null;
         settle();
@@ -1336,7 +1497,7 @@
       get head() { return [head.x, head.y - body.hop]; },
       // How far anything has moved since the last picture, in the pixels of his pictures. Then a small figure that only breathes is seldom drawn again.
       get moved() {
-        if (fx.name || leaving || stroll || worn.leaves || speech.length || [eyes, mouth, stance, base].some(layer => layer.age < 200) || arms.left.next || arms.right.next) return 99;
+        if (fx.name || leaving || stroll || worn.leaves || speech.length || [eyes, mouth, stance, base, shown_].some(layer => layer.age < 200) || arms.left.next || arms.right.next) return 99;
         return posture().reduce((far, value, i) => Math.max(far, abs(value - drawn[i])), 0);
       },
     };
@@ -1634,8 +1795,8 @@
       });
     }
 
-    // He walks so far, in pixels of the screen. For every picture move() is told how far he is.
-    function walk(far, move) {
+    // He walks so far, in pixels of the screen, or he takes his skateboard. For every picture move() is told how far he is.
+    function walk(far, move, { board = false, rolling = false, leaving = false } = {}) {
       const scale = canvas.clientWidth / view[2];
       if (disposed || quiet() || !data || !there('walk') || !(abs(far) > 60 * scale)) { move(far); return Promise.resolve(true); }
       const id = ++run;
@@ -1646,7 +1807,7 @@
         aim({ ...REST, busy: true });
         amr.hurry(AWAKE);
         moveOn = gone => move(gone * scale);
-        amr.stroll(far / scale, () => { moveOn = finishPlay = undefined; move(far); done(true); if (id === run) rest(); });
+        amr.stroll(far / scale, () => { moveOn = finishPlay = undefined; move(far); done(true); if (id === run) rest(); }, { board: board && there('skate'), rolling, leaving });
         refresh();
       });
     }
@@ -1660,18 +1821,22 @@
     function look(x, y) {
       if (quiet()) return;
       const [px, py, scale] = onPicture(x, y), [hx, hy] = amr.head, dx = (px - hx) * scale, dy = (py - hy) * scale, near = Math.max(18, 70 * scale), much = playing ? .4 : 1;
-      amr.look(clamp(dx / near / 2, -1, 1), clamp(dy / near / 2, -1, 1), clamp(dx / 700, -.55, .55) * much, clamp(-dy / 900, -.45, .35) * much, hypot(dx, dy) > 60 + near ? toSide(dx, dy) : '');
+      amr.look(clamp(dx / near / 2, -1, 1), clamp(dy / near / 2, -1, 1), clamp(dx / 700, -.55, .55) * much, clamp(-dy / 900, -.45, .35) * much, toPlane(dx, dy));
     }
-    // Which of his heads looks there. For what is right above him the first one has to do.
-    function toSide(dx, dy) {
-      const high = atan2(-dy, abs(dx));
-      if (high < (dx < 0 ? -.3 : -1)) return 'down';
-      if (dx > 0) return high < .8 ? 'right' : '';
-      return high > 1.3 ? '' : high > .46 ? 'up' : 'left';
+    // How far he turns his head to look at a place that is so far from it on the screen. See around().
+    function toPlane(dx, dy) {
+      const far = (d, half, most) => { const more = Math.max(0, abs(d) - 24); return sign(d) * Math.min(1, most * more / (more + half)); }, x = far(dx, 230, 1.3), y = far(dy, 300, 1.25);
+      // To this side there are fewer heads between the first one and the one that is turned far, so he looks a little less far, or farther.
+      const least = mix(.6, .4, abs(y)), most = .87;
+      return [x > least && x < most ? x < (least + most) / 2 ? least : most : x, y];
     }
     // His finger follows this place on the screen, as long as he points. Without a place it goes back to where it was drawn.
     function point(x, y) {
-      amr.point(x == null ? null : onPicture(x, y));
+      if (x == null) amr.point(null);
+      else {
+        const [px, py, scale] = onPicture(x, y), [hx, hy] = amr.head;
+        amr.point([px, py], toPlane((px - hx) * scale, (py - hy) * scale));
+      }
       refresh();
     }
     const watch = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(refresh);

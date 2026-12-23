@@ -53,13 +53,17 @@
 }
 .amr-hops { --amr-hop: .36s }
 /* On the way to another page he stays where he is instead of fading with the rest, see the end of Css/editorial.css.
-   The next page brings him a moment later, so the picture of the last page stays until then. */
+   The next page brings him a moment later, so the picture of the last page stays until then. On his skateboard he rolls out of it
+   instead, while his name stays, and on the next page Js/amr-mind.js lets him roll in. */
 @media screen {
   .amr-launcher { view-transition-name: ask-amr }
-  ::view-transition-group(ask-amr) { z-index: 2 }
+  .amr-rides .amr-figure { view-transition-name: ask-amr-rides }
+  ::view-transition-group(ask-amr), ::view-transition-group(ask-amr-rides) { z-index: 2 }
   ::view-transition-old(ask-amr) { animation: none; mix-blend-mode: normal }
+  ::view-transition-old(ask-amr-rides) { animation: amr-rides .38s cubic-bezier(.4, .2, .8, .8) both; mix-blend-mode: normal }
   ::view-transition-new(ask-amr) { display: none }
 }
+@keyframes amr-rides { 60% { opacity: 1 } to { opacity: 0; translate: -46vw } }
 /* What a visitor downloads or copies flies into his hand. It looks like the sheet of paper he holds then. */
 .amr-gift {
   position: fixed;

@@ -98,12 +98,12 @@
 
   // What a press on him does, and what comes when the same place is pressed again.
   const TOUCHES = {
-    hair: ['pat', 'shades', 'shy', 'joke'],
-    face: ['boop', 'peekaboo', 'sneeze', 'joke'],
-    hand: ['high-five', 'fist-bump', 'snap', 'clap'],
-    jacket: ['jacket', 'strong', 'love', 'thanks'],
-    shoes: ['shoes', 'jump', 'dance', 'slip', 'run'],
-    label: ['bird', 'celebrate', 'headphones', 'coffee', 'sit-read', 'stretch'],
+    hair: ['pat', 'shades', 'shy', 'salute', 'joke'],
+    face: ['boop', 'wink', 'peekaboo', 'sneeze', 'joke'],
+    hand: ['high-five', 'fist-bump', 'guns', 'snap', 'clap'],
+    jacket: ['jacket', 'hips', 'strong', 'love', 'thanks'],
+    shoes: ['shoes', 'jump', 'dance', 'tiptoe', 'slip', 'run'],
+    label: ['bird', 'celebrate', 'headphones', 'ta-da', 'coffee', 'sit-read', 'stretch'],
   };
 
   // What a question says to him, or is about. Used once its answer has come, and nothing of it is kept.
@@ -118,12 +118,17 @@
     love: /^(?:love (?:you|this)|you(?:'re| are) (?:great|amazing)|بحبك)[!. ]*$/iu,
     dance: /^(?:can you |please |let['’]s )?dance\b|ارقص/iu,
     clap: /\bI (?:just )?(?:passed|won|got (?:promoted|the job))\b|نجحت/iu,
+    thumbs: /^(?:ok(?:ay)?|got it|perfect|great|nice|cool|تمام|ماشي)[!. ]*$/iu,
+    guns: /^(?:wow|awesome|amazing|brilliant|excellent|let['’]s go|جامد|رائع)[!. ]*$/iu,
+    doubt: /^(?:really|are you sure|is that true|seriously|متأكد|بجد)[?.!؟ ]*$/iu,
     'good-luck': /\bwish me luck\b|\bmy (?:interview|exam|first day)\b|ادعيلي/iu,
   };
   const ABOUT = {
     count: /\b(?:compare|versus|vs|difference between|mentoring|mentor|coaching|prepare|checklist|steps)\b|قارن|الفرق بين|خطوات|توجيه/iu,
     headphones: /\b(?:podcasts?|spotify|listen|audio|music)\b|بودكاست/iu,
     watch: /\b(?:book a|schedule|appointment|date and time)\b|موعد/iu,
+    hips: /\b(?:achievements?|proud(?:est)?|awards?|success(?:es)?|strengths?)\b|إنجاز/iu,
+    impressed: /\b(?:how many|results?|numbers|impact|growth)\b|كام|نتائج/iu,
     medal: /\b(?:certificates?|certifications?|certified|credentials?|qualifications?)\b|شهادات|شهادة/iu,
     sticky: /\b(?:agile at work|toolkit|scrum|kanban|sprints?|retrospectives?)\b|أجايل|سكرم/iu,
     books: /\b(?:books?|ebooks?|epub|author|comics?|chapters?)\b|كتاب|الكتب|مؤلف/iu,
@@ -453,8 +458,9 @@
 
   // ---------------------------------------------------------------- the figure
 
-  // The engine and his first pictures are about 130 kB, and the other small ones 350 kB. The large ones for the chat are 620 kB, and
-  // 510 kB more for the poses of his whole body, which only come when somebody touches him there or asks for a joke.
+  // The engine, his joints and his first pictures are about 200 kB. Half a megabyte more comes when somebody moves on the page, and
+  // the rest when it is needed. The large ones for the chat are 720 kB, without the poses of his whole body, which only come when
+  // somebody touches him there or asks for a joke.
   const scripts = {};
   // Resolves to what the script brings, or to undefined if it doesn't come. Then the next call tries again.
   function bring(name, src) {
@@ -523,7 +529,7 @@
       glanceAway: () => amr?.glanceAway(),
       lean: (x, y) => amr?.lean(x, y),
       ride: speed => amr?.ride(speed),
-      walk: (far, move) => amr ? amr.walk(far, move) : Promise.resolve(false),
+      walk: (far, move, how) => amr ? amr.walk(far, move, how) : Promise.resolve(false),
       get walks() { return !!amr?.walks; },
       point: (x, y) => amr?.point(x, y),
       nudge: (what, much) => amr?.nudge(what, much),
@@ -540,7 +546,9 @@
 
   // What he does when the phone moves. For everything else he keeps his balance.
   const MOVED = { pickup: 'hello', 'pickup-again': 'read', peek: 'peek', spin: 'dizzy', twist: 'dizzy', 'look-around': 'look', shake: 'startle' };
-  const INVITES = ['hello', 'come', 'idea', 'ask-you'];
+  const INVITES = ['hello', 'ask-me', 'come', 'wink', 'idea', 'ask-you'];
+  // What an invitation may interrupt.
+  const CALM = ['there', 'show', 'this-one', 'tiptoe', 'look-low', 'lean-in', 'turned-left', 'turned-right', 'folded', 'lean'];
 
   function mount(host) {
     mounted.get(host)?.destroy();
@@ -558,13 +566,14 @@
     // He leans when the phone is tilted, and when the visitor turns something on the page.
     const leans = { phone: [0, 0], page: [0, 0] };
     const lean = by => (x, y) => { leans[by] = [x, y]; amr.lean(leans.phone[0] + leans.page[0], leans.phone[1] + leans.page[1]); };
-    // On the first page of a visit he is outside and walks in when he can. On the next one he starts where he was on the last one.
-    // Js/amr-mind.js moves him from there.
-    const visit = saved('sessionStorage', 'amr-visit-v1');
+    // On the first page of a visit he is outside and walks in when he can. When he left the last page on his skateboard, he is outside
+    // as well and comes in on it, and else he starts where he was. Js/amr-mind.js moves him from there.
+    let visit = null;
+    try { visit = JSON.parse(saved('sessionStorage', 'amr-visit-v1')); } catch {}
     const appear = () => host.classList.remove('amr-outside');
     if (!quiet() && !slow()) {
-      if (!visit) host.classList.add('amr-outside');
-      else { try { host.style.setProperty('--amr-shift', (JSON.parse(visit).at || 0) + 'px'); } catch {} }
+      if (!visit || visit.rides) host.classList.add('amr-outside');
+      if (visit?.at) host.style.setProperty('--amr-shift', visit.at + 'px');
     }
 
     // His body comes first, and then his mind. Resolves to true when he can move.
@@ -577,13 +586,13 @@
     // He wakes when the page itself is done, and gets the rest of his pictures a little later, or as soon as the visitor does something.
     function wake() {
       if (amr.awake || quiet() || slow() || !live()) return;
-      later('appear', 9000, () => { if (!amr.awake) appear(); });         // nobody waits longer than that for him
+      later('appear', visit ? 2500 : 9000, () => { if (!amr.awake) appear(); });         // nobody waits longer than that for him
       // On the second page of a visit his pictures are already here, so he gets all of them at once.
       const start = () => {
         if (live()) rise({ all: !!visit }).then(ready => {
           if (!ready) appear();
           if (!ready || !live()) return;
-          begin(visit ? 200 : 60);
+          begin(visit && !visit.rides ? 200 : 60);
           later('more', 9000, () => { if (live()) loadParts(); });
         });
       };
@@ -675,7 +684,7 @@
     }
     function invite() {
       if (!host.matches(':hover') || now() < nextInvite) return;
-      if (amr.playing && !['there', 'show'].includes(amr.playing)) later('hover', 300, invite);
+      if (amr.playing && !CALM.includes(amr.playing)) later('hover', 300, invite);
       else if (mind?.answer(INVITES)) nextInvite = now() + 7000;
     }
 
