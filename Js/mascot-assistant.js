@@ -157,11 +157,11 @@
   function bringAmr() {
     if (large || !window.AmrSprite) return;
     small = window.AmrSprite.portrait(host);
-    large = window.AmrSprite.portrait(find('.amr-stage'), { fine: true });
-    const him = large;
+    large = window.AmrSprite.portrait(find('.amr-stage'), { fine: true, above: 320 });        // from there his headphones come
+    const him = large, parts = { fine: true, all: false, also: ['more', 'heads', 'things'] };
     act(pending ? 'think' : input.value || voice ? 'listen' : 'hello', pending ? Infinity : 1);
-    small.wake({ fine: true });
-    him.wake({ fine: true }).then(ready => { if (ready && him === large) panel.classList.add('amr-full'); });
+    small.wake(parts);
+    him.wake(parts).then(ready => { if (ready && him === large) panel.classList.add('amr-full'); });
   }
   function sendAmrHome() {
     large?.destroy();
@@ -176,6 +176,17 @@
       else amr?.play(name, rounds).then(ended => { if (ended) next?.(amr); });
     }
   }
+  // The first of these that he has all pictures for.
+  const best = (...names) => names.find(name => window.AmrParts?.ready(name)) || names.at(-1);
+  // He looks at something in the conversation with his whole head, and then back at the visitor.
+  let lookTimer;
+  function lookAt(thing) {
+    const { left, right, top, bottom } = thing.getBoundingClientRect(), box = feed.getBoundingClientRect();
+    const x = (left + Math.min(right, left + 200)) / 2, y = Math.min(box.bottom, Math.max(box.top, (Math.max(top, box.top) + bottom) / 2));
+    for (const amr of [large, small]) amr?.look(x, y);
+    clearTimeout(lookTimer);
+    lookTimer = setTimeout(() => { large?.glanceAway(); small?.glanceAway(); }, 1500);
+  }
   const say = text => { large?.say(text); small?.say(text); };
   const hush = () => { large?.hush(); small?.hush(); };
   const partAt = event => large?.partAt(event.clientX, event.clientY) || small?.partAt(event.clientX, event.clientY) || '';
@@ -183,6 +194,7 @@
   function touch(event) {
     const part = !event.target.closest('button, a, textarea') && partAt(event);
     if (!part || pending || voice) return !!part;
+    if (!touched) window.AmrSprite.loadParts({ fine: true });         // he jumps, dances and sneezes too
     times = part === touched ? times + 1 : 0;
     touched = part;
     const answers = window.AmrSprite.TOUCHES[part];
@@ -193,7 +205,7 @@
   function schedulePeek() {
     clearTimeout(peekTimer);
     peekTimer = setTimeout(() => {
-      if (panel.open && !input.value && !pending && !voice && !document.hidden) act('peek', 1);
+      if (panel.open && !input.value && !pending && !voice && !document.hidden) act(best('peek', 'peekaboo'), 1);
     }, 20000);
   }
   // He points at the question or the link under the pointer.
@@ -432,7 +444,12 @@
           await navigator.clipboard.writeText(body.innerText);
           buttonLabel(copy, 'Answer copied', 'check');
           announce.textContent = 'Answer copied.';
-          if (!pending) act('saved', 1);
+          if (!pending) {
+            const name = best('catch', 'saved'), figure = [large, small].find(amr => amr?.element.getClientRects().length)?.element;
+            lookAt(copy);
+            act(name, 1);
+            if (name === 'catch' && figure) window.AmrMind?.toss(copy, figure, panel);
+          }
           setTimeout(() => buttonLabel(copy, 'Copy answer', 'copy'), 1800);
         } catch { hint('Select the answer to copy it.'); }
       });
@@ -479,12 +496,17 @@
     const { signal } = controller;
     clearTimeout(peekTimer);
     hush();
+    // What the question is about, and time to fetch the pictures for it.
+    const meant = window.AmrSprite?.replyPose(question);
+    if (meant) window.AmrSprite.loadParts({ fine: true, all: false, also: [meant.pose] });
     let streaming = false, waited = false;
-    const waitTimer = setTimeout(() => {
-      if (!streaming && pending === controller && panel.open) {
-        waited = true;
-        act('wait');
-      }
+    const waiting = () => !streaming && pending === controller && panel.open;
+    let waitTimer = setTimeout(() => {
+      if (!waiting()) return;
+      waited = true;
+      act('wait');
+      // After a long time he looks at his watch.
+      waitTimer = setTimeout(() => { if (waiting()) act(best('watch', 'wait'), 1, amr => { if (waiting()) amr.play('wait'); }); }, 9000);
     }, 6000);
     spoken = 0;
     const current = () => pending === controller;
@@ -542,15 +564,14 @@
       suggest(result, question);
       if (sticky) bottom();
       if (panel.open && !input.value && !voice) {
-        const meant = window.AmrSprite?.replyPose(question);
         const answer = reply.textContent.trim();
         const ending = !answer || (stats?.source === 'kb' && !result.matches.length) || /^(?:I (?:couldn't find|don’t know|don't know)|no (?:matches|results)|لم أجد)/i.test(answer) ? 'no-answer'
           : /[?؟]$/.test(answer) ? 'ask-you'
           : reply.querySelector('ol') || /(?:^|\n)\s*1[.)] /.test(text) ? 'count'
           : reply.querySelector('a[href]') || /https?:\/\//i.test(text) ? 'show' : '';
-        act(meant?.said ? meant.pose : ending || meant?.pose || 'approve', 1);
+        act(ending && !meant?.said ? ending : meant ? best(meant.pose, 'approve') : 'approve', 1, () => { if (!pending && !voice && !input.value) lookAt(reply); });
       } else if (!input.value && !voice) act('rest');
-      else act(voice ? 'listen' : 'write');
+      else act(voice ? 'listen' : best('type', 'write'));
       window.VDna?.addXp?.(2);
     }
     signal.addEventListener('abort', () => failed(), { once: true });
@@ -584,7 +605,7 @@
     syncComposer();
     if (pending || voice) return;
     if (!input.value) act('rest');
-    else if (input.value.length===(event.data?.length || 1) || event.inputType==='insertFromPaste') act('write');
+    else if (input.value.length===(event.data?.length || 1) || event.inputType==='insertFromPaste') act(best('type', 'write'));
   });
   input.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing && !event.shiftKey) {

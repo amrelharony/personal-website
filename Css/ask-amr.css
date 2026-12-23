@@ -44,12 +44,14 @@
   user-select: none;
   touch-action: manipulation;
   -webkit-touch-callout: none;
-  /* He comes closer when the pointer does, and hops aside when he hides a button. Js/amr-mind.js sets both. */
+  /* He comes closer when the pointer does, and steps aside when he hides a button. Js/amr-mind.js sets both. When he walks, it
+     moves him for every picture. When he hops, the page does it. */
   translate: var(--amr-shift, 0) 0;
   scale: calc(1 + .28 * var(--amr-near, 0));
   transform-origin: 100% 100%;
-  transition: translate .42s cubic-bezier(.35, .5, .45, 1), scale .3s ease-out;
+  transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), scale .3s ease-out;
 }
+.amr-hops { --amr-hop: .42s }
 /* On the way to another page he stays where he is instead of fading with the rest, see the end of Css/editorial.css.
    The next page brings him a moment later, so the picture of the last page stays until then. */
 @media screen {
@@ -58,16 +60,19 @@
   ::view-transition-old(ask-amr) { animation: none; mix-blend-mode: normal }
   ::view-transition-new(ask-amr) { display: none }
 }
-/* What a visitor downloads or copies flies into his hand. */
+/* What a visitor downloads or copies flies into his hand. It looks like the sheet of paper he holds then. */
 .amr-gift {
   position: fixed;
   inset: 0 auto auto 0;
   z-index: 97;
+  box-sizing: border-box;
   width: 24px;
-  height: 31px;
-  border: 1.5px solid #183f42;
-  border-radius: 2px 8px 2px 2px;
-  background: repeating-linear-gradient(#129383 0 2px, #0000 2px 6px) 4px 9px / 13px 16px no-repeat #fffdf5;
+  height: 32px;
+  border: 1px solid #72a088;
+  background:
+    linear-gradient(#1f5c48 0 0) 2px 2px / 12px 2px no-repeat,
+    repeating-linear-gradient(#78a08c 0 1.3px, #0000 1.3px 3.1px) 2px 7px / 18px 10.6px no-repeat,
+    linear-gradient(#ffc450 0 0) 2px 20px / 9px 3.4px no-repeat #fdf3df;
   box-shadow: 0 5px 12px #0003;
   pointer-events: none;
 }
@@ -79,9 +84,12 @@
   bottom: 0;
   height: 100%;
   aspect-ratio: 1206/1446;
-  translate: -50%;
+  translate: calc(-50% + var(--amr-walk, 0px));
+  transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), opacity .25s;
   pointer-events: none;
 }
+/* On the first page of a visit he is still outside, and walks in. */
+.amr-outside .amr-figure { opacity: 0 }
 .amr-figure::before { content: ''; position: absolute; inset: -12% 10% 40%; background: radial-gradient(closest-side, var(--amr-glow), transparent) }
 .amr-figure > * { position: absolute; inset: 0; width: 100%; height: 100% }
 .amr-caption {
@@ -318,12 +326,12 @@
   }
   .amr-caption { padding: 4px 9px; font-size: 12px }
   /* Once the visitor is reading, he steps back into the corner so he covers less of the page. */
-  .amr-launcher { transition: transform .35s cubic-bezier(.2, .8, .3, 1), translate .42s cubic-bezier(.35, .5, .45, 1) }
+  .amr-launcher { transition: transform .35s cubic-bezier(.2, .8, .3, 1), translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1) }
   .amr-aside.amr-launcher:not(:focus-visible) { transform: translateY(28px) scale(.74) }
   .amr-caption { transition: opacity .2s }
   .amr-aside.amr-launcher:not(:focus-visible) .amr-caption { opacity: 0 }
 }
-@media (prefers-reduced-motion: reduce) { .amr-launcher, .amr-caption { transition: none } }
+@media (prefers-reduced-motion: reduce) { .amr-launcher, .amr-figure, .amr-caption { transition: none } }
 @media (max-width: 560px), (max-height: 500px) and (pointer: coarse) {
   #amr-chat {
     width: 100%;

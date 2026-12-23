@@ -98,12 +98,12 @@
 
   // What a press on him does, and what comes when the same place is pressed again.
   const TOUCHES = {
-    hair: ['pat', 'shy', 'joke'],
-    face: ['boop', 'sneeze', 'joke'],
+    hair: ['pat', 'shades', 'shy', 'joke'],
+    face: ['boop', 'peekaboo', 'sneeze', 'joke'],
     hand: ['high-five', 'fist-bump', 'snap', 'clap'],
     jacket: ['jacket', 'strong', 'love', 'thanks'],
     shoes: ['shoes', 'jump', 'dance', 'slip', 'run'],
-    label: ['bird', 'celebrate', 'coffee', 'sit-read', 'stretch'],
+    label: ['bird', 'celebrate', 'headphones', 'coffee', 'sit-read', 'stretch'],
   };
 
   // What a question says to him, or is about. Used once its answer has come, and nothing of it is kept.
@@ -122,12 +122,17 @@
   };
   const ABOUT = {
     count: /\b(?:compare|versus|vs|difference between|mentoring|mentor|coaching|prepare|checklist|steps)\b|قارن|الفرق بين|خطوات|توجيه/iu,
-    hum: /\b(?:podcasts?|spotify|listen|audio|music)\b|بودكاست/iu,
-    meet: /\b(?:book a|schedule|appointment|date and time)\b|موعد/iu,
-    read: /\b(?:books?|ebooks?|epub|author|comics?|chapters?)\b|كتاب|الكتب|مؤلف/iu,
-    call: /\b(?:contact|phone|e-?mail|reach you)\b|تواصل|رقم/iu,
+    headphones: /\b(?:podcasts?|spotify|listen|audio|music)\b|بودكاست/iu,
+    watch: /\b(?:book a|schedule|appointment|date and time)\b|موعد/iu,
+    medal: /\b(?:certificates?|certifications?|certified|credentials?|qualifications?)\b|شهادات|شهادة/iu,
+    sticky: /\b(?:agile at work|toolkit|scrum|kanban|sprints?|retrospectives?)\b|أجايل|سكرم/iu,
+    books: /\b(?:books?|ebooks?|epub|author|comics?|chapters?)\b|كتاب|الكتب|مؤلف/iu,
+    microphone: /\b(?:talks?|keynotes?|conferences?|speaking|speaker|panels?)\b|محاضرات|مؤتمر/iu,
+    mail: /\b(?:e-?mail|newsletters?)\b|إيميل|النشرة/iu,
+    call: /\b(?:contact|phone|reach you)\b|تواصل|رقم/iu,
     small: /\b(?:calculat\w*|estimate|how much|pricing|budget)\b|احسب|التكلفة/iu,
-    find: /\b(?:find|look up|research|search)\b|ابحث/iu,
+    search: /\b(?:find|look up|research|search)\b|ابحث/iu,
+    type: /\b(?:code|coding|python|sql|software|tech stack|programming)\b|برمجة/iu,
     lantern: /\b(?:ramadan|eid)\b|رمضان/iu,
     coffee: /\bcoffee\b|قهوة/iu,
   };
@@ -448,7 +453,8 @@
 
   // ---------------------------------------------------------------- the figure
 
-  // The engine and his first pictures are about 110 kB, the other small ones 300 kB, and the large ones for the chat 900 kB.
+  // The engine and his first pictures are about 130 kB, and the other small ones 350 kB. The large ones for the chat are 620 kB, and
+  // 510 kB more for the poses of his whole body, which only come when somebody touches him there or asks for a joke.
   const scripts = {};
   // Resolves to what the script brings, or to undefined if it doesn't come. Then the next call tries again.
   function bring(name, src) {
@@ -460,10 +466,12 @@
       document.head.append(script);
     }).then(() => window[name], () => { delete scripts[name]; });
   }
-  async function loadParts({ fine = false, all = true } = {}) {
+  // also: more reactions or sheets than those that come by themselves, see bring() in Js/amr-parts.js.
+  async function loadParts({ fine = false, all = true, also } = {}) {
     if (saving()) return false;
-    const engine = await bring('AmrParts', '/Js/amr-parts.js');
-    return !!engine && engine.load({ fine: fine && !slow(), all });
+    const engine = await bring('AmrParts', '/Js/amr-parts.js'), large = fine && !slow(), ready = !!engine && await engine.load({ fine: large, all });
+    if (ready && also) engine.bring(also, large);
+    return ready;
   }
 
   // Amr as one small picture, who moves as soon as his parts are here. What he is asked for until then, he does afterwards.
@@ -515,10 +523,13 @@
       glanceAway: () => amr?.glanceAway(),
       lean: (x, y) => amr?.lean(x, y),
       ride: speed => amr?.ride(speed),
+      walk: (far, move) => amr ? amr.walk(far, move) : Promise.resolve(false),
+      get walks() { return !!amr?.walks; },
       point: (x, y) => amr?.point(x, y),
       nudge: (what, much) => amr?.nudge(what, much),
       enlarge: times => amr?.enlarge(times),
       partAt: (x, y) => amr?.partAt(x, y) || '',
+      element: figure,
       get awake() { return !!amr; },
       get playing() { return amr?.playing || asked?.name || ''; },
       destroy() { gone = true; sleep(); figure.remove(); },
@@ -534,7 +545,7 @@
   function mount(host) {
     mounted.get(host)?.destroy();
     // Over his head there is room for his umbrella and his balloons.
-    const amr = portrait(host, { above: 300 });
+    const amr = portrait(host, { above: 640 });
     const abort = new AbortController(), opts = { signal: abort.signal, passive: true };
     let disposed = false, visible = false, open = false, hold = null, sensors = null, wish = null, mind = null;
     let lastScroll = -Infinity, releaseUntil = 0, sweeps = 0;
@@ -547,6 +558,14 @@
     // He leans when the phone is tilted, and when the visitor turns something on the page.
     const leans = { phone: [0, 0], page: [0, 0] };
     const lean = by => (x, y) => { leans[by] = [x, y]; amr.lean(leans.phone[0] + leans.page[0], leans.phone[1] + leans.page[1]); };
+    // On the first page of a visit he is outside and walks in when he can. On the next one he starts where he was on the last one.
+    // Js/amr-mind.js moves him from there.
+    const visit = saved('sessionStorage', 'amr-visit-v1');
+    const appear = () => host.classList.remove('amr-outside');
+    if (!quiet() && !slow()) {
+      if (!visit) host.classList.add('amr-outside');
+      else { try { host.style.setProperty('--amr-shift', (JSON.parse(visit).at || 0) + 'px'); } catch {} }
+    }
 
     // His body comes first, and then his mind. Resolves to true when he can move.
     async function rise(parts) {
@@ -558,11 +577,13 @@
     // He wakes when the page itself is done, and gets the rest of his pictures a little later, or as soon as the visitor does something.
     function wake() {
       if (amr.awake || quiet() || slow() || !live()) return;
+      later('appear', 9000, () => { if (!amr.awake) appear(); });         // nobody waits longer than that for him
       // On the second page of a visit his pictures are already here, so he gets all of them at once.
       const start = () => {
-        if (live()) rise({ all: !!saved('sessionStorage', 'amr-visit-v1') }).then(ready => {
+        if (live()) rise({ all: !!visit }).then(ready => {
+          if (!ready) appear();
           if (!ready || !live()) return;
-          begin(700);
+          begin(visit ? 700 : 60);
           later('more', 9000, () => { if (live()) loadParts(); });
         });
       };
@@ -580,14 +601,14 @@
     function begin(wait) {
       const next = wish;
       wish = null;
-      if (next) amr.play(next, 1);
+      if (next) { appear(); amr.play(next, 1); }
       else if (!greeted) later('greet', wait, () => { greeted = true; mind?.welcome(); });
     }
     function react(name) {
       if (disposed) return;
       if (name === 'rest') { wish = null; amr.rest(); }
       else if (!live() || !amr.awake) wish = name;
-      else amr.play(name, 1);
+      else { appear(); amr.play(name, 1); }
     }
 
     // ---- a finger on him
@@ -618,6 +639,7 @@
       clearTimeout(timers.hover);
       clearTimeout(timers.greet);
       sensors?.settle();
+      appear();
       const zone = targetAt(event), listeners = new AbortController();
       const options = { signal: listeners.signal, passive: true, capture: true };
       amr.look(event.clientX, event.clientY);
@@ -674,6 +696,7 @@
         mind?.stop();
         mind = null;
         amr.sleep();
+        appear();
       }
       if (!live()) return;
       if (amr.awake) begin(900);
@@ -700,6 +723,7 @@
       amr.destroy();
       mounted.delete(host);
       host.removeAttribute('aria-keyshortcuts');
+      appear();
       if (open) { host.style.visibility = host.style.pointerEvents = ''; host.removeAttribute('aria-hidden'); }
     }
     const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
@@ -716,6 +740,7 @@
       times = lastZone === 'label' && now() - lastRelease < 9000 ? times + 1 : 0;
       lastZone = 'label';
       lastRelease = now();
+      appear();
       amr.play(TOUCHES.label[times % TOUCHES.label.length], 1);
     }, { signal: abort.signal });
     host.addEventListener('pointerdown', onDown, opts);

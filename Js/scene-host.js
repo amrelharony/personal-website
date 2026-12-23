@@ -54,7 +54,11 @@ export function hostScene(figure, view, canvas, scene, enter) {
 
   function begin() {
     if (!visible || !ready || off.signal.aborted) return;
-    if (!entered) { entered = true; enter(performance.now(), moves()); }
+    if (!entered) {
+      entered = true;
+      enter(performance.now(), moves());
+      figure.dispatchEvent(new CustomEvent('amr:scene', { bubbles: true }));      // Ask Amr presents it, see Js/amr-mind.js
+    }
     wake();
   }
 
