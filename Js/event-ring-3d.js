@@ -18,9 +18,9 @@ const smooth = t => t * t * (3 - 2 * t);
 const TURN = Math.PI * 2;
 
 export async function createRing(canvas, { theme = 'light', count, start = 0 }) {
-  const [sheet, { card: amr, pose }] = await Promise.all([
+  const [sheet, { card, pose }] = await Promise.all([
     new TextureLoader().loadAsync('/Assets/events.webp').then(t => { t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t; }),
-    paperAmr(['stand', 'wave', 'explain'], 168),
+    paperAmr(['stand', 'wave', 'explain'], 122),
   ]);
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   renderer.setClearColor(0, 0);
@@ -51,8 +51,11 @@ export async function createRing(canvas, { theme = 'light', count, start = 0 }) 
   turntable.add(drum(OUT - 5, 14, -22, paint.deep, OUT), drum(OUT + 1, 3, -8, paint.gold), drum(OUT - 1, 5, -5, paint.top));
   scene.add(turntable);
   // His own stage in the middle stays still.
-  const profile = [[0, PODIUM], [84, PODIUM], [87, PODIUM - 3], [87, PODIUM - 6]].map(p => new Vector2(...p));
+  const profile = [[87, PODIUM - 6], [87, PODIUM - 3], [84, PODIUM], [0, PODIUM]].map(p => new Vector2(...p));
   scene.add(solid(new LatheGeometry(profile, 80), paint.top), drum(88, 3, PODIUM - 9, paint.gold), drum(94, PODIUM - 9, 0, paint.green, 85));
+  const amr = new Group();
+  amr.add(card, drum(19, 3, 0, paint.green));
+  card.position.y += 3;
   amr.position.set(0, PODIUM, 6);
   scene.add(amr);
 
