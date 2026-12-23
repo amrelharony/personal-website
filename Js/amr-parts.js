@@ -63,6 +63,7 @@
 
   function load() {
     pending ||= (async () => {
+      if (!(spare ||= context())) throw 0;                // without WebGL there is no need for the pictures
       const answer = await fetch(file('parts.json'));
       if (!answer.ok) throw 0;
       const json = await answer.json();
@@ -162,12 +163,16 @@
 
   // ---------------------------------------------------------------- the painter: one hidden WebGL canvas for every Amr on the page
 
-  let painter, nextTry = 0;
+  let painter, spare, nextTry = 0;
+  function context() {
+    const canvas = document.createElement('canvas'), wish = { alpha: true, antialias: false, depth: false, stencil: false };
+    return canvas.getContext('webgl2', wish) || canvas.getContext('webgl', wish);
+  }
   function paint() {
     if (painter || performance.now() < nextTry) return painter;
     nextTry = performance.now() + 2000;
-    const canvas = document.createElement('canvas'), wish = { alpha: true, antialias: false, depth: false, stencil: false };
-    const gl = canvas.getContext('webgl2', wish) || canvas.getContext('webgl', wish);
+    const gl = spare || context(), canvas = gl?.canvas;
+    spare = null;
     if (!gl) return;
     const program = gl.createProgram();
     for (const [kind, source] of [[gl.VERTEX_SHADER, `
@@ -591,18 +596,14 @@
       step, draw,
       get resting() { return state === REST; },
       aim(next) { state = next; },
-      // Straight to the pose, for visitors who switched motion off.
+      // Straight to the pose, for visitors who switched motion off: he stands still and looks at them.
       jump() {
-        for (const name of Object.keys(s)) { s[name].v = 0; s[name].x = state[name] * (name === 'tilt' || name === 'lean' ? PI / 180 : 1); }
-        s.yaw.x += TURNS[state.head][0]; s.pitch.x += TURNS[state.head][1];
-        for (const side of ['left', 'right']) put(arms[side], wanted(side));
-        stance.now = state.folded ? 'folded' : state.right === 'pocket' ? 'pocket' : 'free';
-        front.now = state.head;
-        for (const name of ['sway', 'lean', 'twist', 'crouch', 'rise', 'shrug', 'bow']) body[name] = s[name].x;
-        for (const [name, layer] of Object.entries(face)) layer.now = state[name];
-        for (const layer of [...Object.values(face), front, stance]) { layer.before = ''; layer.age = 1e9; }
-        holdHead();
-        for (const side of ['left', 'right']) joints(side);
+        const now = time;
+        time = shift = aside = above = blinks = 0;
+        gaze = glance = '';
+        nextShift = nextGlance = blinkAt = Infinity;
+        for (let i = 0; i < 160; i++) step(16);
+        time = nextShift = nextGlance = blinkAt = now;
       },
       move(what, much) {
         if (what === 'nod') nodding.v -= much * 3.4;
