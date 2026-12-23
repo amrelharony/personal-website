@@ -50,12 +50,14 @@
  *   lean:2 twist:.5 sway:1 crouch:.4 rise:1 shrug:1 bow:1      how he stands. 'stand' takes these and the head back
  *   groove:1 stride:1 giggle:1 shiver:1 sleep:1 float:1         he dances, runs, laughs, shivers, sleeps, or hangs in the air
  *   fx:hearts                     something small around him, see EXTRAS
- *   nod:1 shake:2 hop:1 leap:60 wave:left beat:right clap:4 sip:1      a short movement on top of everything else */
+ *   nod:1 shake:2 hop:1 leap:60 wave:left beat:right clap:4      a short movement on top of everything else. For the page there are
+ *                                 also notice:1 (he perks up), dip:1 (he feels a press) and tap:1 (his hand types)
+ * pace: 'calm' lets a reaction run in real time, and with 'steady' only the way to its main pose is quick. See BRISK. */
 (() => {
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '7';                 // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '8';                 // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'more', 'whole-1', 'whole-2'];          // in this order they come. The others come when they are needed, see bring()
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
@@ -66,6 +68,9 @@
     tilt: [9, .72], yaw: [9, .85], pitch: [10, .8], gx: [30, 1], gy: [30, 1], brow: [17, .9], lean: [7, .78], twist: [7, .8], sway: [3.6, 1], crouch: [15, .6], rise: [9, .8],
     shrug: [13, .7], bow: [8, .9], groove: [6, 1], stride: [9, 1], giggle: [9, 1], shiver: [9, 1], sleep: [3, 1], float: [6, .68],
   };
+  // How fast his own clock goes: everything that takes him from one pose to the next runs on it. He answers quickly, he follows the
+  // pointer a little less quickly, and what he does calmly he does in real time.
+  const BRISK = 1.5, AWAKE = 1.3;
   const TURN = .245, NOD = .19;        // a whole turn of the head and a whole nod, in radians
   const FAR = .16;                     // how dark the arm and the leg are that are behind him while he walks
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -626,16 +631,17 @@
     const stance = { now: 'pocket', before: '', age: 1e9, ms: 90 }, base = { now: '', before: '', age: 1e9, ms: 90, wait: 0 };
     const arms = { left: arm('hang'), right: arm('pocket:right') };
     const count = nets.head.base.length / 3, front = new Float32Array(count * 2), places = new Float32Array(count * 2);
-    let asked = REST, state = possible(REST), time = some(0, 60000), shaking = 0, waving = {}, clapping = 0, sipping = 0, leap = null, waiting = 0;
+    let asked = REST, state = possible(REST), time = some(0, 60000), shaking = 0, waving = {}, clapping = 0, leap = null, waiting = 0;
     let shift = 0, nextShift = 0, glance = [0, 0], nextGlance = time + 3000, gaze = [0, 0], aside = 0, above = 0, balance = [0, 0], blinkAt = time + some(1500, 4000), blinks = 0, lid = 0;
     let speech = [], spokenFor = 0, talking = 0, flash = 0, still = false;
     // The page moves past him, in screens per second. He feels it as wind from below or from above. target: where his finger points.
-    const wind = spring(0, [13, .9]), loft = spring(0, [12, .62]);
+    const wind = spring(0, [19, .9]), loft = spring(0, [14, .62]);
     let pull = 0, pulledAt = -1e9, loose = false, calmSince = 0, target = null, jumped = 0;
     // His head turns to four sides, each with a picture of its own. facing: where he looks by himself. away: how far his head is turned.
     const sides = Object.fromEntries(Object.keys(data.turns).map(name => [name, spring(0, [11, .95])]));
     let facing = '', turnedTo = '', faced = -1e9, wish = { name: '', since: 0, last: -1e9 }, away = 0;
     let worn = { name: '' }, stroll = null, unseated = false;      // unseated: his shoulders are not where they are when he stands
+    let pace = 1, tempo = 1, awakeUntil = 0, seconds = 0;           // pace: how fast his clock goes. seconds: how long this step is in real time
     const drawn = new Float32Array(live.length + 17);
 
     function arm(name) {
@@ -661,6 +667,8 @@
       a.pose = name;
       a.since = 0;
     }
+    // Something happens, so for a while his clock goes faster.
+    const wakeUp = ms => { awakeUntil = Math.max(awakeUntil, time + ms); };
     // The pose that was asked for, as far as its pictures are here. He points up and down with other arms than to the side, and a walk goes first.
     function settle() {
       state = possible(asked, loose);
@@ -684,9 +692,12 @@
     // How strong the old and the new picture are: the new one appears over the old one, and then the old one goes.
     const strengths = layer => layer.age >= layer.ms * 1.6 ? [0, 1] : [clamp((1.6 - layer.age / layer.ms) / .6), ease(0, layer.ms, layer.age)];
 
-    function step(ms) {
-      const dt = ms / 1000, talk = talking > 0, wave = (period, start = 0) => sin(time / period * 2 * PI + start);
-      time += ms;
+    function step(passed) {
+      const brisk = Math.max(tempo, time < awakeUntil ? AWAKE : 1);
+      pace = brisk > pace ? brisk : mix(pace, brisk, 1 - Math.exp(-passed / 400));
+      const ms = passed * pace, dt = ms / 1000, talk = talking > 0, wave = (period, start = 0) => sin(time / period * 2 * PI + start);
+      seconds = passed / 1000;
+      time += passed;
       // --- what goes on by itself: breath, weight from one leg to the other, small movements of the head
       for (const name of ['groove', 'stride', 'giggle', 'shiver', 'sleep']) follow(s[name], state[name], dt);
       const { groove: { x: groove }, stride: { x: stride }, giggle: { x: giggle }, shiver: { x: shiver }, sleep: { x: sleep } } = s;
@@ -696,19 +707,19 @@
       const calm = 1 - clamp(groove + stride + shiver * .5), dance = sin(time / 500 * PI) * groove, run = sin(time / 200 * PI) * stride;
       const raise = side => inside(stance.now, side) ? 0 : clamp((arms[side].upper.x - 1.7) / 1.5, -.1, 1.2), raised = raise('left') - raise('right');
       follow(s.sway, stroll?.on ? 0 : state.sway + shift * .8 * calm * (data.bodies[stance.now].whole ? .35 : 1) + dance * .8 + balance[0] * 3, dt);
-      follow(s.lean, state.lean * PI / 180 + raised * .022 - s.sway.x * .012 + dance * .035 + balance[0] * .19 + wave(76) * shiver * .006 + wave(430) * wind.x * .012 + wave(1900) * s.float.x * .06, dt);
-      follow(s.twist, state.twist - raised * .35 + wave(9100, 1) * .12 + dance * .5 + balance[0] * .5, dt);
+      follow(s.lean, state.lean * PI / 180 + aside * .045 + raised * .022 - s.sway.x * .012 + dance * .035 + balance[0] * .19 + wave(76) * shiver * .006 + wave(430) * wind.x * .012 + wave(1900) * s.float.x * .06, dt);
+      follow(s.twist, state.twist + aside * .7 - raised * .35 + wave(9100, 1) * .12 + dance * .5 + balance[0] * .5, dt);
       // On a floor that tips forward he leans back and looks up, and on one that tips back he bends forward.
       const upright = { crouch: abs(balance[0]) * .12, rise: Math.max(0, balance[1]) * .6, shrug: abs(balance[0]) * .3, bow: Math.max(0, -balance[1]) * .42 };
       const { down, up } = ride(dt);
-      upright.crouch += up * .3 + clamp(-wind.v / 17) * .42; upright.rise += clamp(wind.v / 17) * .9; upright.shrug += up * .4 + down * .25;
+      upright.crouch += up * .5 + clamp(-wind.v / 17) * .42; upright.rise += clamp(wind.v / 17) * .9; upright.shrug += up * .4 + down * .25;
       follow(s.float, state.float, dt);
       for (const name in upright) follow(s[name], state[name] + upright[name], dt);
       for (const name of ['sway', 'lean', 'twist', 'crouch', 'rise', 'shrug', 'bow']) body[name] = s[name].x;
       body.shrug += giggle * (.18 + .3 * abs(wave(360))) + shiver * (.25 + .1 * wave(90));
       body.bounce = 11 * abs(dance) + 15 * abs(run) + giggle * 4 * abs(wave(360));
-      jumpUp(ms);
-      if (stroll) walkOn(ms);
+      jumpUp(passed);
+      if (stroll) walkOn(passed);
       // --- eyes and head
       if (time > nextGlance) {
         const free = !state.busy;
@@ -721,20 +732,20 @@
       const looks = state.gx || state.gy ? [state.gx, state.gy] : down || up ? [glance[0] * .4, down - up] : gaze[0] || gaze[1] ? gaze : glance;
       follow(s.gx, looks[0] + balance[0] * .5, dt);
       follow(s.gy, looks[1], dt);
-      if (shaking > 0) shaking -= dt;
+      if (shaking > 0) shaking -= seconds;
       follow(nodding, 0, dt);
       const shake = shaking > 0 ? sin(shaking * 2 * PI * 1.9) * .62 * ease(0, .25, shaking) : 0;
       follow(s.yaw, state.yaw + aside * (1 - .7 * away) + (looks === glance ? glance[0] * .14 : 0) + shake + balance[0] * .4 + wave(5300) * .05 + wave(2900, 2) * .025 + wave(83) * shiver * .08, dt);
       follow(s.pitch, state.pitch + above + balance[1] * .7 - down * .35 + up * .4 + wave(4700, 4) * .05 + (talk ? wave(1300) * .06 : 0) - sleep * (.25 - .2 * body.breath) + giggle * abs(wave(360, 1)) * .22, dt);
       follow(s.tilt, (state.tilt + wave(6700, 3) * .9 + wave(3100, 5) * .4 + (talk ? wave(1900, 1) * .9 : 0) - balance[0] * 9) * PI / 180 - s.sway.x * .012 + s.yaw.x * .02 + sin(time / 500 * PI + .7) * groove * .06, dt);
       // --- mouth, brows, blinking
-      speak(ms);
+      speak(passed);
       const word = speech[0], [spoken, much] = word ? data.mouths[word[0]] || ['', 0] : [state.mouth, state.much];
       change(mouth, word && spoken && !there(data.faces[spoken].sheet) ? '' : spoken, word || talk ? 64 : 120);
       mouth.much.speed = word || talk ? 34 : 17;
       follow(mouth.much, much, dt);
       change(eyes, state.eyes, 110);
-      if (flash > 0) flash -= ms;
+      if (flash > 0) flash -= passed;
       follow(s.brow, state.brow + (flash > 0 ? .8 : 0), dt);
       if (time > blinkAt) { blinks = time; blinkAt = time + (Math.random() < .15 ? 330 : some(2300, 5600)); }
       const since = time - blinks;
@@ -755,7 +766,7 @@
     // People blink when they turn their head, and so does he.
     function turnHead(dt, talk) {
       if (time - wish.last > 1600 || time - faced > 3800 && facing) wish.name = '';
-      if (wish.name !== facing && time - wish.since > 120 && time - faced > (facing ? 700 : 1500)) { facing = wish.name; faced = time; }
+      if (wish.name !== facing && time - wish.since > 50 && time - faced > (facing ? 320 : 600)) { facing = wish.name; faced = time; }
       const hands = ['left', 'right'].some(side => poses[arms[side].pose].touch || arms[side].held > .1), walks = stroll?.way || (data.bodies[stance.now].leg ? stance.now.slice(5) : '');
       const to = !there('heads') ? '' : walks || (talk || hands || worn.name || !data.bodies[bodyOf(state)].top ? '' : state.head === 'there' ? wish.name || 'up' : state.head || (state.busy ? '' : facing));
       if (to !== turnedTo) { turnedTo = to; blinkAt = time + (to ? 80 : 40); }
@@ -794,7 +805,7 @@
     // He walks. One leg after the other: its heel comes down (0), he moves on over the foot until he stands on the ball of it while the
     // other heel comes down (1), and then it swings to the front (1.2 to 2). Here is where the ankle is, seen from the hip: how far in front,
     // how high over the floor, and how the foot is tilted. The foot on the floor moves back as fast as he moves on, so it stays where it is.
-    const ANKLE = 84, STEP = 340, BEAT = 370;
+    const ANKLE = 84, STEP = 340, BEAT = 300;
     function legAt(t, step, much) {
       const turned = (x, y, angle) => [x * cos(angle) - y * sin(angle) - x, x * sin(angle) + y * cos(angle) - y];
       const stands = t => {
@@ -848,19 +859,19 @@
     // When the page rushes upwards he falls past it: his arms and he himself are lifted. When it rushes down he is pressed to the floor.
     // Where it stops he goes on for a moment, so he lands with soft knees.
     function ride(dt) {
-      follow(wind, time - pulledAt < 120 ? pull : 0, dt);
-      const down = clamp(wind.x / 2.2), up = clamp(-wind.x / 2.2);
-      follow(loft, ease(.12, 1, down), dt);
+      follow(wind, time - pulledAt < 120 ? pull : 0, seconds);
+      const felt = speed => 1 - Math.exp(-Math.max(0, speed)), down = felt(wind.x), up = felt(-wind.x);       // a single turn of the mouse wheel is enough to feel it
+      follow(loft, ease(0, .9, down), dt);
       if (abs(wind.x) > .15) calmSince = time;
       // At speed even the hand in his pocket comes out, and it goes back when all is calm.
-      const free = down > .4 || loose && time - calmSince < 700;
+      const free = down > .5 || loose && time - calmSince < 700;
       if (free !== loose) { loose = free; settle(); }
       return { down, up };
     }
 
     // He gathers himself, leaves the floor and lands softly.
     function jumpUp(ms) {
-      const floats = Math.max(0, s.float.x * (74 + 9 * sin(time / 520)) + 30 * loft.x);
+      const floats = Math.max(0, s.float.x * (74 + 9 * sin(time / 520)) + 40 * loft.x);
       if (!leap) { jumped *= .8; body.hop = jumped + floats; body.stretch *= Math.exp(-ms / 60); return; }
       leap.t += ms;
       const { t, high } = leap, down = leap.soon ? 0 : 150, air = 170 + high * 3.4, land = 190;
@@ -889,10 +900,10 @@
       const [walks, bends] = stroll?.on ? swung(side) : [0, 0];
       let swing = 0, clap = 0;
       if (waving[side] > 0) {
-        const left = waving[side] -= dt, whole = waving[side + 'For'];
+        const left = waving[side] -= seconds, whole = waving[side + 'For'];
         swing = sin((whole - left) * 2 * PI * 2.15) * ease(0, .3, whole - left) * ease(0, .35, left);
       }
-      if (clapping > 0) { clapping -= dt / 2; clap = abs(sin(clapping * PI * 3.4)) * .3 * ease(0, .2, clapping); }
+      if (clapping > 0) { clapping -= seconds / 2; clap = abs(sin(clapping * PI * 3.4)) * .3 * ease(0, .2, clapping); }
       const lift = hanging ? clamp(loft.x, 0, 1.1) * (1 + .12 * wave(330)) : 0;
       const drawn = !p.arm, idle = (hanging ? wave(4300) * .014 - body.sway * .02 + body.breath * .012 : wave(3300) * .012) * (drawn ? .5 : 1);
       follow(a.upper, a.aimUpper + lift * .7 + idle + a.turn * (hanging ? .25 : .8) + beat.x * .35 + swing * .05 + clap * .35 + run * .2 + dance * .1 + walks, dt);
@@ -947,7 +958,7 @@
       body.angle = atan2(nx - wx, wy - ny);
       for (const [side, start, hip, way, plant] of [['left', LEG.left, 4, -1, c(26)], ['right', LEG.right, 6, 1, c(27)]]) {
         const runs = RUNS[stance.now] || 0, pass = runs ? clamp(s.stride.x) * (.5 - .5 * cos(time / 200 * PI)) : 0, together = GATHERED[runs * way < 0 ? 'left' : 'right'];
-        const hang = clamp(s.float.x + loft.x * .45, 0, 1.15), swing = hang * (sin(time / 560 + way) * 9 - wind.v * .5);          // in the air his legs dangle
+        const hang = clamp(s.float.x + loft.x * .45, 0, 1.15), swing = hang * (sin(time / 560 + way) * 9 - wind.v * .35);          // in the air his legs dangle
         const turn = body.lean * .3, hx = c(hip), hy = c(hip + 1), free = 1 - plant * (1 - clamp(hang)), knee = side === 'left' ? 8 : 10, step = run * way;
         set(start, px + hx * cos(turn) - hy * sin(turn), py + hx * sin(turn) + hy * cos(turn) + way * body.sway * 3);
         set(start + 1, c(knee) + dx * (1 - .52 * plant) + way * (body.crouch * 26 + hang * 10) + step * 16 + swing * .4, c(knee + 1) + dy * (1 - .52 * plant) - abs(step) * 6 - hang * (way < 0 ? 16 : 9));
@@ -1251,7 +1262,7 @@
         context.lineCap = context.lineJoin = 'round';
         context.globalCompositeOperation = BEHIND.has(it.name) ? 'destination-over' : 'source-over';
         EXTRAS[it.name](context, (time - it.t) / 1000, {
-          strength, head, gone: it.gone ? (time - it.gone) / 1000 : 0, hop: body.hop, drift: body.angle + wind.v * .012,
+          strength, head, gone: it.gone ? (time - it.gone) / 1000 : 0, hop: body.hop, drift: body.angle + wind.v * .008,
           hand: side => [live[(ARM[side] + 3) * 2], live[(ARM[side] + 3) * 2 + 1] - body.hop, live[(ARM[side] + 2) * 2], live[(ARM[side] + 2) * 2 + 1] - body.hop],
         });
         context.setTransform(1, 0, 0, 1, 0, 0);
@@ -1279,6 +1290,7 @@
       },
       move(what, much) {
         still = false;
+        wakeUp(600);
         if (what === 'nod') nodding.v -= much * 3.4;
         else if (what === 'shake') shaking = much / 1.9;
         else if (what === 'hop') leap ||= { t: 0, high: 36, times: much };
@@ -1286,13 +1298,18 @@
         else if (what === 'clap') clapping = much;
         else if (what === 'wave') for (const side of much === 'both' ? ['left', 'right'] : [much]) waving[side] = waving[side + 'For'] = 1.45;
         else if (what === 'beat') for (const side of much === 'both' ? ['left', 'right'] : [much]) beats[side].v -= 3.4;
+        else if (what === 'notice') { flash = Math.max(flash, 260); s.shrug.v += 2.6 * much; s.rise.v += 3 * much; nodding.v += 1.2 * much; }
+        else if (what === 'dip') { s.crouch.v += 12 * much; nodding.v -= 1.6 * much; }
+        else if (what === 'tap') { beats.left.v += 3 * much; nodding.v -= .35 * much; }
       },
       look(x, y, turn, lift, name = '') {
         gaze = [x, y]; aside = turn; above = lift;
+        if (x || y) wakeUp(900);
         wish = { name, since: name === wish.name ? wish.since : time, last: time };
       },
       lean(x, y) { balance = [clamp(x, -1, 1), clamp(y, -1, 1)]; },
-      ride(speed) { pull = clamp(speed, -7, 7); pulledAt = time; },
+      ride(speed) { pull = clamp(speed, -7, 7); pulledAt = time; wakeUp(600); },
+      hurry(times) { tempo = times; },
       point(place) { target = place; settle(); },
       // He walks so far to the left or to the right, in the pixels of his pictures. gone: how far he is.
       stroll(far, done) {
@@ -1301,6 +1318,8 @@
         settle();
       },
       get gone() { return stroll?.gone ?? 0; },
+      // The visitor does something, or his last movement is not over yet.
+      get awake() { return time < awakeUntil || pace > 1.02; },
       say(more) { speech.push(...more); speech = speech.slice(-70); if (speech[0]?.[2]) stress(speech[0][2]); },
       hush() { speech = []; spokenFor = 0; },
       // What is at this place: his hand, his hair, his face, his shoes or his jacket.
@@ -1536,8 +1555,8 @@
       if (!wide) return;
       if (!quiet()) {
         refresh();
-        // A calm breath needs fewer pictures than a gesture. A slow device gets time for the rest of the page, and fewer pixels.
-        if (gap < Math.max(playing ? 14 : 30, cost * 2)) return;
+        // A calm breath needs fewer pictures than a movement. A slow device gets time for the rest of the page, and fewer pixels.
+        if (gap < Math.max(playing || amr.awake ? 12 : 30, cost * 2)) return;
         for (let left = Math.min(gap, 90); left > 0; left -= 8) amr.step(Math.min(8, left));
         moveOn?.(amr.gone);
       }
@@ -1581,7 +1600,9 @@
       if (!reaction) { rest(); return Promise.resolve(false); }
       playing = name === 'rest' ? '' : name;
       if (playing && !ready(name)) bring([name], fine);        // for the next time
-      const { steps, end, loop = null, still = 0, mixed } = reaction;
+      const { steps, end, loop = null, still = 0, mixed, pace } = reaction, quick = mixed || pace === 'calm' ? 1 : BRISK;
+      // Quickly to the main pose, and then there is time: when each step comes, and how fast he moves then.
+      const main = steps[still][0], later = quick === 1 || pace === 'steady' ? 1 : .88, at = time => Math.min(time, main) / quick + Math.max(0, time - main) * later;
       let now = { ...REST, busy: !!playing };
       const poses = steps.map(([, words], i) => { const [next, moves] = read(now, words); if (!mixed || !i) now = next; return [next, moves]; });
       return new Promise(done => {
@@ -1594,6 +1615,7 @@
         }
         const show = i => {
           const [state, moves] = poses[i], final = i === steps.length - 1;
+          amr.hurry(i > still ? Math.min(quick, AWAKE) : playing ? quick : 1);
           aim(state);
           for (const [what, much] of moves) amr.move(what, much);
           const after = () => {
@@ -1606,7 +1628,7 @@
             else if (loop !== null && --rounds > 0) show(loop);
             else finish();
           };
-          stepTimer = setTimeout(after, (final ? end : steps[i + 1][0]) - steps[i][0]);
+          stepTimer = setTimeout(after, at(final ? end : steps[i + 1][0]) - at(steps[i][0]));
         };
         show(0);
       });
@@ -1622,6 +1644,7 @@
       return new Promise(done => {
         finishPlay = done;
         aim({ ...REST, busy: true });
+        amr.hurry(AWAKE);
         moveOn = gone => move(gone * scale);
         amr.stroll(far / scale, () => { moveOn = finishPlay = undefined; move(far); done(true); if (id === run) rest(); });
         refresh();

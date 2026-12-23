@@ -49,9 +49,9 @@
   translate: var(--amr-shift, 0) 0;
   scale: calc(1 + .28 * var(--amr-near, 0));
   transform-origin: 100% 100%;
-  transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), scale .3s ease-out;
+  transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), scale .18s ease-out;
 }
-.amr-hops { --amr-hop: .42s }
+.amr-hops { --amr-hop: .36s }
 /* On the way to another page he stays where he is instead of fading with the rest, see the end of Css/editorial.css.
    The next page brings him a moment later, so the picture of the last page stays until then. */
 @media screen {

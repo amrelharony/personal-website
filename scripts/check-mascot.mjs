@@ -361,7 +361,7 @@ test("he answers what is pressed, and has manners", async () => {
   assert.deepEqual(played(), ["catch"]);
   press(control("Listen on Spotify"));
   assert.deepEqual(played(), [], "He finishes the first moment of an answer");
-  await pass(950);
+  await pass(400);
   assert.deepEqual(played(), ["headphones"], "The next answer had to wait, but it comes");
   await pass(5000);
   const next = control("Next event");
@@ -383,7 +383,11 @@ test("he answers what is pressed, and has manners", async () => {
   world.free = true;
   amr.playing = "pat";                                  // a finger is on him, or the chat has asked for something
   assert.equal(tell(["wow"]), false, "He doesn't interrupt what he was asked for");
-  amr.playing = "";
+  played();
+  press(control("Listen on Spotify"));
+  assert.deepEqual(played(), ["rest", "dance"], "But what the visitor presses next comes first");
+  await pass(5000);
+  played();
   assert.equal(tell(["wow", "clap"]), true);
   await pass(5000);
   assert.equal(tell(["wow", "clap"]), true);
@@ -414,7 +418,7 @@ test("he remembers on the next page, and what he remembers stays small", async (
 });
 
 test("he walks into the page, steps aside, and comes along to the next page", async () => {
-  const { pass, press, control, played, world, host, amr, watching, store } = visitor({ path: "/speaking" });
+  const { pass, press, control, played, world, host, amr, watching, store } = visitor({ path: "/speaking", store: { session: { "amr-visit-v1": '{"seen":["talks"]}' }, local: {} } });
   const place = () => Number.parseFloat(host.style.kept["--amr-shift"] || 0);
   Object.assign(amr, { walks: true, async walk(far, move) { played.log.push("walk " + Math.round(far)); amr.playing = "walk"; for (const part of [.5, 1]) { await new Promise(done => world.setTimeout(done, 400)); move(far * part); } amr.playing = ""; return true; } });
   host.classList.add("amr-outside");
@@ -466,11 +470,74 @@ test("he pushes and pulls while something is dragged", async () => {
   const point = (type, x) => world.document.dispatchEvent(Object.defineProperties(Object.assign(new Event(type), { clientX: x, clientY: 300, isPrimary: true, buttons: 1, pointerType: "mouse" }), { target: { value: scene } }));
   point("pointerdown", 700);
   for (let x = 700; x > 400; x -= 12) { point("pointermove", x); await pass(30); }
-  assert.deepEqual(played(), ["push"]);
+  assert.deepEqual(played(), ["~dip", "push"]);
   for (let x = 400; x < 760; x += 12) { point("pointermove", x); await pass(60); }
   assert.deepEqual(played(), ["pull"]);
   world.window.dispatchEvent(Object.defineProperties(Object.assign(new Event("pointerup"), { clientX: 760, clientY: 300, isPrimary: true, pointerType: "mouse" }), { target: { value: scene } }));
   assert.deepEqual(played(), ["rest"]);
+});
+
+test("nobody has to wait for his answer", async () => {
+  const { pass, scroll, press, played, tell, world, control, amr } = visitor();
+  const looks = [], doc = world.document;
+  amr.look = (x, y) => looks.push([x, y]);
+  let at = [500, 100];
+  const event = (type, target) => doc.dispatchEvent(Object.defineProperties(Object.assign(new Event(type), { clientX: at[0], clientY: at[1], isPrimary: true, buttons: 0, pointerType: "mouse" }), { target: { value: target } }));
+  // The pointer goes there in so many milliseconds. Every 16 the page is told where it is, and what lies under it.
+  async function move(to, ms, over) {
+    const from = at, count = Math.round(ms / 16);
+    for (let i = 1; i <= count; i++) { at = from.map((x, k) => x + (to[k] - x) * i / count); event("pointermove", over(at)); await pass(16); }
+  }
+  const nothing = { closest: () => null }, links = [control("Overview"), control("Books"), control("Speaking"), control("Mentoring")];
+  const list = ([x, y]) => y < 200 ? nothing : links[Math.min(3, Math.floor(y / 100) - 2)];
+  await pass(12000);
+
+  await move([500, 660], 180, list);
+  assert.deepEqual(played(), [], "He doesn't point at links that the pointer only passes");
+  await pass(80);
+  assert.deepEqual(played(), ["there"], "Where it stops, he points at once");
+  await move([500, 250], 500, list);
+  await pass(400);
+  assert.deepEqual(played(), ["there"], "While his arm is up he goes on to the next link");
+  await move([500, 100], 60, list);
+  await pass(1500);
+  await move([500, 350], 120, list);
+  await pass(120);
+  assert.deepEqual(played(), ["there"], "He doesn't need a long break");
+
+  at = [500, 350];
+  event("pointerdown", links[1]);
+  assert.deepEqual(played(), ["~dip"], "He feels a press while the finger is still down");
+  press(links[1]);
+  assert.equal(played().length, 1, "And answers when it is a click");
+  await pass(8000);
+  played();
+
+  // A single turn of the mouse wheel: 90 pixels in a tenth of a second.
+  looks.length = 0;
+  await scroll(1.1, 100);
+  assert(looks.length && looks[0][1] > 800, "He looks down with the page");
+  await scroll(-1.1, 60);
+  assert(looks.at(-1)[1] < 400, "And up again");
+  await pass(9000);
+  played();
+
+  const field = Object.assign(control("", "input"), { value: "", matches: (selector) => selector.startsWith("input:not") });
+  doc.activeElement = field;
+  const letter = async () => { field.value += "a"; doc.dispatchEvent(Object.defineProperty(new Event("input"), "target", { value: field })); await pass(150); };
+  await letter();
+  assert.deepEqual(played(), []);
+  await letter();
+  assert.deepEqual(played(), ["type"], "From the second letter on he types along");
+  await letter();
+  await letter();
+  assert.deepEqual(played(), ["~tap", "~tap"]);
+  await pass(1200);
+  assert.deepEqual(played(), ["rest"], "And stops with the visitor");
+  doc.activeElement = null;
+  assert.equal(tell(["type"]), true);
+  await pass(5000);
+  assert.equal(amr.playing, "", "Without a visitor who types he puts the laptop away himself");
 });
 
 // A visitor on a page without a browser. The test turns the clock with pass(), and a stand-in for Amr writes down what he is asked for.

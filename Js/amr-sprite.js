@@ -569,7 +569,7 @@
 
     // His body comes first, and then his mind. Resolves to true when he can move.
     async function rise(parts) {
-      const mindful = await amr.wake(parts) && await bring('AmrMind', '/Js/amr-mind.js');
+      const thoughts = quiet() ? null : bring('AmrMind', '/Js/amr-mind.js'), mindful = await amr.wake(parts) && await thoughts;
       if (disposed || !amr.awake) return false;
       if (!quiet()) mind ||= mindful?.watch(host, amr, { free, load: () => loadParts(), lean: lean('page') });
       return true;
@@ -583,12 +583,12 @@
         if (live()) rise({ all: !!visit }).then(ready => {
           if (!ready) appear();
           if (!ready || !live()) return;
-          begin(visit ? 700 : 60);
+          begin(visit ? 200 : 60);
           later('more', 9000, () => { if (live()) loadParts(); });
         });
       };
-      if (document.readyState !== 'complete') window.addEventListener('load', () => later('wake', 200, start), { once: true, signal: abort.signal });
-      else if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 2500 });
+      if (document.readyState !== 'complete') window.addEventListener('load', () => later('wake', 60, start), { once: true, signal: abort.signal });
+      else if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 1200 });
       else later('wake', 300, start);
     }
     // Somebody wants something from him: wake him if he sleeps, and get all his pictures.
@@ -622,12 +622,13 @@
     let lastZone = '', lastRelease = -Infinity, times = 0;
     function endHold(cancel = false) {
       if (!hold) return;
-      const { active, listeners } = hold;
+      const { active, listeners, since } = hold;
       hold = null;
       clearTimeout(timers.hold);
       listeners.abort();
       amr.hold(false);
-      if (active || cancel) releaseUntil = now() + 580;
+      // He answers to a finger before a long press begins. Somebody who only presses slowly wants the chat, and gets it.
+      if (active && now() - since > 450 || cancel) releaseUntil = now() + 580;
       if (active) lastRelease = now();
       if (cancel && active) amr.rest();
     }
@@ -643,9 +644,10 @@
       const zone = targetAt(event), listeners = new AbortController();
       const options = { signal: listeners.signal, passive: true, capture: true };
       amr.look(event.clientX, event.clientY);
-      hold = { listeners, active: false };
-      later('parts', 180, () => { if (hold) call(); });         // a short tap opens the chat, which brings the large pictures
-      later('hold', 400, () => {
+      amr.nudge('dip', 1);
+      hold = { listeners, active: false, since: now() };
+      later('parts', 120, () => { if (hold) call(); });         // a short tap opens the chat, which brings the large pictures
+      later('hold', 220, () => {
         if (!hold || !live()) return;
         times = zone === lastZone && now() - lastRelease < 5200 ? times + 1 : 0;
         lastZone = zone;
@@ -662,14 +664,19 @@
       // Focus changes inside the window are normal during a press.
       window.addEventListener('blur', e => { if (e.target === window) endHold(true); }, options);
     }
+    // He perks up at once, and once in a while he invites them, when he is done with what he does.
     let nextInvite = 0;
     function onHover(event) {
       if (event.pointerType !== 'mouse' || event.buttons || quiet()) return;
-      later('hover', 390, () => {
-        if (!host.matches(':hover')) return;
-        call();
-        if (now() > nextInvite && mind?.answer(INVITES)) nextInvite = now() + 9000;
-      });
+      amr.nudge('notice', 1);
+      call();
+      loadParts({ fine: true, all: false });      // the chat may be next
+      later('hover', 110, invite);
+    }
+    function invite() {
+      if (!host.matches(':hover') || now() < nextInvite) return;
+      if (amr.playing && !['there', 'show'].includes(amr.playing)) later('hover', 300, invite);
+      else if (mind?.answer(INVITES)) nextInvite = now() + 7000;
     }
 
     // ---- how the phone is held

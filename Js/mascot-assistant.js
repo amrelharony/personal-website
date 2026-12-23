@@ -212,15 +212,15 @@
   let aimed, aimTimer;
   function aim(event) {
     const choice = event?.pointerType === 'mouse' && !pending && !voice && event.target.closest('.amr-starters button, .amr-related button, .amr-messages a');
-    const amrs = [large, small];
-    if (choice && choice === aimed) return amrs.forEach(amr => amr?.point(event.clientX, event.clientY));
+    if (choice) for (const amr of [large, small]) amr?.point(event.clientX, event.clientY);
+    if (choice && choice === aimed) return;
     clearTimeout(aimTimer);
-    if (aimed && !choice) amrs.forEach(amr => amr?.point());
+    if (aimed && !choice) for (const amr of [large, small]) amr?.point();
     aimed = choice || null;
     if (choice) aimTimer = setTimeout(() => {
       const stage = find('.amr-stage').getBoundingClientRect(), left = event.clientX < stage.left + stage.width / 2;
       if (panel.open && !pending && !voice) act(left ? 'there' : 'show', 1);
-    }, 260);
+    }, 80);
   }
   const bottom = () => { feed.scrollTop = welcome.hidden ? feed.scrollHeight : 0; };
   const nearBottom = () => feed.scrollHeight - feed.clientHeight - feed.scrollTop < 72;
@@ -316,6 +316,10 @@
     small?.look(event.clientX, event.clientY);
     aim(event);
     panel.style.cursor = partAt(event) ? 'pointer' : '';
+  }, { passive: true });
+  // He feels a press at once. The answer comes with the click.
+  panel.addEventListener('pointerdown', event => {
+    if (event.target.closest('button, a') || partAt(event)) for (const amr of [large, small]) amr?.nudge('dip', 1);
   }, { passive: true });
   panel.addEventListener('click', event => {
     event.stopPropagation();
@@ -613,6 +617,7 @@
     if (pending || voice) return;
     if (!input.value) act('rest');
     else if (input.value.length===(event.data?.length || 1) || event.inputType==='insertFromPaste') act(best('type', 'write'));
+    else for (const amr of [large, small]) amr?.nudge('tap', 1);
   });
   input.addEventListener('keydown', event => {
     if (event.key === 'Enter' && !event.isComposing && !event.shiftKey) {
