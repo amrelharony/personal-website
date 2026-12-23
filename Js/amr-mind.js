@@ -335,7 +335,7 @@
       amr.ride(speed);
       if (gap > 200 || time - headed > 90) { headed = time; see(innerWidth - 300 + at, innerHeight + (step < 0 ? -600 : 240)); }        // he looks the way the page goes
       if (Math.abs(speed) > .7 && Math.abs(way) > .2 && time - began > 60 && time > nextFlight) fly(Math.abs(speed), speed < 0, time);
-      later('land', flight ? Math.max(150, (flight.fast ? 640 : 400) - (time - flight.off)) : 110, land);       // so long that it can be seen
+      later('land', flight ? Math.max(230, (flight.fast ? 640 : 400) - (time - flight.off)) : 110, land);       // so long that it can be seen, and not between two turns of the wheel
     });
     function fly(fast, up, time) {
       const all = Math.abs(way) / (time - began) * 1000;          // a flick of the finger is only fast for a moment
