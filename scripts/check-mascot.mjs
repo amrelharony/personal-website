@@ -437,6 +437,20 @@ test("he walks into the page, steps aside, and comes along to the next page", as
   await pass(2500);
   assert.deepEqual(played(), ["walk 96"]);
 
+  // Where only his name lies over a button, he stays and the name goes.
+  const name = { left: 902, top: 694, right: 976, bottom: 720, width: 74, height: 26 };
+  host.querySelector = () => ({ getBoundingClientRect: () => ({ ...name, left: name.left + place(), right: name.right + place() }) });
+  const arrow = { getBoundingClientRect: () => ({ left: 880, right: 924, top: 690, bottom: 734, width: 44, height: 44 }), closest: () => arrow };
+  world.document.elementsFromPoint = (x, y) => x > 880 && x < 924 && y > 690 && y < 734 ? [host, arrow] : [host];
+  for (const there of [true, false]) {
+    if (!there) world.document.elementsFromPoint = () => [host];
+    world.window.dispatchEvent(new Event("resize"));
+    await pass(2500);
+    assert.equal(host.classList.contains("amr-nameless"), there);
+    assert.equal(place(), 0);
+  }
+  played();
+
   const link = Object.assign(control("Books"), { href: "https://example.test/books", target: "" });
   press(link);
   await pass(500);

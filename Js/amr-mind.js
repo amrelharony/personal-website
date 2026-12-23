@@ -248,22 +248,23 @@
     }
     on(window, 'pagehide', () => { visit.at = Math.round(at); save(); });
 
-    // He steps aside when he stands in front of a button or a link, and comes back when his place is free again.
+    // He steps aside when he stands in front of a button or a link, and comes back when his place is free again. Where only his name
+    // below him lies over one, the name goes.
     // Resolves to false if something else came first.
     async function makeRoom() {
       if (!free() || cover()) return;
       if (amr.playing === 'walk') return later('room', 600, makeRoom);
-      const area = r => Math.max(0, r.right - r.left) * Math.max(0, r.bottom - r.top), home = box().left - at;
-      const parts = [host, host.querySelector('.amr-caption')].filter(Boolean).map(part => part.getBoundingClientRect());      // himself, and his name below
-      const hides = far => parts.some(({ left, top, bottom, width, height }) => {
-        left += far - at;
+      const area = r => Math.max(0, r.right - r.left) * Math.max(0, r.bottom - r.top), home = box().left - at, name = host.querySelector('.amr-caption');
+      const hides = (part, far, much) => {
+        const { left: from, top, bottom, width, height } = part.getBoundingClientRect(), left = from + far - at;
         const places = [.1, .5, .9].flatMap(u => [.08, .36, .64, .92].map(v => [left + width * u, top + height * v]));
         return places.some(place => {
           const el = document.elementsFromPoint(...place).find(el => !host.contains(el))?.closest(CONTROL), r = el?.getBoundingClientRect();
-          return el && area({ left: Math.max(r.left, left), right: Math.min(r.right, left + width), top: Math.max(r.top, top), bottom: Math.min(r.bottom, bottom) }) > area(r) * .3;
+          return el && area({ left: Math.max(r.left, left), right: Math.min(r.right, left + width), top: Math.max(r.top, top), bottom: Math.min(r.bottom, bottom) }) > area(r) * much;
         });
-      });
-      const next = [0, -96, -192].find(far => home + far > 12 && !hides(far)) || 0;
+      };
+      const next = [0, -96, -192].find(far => home + far > 12 && !hides(host, far, .3)) || 0;
+      if (name) host.classList.toggle('amr-nameless', hides(name, next, .06));
       if (next === goal && next === at) return;
       return amr.playing ? hop(next) : go(next);
     }
