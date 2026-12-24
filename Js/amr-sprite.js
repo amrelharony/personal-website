@@ -527,6 +527,7 @@
       hush: () => amr?.hush(),
       look: (x, y) => amr?.look(x, y),
       glanceAway: () => amr?.glanceAway(),
+      beside: on => amr?.beside(on),
       lean: (x, y) => amr?.lean(x, y),
       ride: speed => amr?.ride(speed),
       walk: (far, move, how) => amr ? amr.walk(far, move, how) : Promise.resolve(false),

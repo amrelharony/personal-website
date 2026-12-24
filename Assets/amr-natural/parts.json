@@ -273,6 +273,7 @@
   },
   "reactions": {
     "rest": {"steps":[[0,"arms:rest face stand fx:none"],[3800,"pose:weight-left tilt:2"],[10500,"arms:rest tilt:0"],[13000,"pose:weight-right tilt:-2 yaw:.12"],[19500,"pose:pockets mouth:closed tilt:2 yaw:0"],[27000,"arms:rest mouth:none tilt:-1"],[30000,"pose:weight-left tilt:-1 mouth:closed"],[36500,"left:hang right:hang mouth:none tilt:1"],[40500,"pose:weight-right tilt:3"]],"end":46000,"loop":0,"mixed":true},
+    "beside": {"steps":[[0,"arms:rest face stand fx:none pose:quarter-right head:right-half"],[2800,"head:none nod:.4"],[4800,"head:right-half tilt:2"],[8600,"pose:turned-right head:right tilt:0"],[10900,"head:low-right-half mouth:closed"],[13000,"head:none mouth:none nod:.5 tilt:-1"],[15200,"head:right-half"],[19000,"pose:quarter-right mouth:closed tilt:2"],[22000,"head:none mouth:none nod:.4"],[24200,"head:right-half tilt:0"]],"end":27500,"loop":1,"pace":"calm"},
     "look": {"steps":[[0,"gx:-1 yaw:-.12 head:left"],[850,"gx:-.7 gy:-1 pitch:.15 head:up"],[1750,"gx:1 gy:0 yaw:.15 pitch:0 head:right"],[2700,"gx:0 gy:0 yaw:0 head:none nod:.4"]],"end":3300},
     "look-far": {"steps":[[0,"left:far eyes:far gx:.4 yaw:.6 lean:1 mouth:closed"],[1250,"yaw:-.55 gx:-1 lean:-1 eyes:none"],[2250,"yaw:0 gx:0 lean:0 eyes:bright mouth:none"]],"end":2900},
     "hum": {"steps":[[0,"pose:pockets mouth:small gy:-1 gx:-.7 tilt:-4 fx:notes"],[500,"rise:.8"],[950,"rise:0"],[1300,"gx:.7 tilt:4"],[1600,"rise:.8"],[2050,"rise:0"],[2400,"face gx:0 gy:0"]],"end":2800,"pace":"calm"},
