@@ -159,12 +159,14 @@
     small = window.AmrSprite.portrait(host);
     large = window.AmrSprite.portrait(find('.amr-stage'), { fine: true, above: 320 });        // from there his headphones come
     // Without a mouse there is less to look at, so there his other heads can wait. The quiet poses are for later as well.
-    const him = large, mouse = matchMedia('(pointer: fine)').matches, parts = { fine: true, all: false, also: ['ways', 'more', 'quick', 'heads', 'things', ...mouse ? ['looks'] : []] };
+    const him = large, mouse = matchMedia('(pointer: fine)').matches, roomy = matchMedia('(min-width: 761px)').matches;
+    const parts = { fine: true, all: false, also: ['ways', 'more', 'quick', 'heads', 'things', ...mouse || roomy ? ['looks'] : [], ...roomy ? ['calm'] : []] };
     act(pending ? 'think' : input.value || voice ? 'listen' : 'hello', pending ? Infinity : 1);
     small.wake(parts);
     him.wake(parts).then(ready => {
       if (!ready || him !== large) return;
       panel.classList.add('amr-full');
+      faceChat();
       setTimeout(() => { if (him === large) window.AmrSprite.loadParts({ fine: true, all: false, also: ['calm', 'looks'] }); }, mouse ? 1200 : 5000);
     });
   }
@@ -199,23 +201,9 @@
     clearTimeout(lookTimer);
     lookTimer = setTimeout(() => { large?.glanceAway(); small?.glanceAway(); }, 1500);
   }
-  // After an answer he looks at it. Where he stands beside the conversation he turns to it with his whole body, and reads along.
-  let readTimer;
-  function readAlong(reply) {
-    lookAt(reply);
-    clearTimeout(readTimer);
-    if (!large?.element.getClientRects().length || large.element.getBoundingClientRect().right > feed.getBoundingClientRect().left + 90) return;
-    window.AmrSprite.loadParts({ fine: true, all: false, also: ['aside-right', 'turned-right'] });
-    // First he turns a little.
-    const turn = (name, rounds) => {
-      if (!panel.open || pending || voice || input.value || large?.playing && large.playing !== 'aside-right' || !window.AmrParts.ready(name)) return;
-      large.play(name, rounds);
-      lookAt(reply);
-    };
-    readTimer = setTimeout(() => {
-      turn('aside-right', 1);
-      readTimer = setTimeout(turn, 2600, 'turned-right', 2);
-    }, 500);
+  // Where he stands beside the conversation he turns to it. On phones it is below him, and he faces the visitor.
+  function faceChat() {
+    if (large?.element.getClientRects().length) large.beside(large.element.getBoundingClientRect().right < feed.getBoundingClientRect().left + 90);
   }
   const say = text => { large?.say(text); small?.say(text); };
   const hush = () => { large?.hush(); small?.hush(); };
@@ -275,6 +263,7 @@
     panel.style.setProperty('--amr-height', (view?.height || innerHeight) + 'px');
     panel.style.setProperty('--amr-top', (view?.offsetTop || 0) + 'px');
     if (sticky) bottom();
+    faceChat();
   }
   function setOptions(show) {
     options.hidden = !show;
@@ -618,7 +607,7 @@
           : /[?؟]$/.test(answer) ? 'ask-you'
           : reply.querySelector('ol') || /(?:^|\n)\s*1[.)] /.test(text) ? 'count'
           : reply.querySelector('a[href]') || /https?:\/\//i.test(text) ? 'show' : '';
-        act(ending && !meant?.said ? ending : meant ? best(meant.pose, 'approve') : inTurn('approve', 'thumbs', 'wink', 'guns', 'snap'), 1, () => { if (!pending && !voice && !input.value) readAlong(reply); });
+        act(ending && !meant?.said ? ending : meant ? best(meant.pose, 'approve') : inTurn('approve', 'thumbs', 'wink', 'guns', 'snap'), 1, () => { if (!pending && !voice && !input.value) lookAt(reply); });
       } else if (!input.value && !voice) act('rest');
       else act(voice ? 'listen' : best('type', 'write'));
       window.VDna?.addXp?.(2);

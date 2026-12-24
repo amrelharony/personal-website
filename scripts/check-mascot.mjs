@@ -236,7 +236,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
   await bring(Object.keys(parts.sheets));
   await new Promise(setImmediate);
 
-  assert.equal(Object.keys(parts.reactions).length, 137);
+  assert.equal(Object.keys(parts.reactions).length, 138);
   const used = new Set();
   for (const [name, { steps, still = 0, end, loop }] of Object.entries(parts.reactions)) {
     assert(ready(name), name + " waits for a picture that never comes");
@@ -284,6 +284,19 @@ test("every reaction is complete and runs from beginning to end", async () => {
   assert.equal(views.length, 20);
   for (const view of views) for (const net of view) if (views.filter(other => other.includes(net)).length === 1) heads.add(view);
   assert.equal(heads.size, 20, "Every head is seen somewhere");
+  // Beside the chat he follows the pointer into the conversation, and looks at the visitor when it is behind him.
+  const [atVisitor, behind, above, into] = [null, [-1, 0], [-1, -1], [1, 0]].map(place => {
+    const amr = figure();
+    amr.beside(true);
+    amr.aim(next(REST, "pose:quarter-right")[0]);
+    for (let time = 0; time < 1400; time += 8) { if (time % 80 === 0) amr.look(0, 0, 0, 0, place); amr.step(8); }
+    drawn.clear();
+    amr.draw(context, VIEW, 120, 144, false);
+    return [...drawn].sort();
+  });
+  assert.deepEqual(behind, atVisitor, "He looks away from the chat");
+  assert.deepEqual(above, atVisitor, "He looks away from the chat");
+  assert.notDeepEqual(into, atVisitor, "He looks at the conversation");
   // His lids go down before his head does.
   const [ahead, lower] = [0, .24].map(down => {
     const amr = figure();
@@ -327,7 +340,7 @@ test("the site only asks for reactions he knows", () => {
   for (const [, name] of rest.matchAll(/(?:\? |: |\d, )'([a-z][a-z-]*)'/g)) if (!["left", "right"].includes(name)) asked.add(name);
   assert(asked.size > 110);
   for (const name of asked) assert(parts.reactions[name] || parts.sheets[name], "The site asks for the unknown reaction " + name);
-  const silent = Object.keys(parts.reactions).filter(name => !asked.has(name) && !["rest", "talk"].includes(name));
+  const silent = Object.keys(parts.reactions).filter(name => !asked.has(name) && !["rest", "beside", "talk"].includes(name));
   assert.deepEqual(silent, [], "Nobody ever sees these reactions");
 });
 
