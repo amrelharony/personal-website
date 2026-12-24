@@ -458,8 +458,8 @@
 
   // ---------------------------------------------------------------- the figure
 
-  // The engine, his joints and his first pictures are about 200 kB. Half a megabyte more comes when somebody moves on the page, and
-  // the rest when it is needed. The large ones for the chat are 720 kB, without the poses of his whole body, which only come when
+  // The engine, his joints and his first pictures are about 200 kB. About 600 kB more come when somebody moves on the page, and
+  // the rest when it is needed. The large ones for the chat are 800 kB, without the poses of his whole body, which only come when
   // somebody touches him there or asks for a joke.
   const scripts = {};
   // Resolves to what the script brings, or to undefined if it doesn't come. Then the next call tries again.
@@ -548,7 +548,7 @@
   const MOVED = { pickup: 'hello', 'pickup-again': 'read', peek: 'peek', spin: 'dizzy', twist: 'dizzy', 'look-around': 'look', shake: 'startle' };
   const INVITES = ['hello', 'ask-me', 'come', 'wink', 'idea', 'ask-you'];
   // What an invitation may interrupt.
-  const CALM = ['there', 'show', 'this-one', 'tiptoe', 'look-low', 'lean-in', 'turned-left', 'turned-right', 'folded', 'lean'];
+  const CALM = ['there', 'show', 'this-one', 'tiptoe', 'look-low', 'lean-in', 'turned-left', 'turned-right', 'aside-left', 'aside-right', 'folded', 'lean', 'joined', 'behind'];
 
   function mount(host) {
     mounted.get(host)?.destroy();

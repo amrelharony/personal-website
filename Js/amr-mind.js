@@ -58,7 +58,7 @@
     [/\b(?:newsletters?|subscribe|e-?mail)\b|النشرة|اشترك/i, ['mail']],
     [/\b(?:call|contact|phone|whatsapp)\b|تواصل/i, ['call', 'mail']],
     [/\binvite\b|دعو/i, ['meet', 'salute', 'come']],
-    [/\b(?:mentor(?:ed|ing)?|schedule|appointment|adplist)\b|إرشاد|موعد/i, ['watch', 'salute', 'meet', 'come']],
+    [/\b(?:mentor(?:ed|ing)?|schedule|appointment|adplist)\b|إرشاد|موعد/i, ['watch', 'cuff', 'salute', 'meet', 'come']],
     [/\b(?:listen|spotify|podcast|episodes?|music|sound|audio)\b|بودكاست|سبوتيفاي|حلقات/i, ['headphones', 'whistle', 'dance', 'hum']],
     [/\b(?:photos?|gallery|pictures?)\b|صور/i, ['photo', 'look']],
     [/\b(?:talks?|keynotes?|speaking|speaker|stage)\b|محاضر|متحدث/i, ['microphone', 'ta-da', 'clap']],
@@ -84,11 +84,12 @@
     bank: ['after-you', 'ta-da'], globe: ['fly', 'look-far'],
   };
   // What he does when something that lay over him is gone.
-  const AFTER = { '.cert-viewer': ['medal', 'clap'], '#session-viewer': ['photo', 'clap'], '#gameOverlay': ['cheer', 'thumbs'], '#guestbookOverlay': ['thanks'], '#gameCaseOverlay': ['hips', 'proud'], '#shareOverlay': ['love'], '#globeOverlay': ['wow', 'cheer'], '#tradesOverlay': ['wow', 'thumbs'] };
+  const AFTER = { '.cert-viewer': ['medal', 'clap'], '#session-viewer': ['photo', 'clap', 'cuff'], '#gameOverlay': ['cheer', 'thumbs'], '#guestbookOverlay': ['thanks'], '#gameCaseOverlay': ['hips', 'proud'], '#shareOverlay': ['love'], '#globeOverlay': ['wow', 'cheer'], '#tradesOverlay': ['wow', 'thumbs'] };
   // How the page carries him at a normal speed, when it is fast and when it is very fast: on the way down, and on the way up.
   const FLIGHTS = [[['fall'], ['duck']], [['glide', 'fly'], ['soar', 'rocket']], [['run'], ['run-back']]];
   const FLIES = new Set(['fly', 'rocket']), LANDS = new Set(['land', 'brake']), HELPS = new Set(['push', 'pull']);
-  const TURNED = { left: ['turned-left'], right: ['turned-right'] };
+  // How he turns to the side where the visitor is: a little at first, and after a while with his whole body.
+  const TURNED = { left: ['turned-left'], right: ['turned-right'] }, ASIDE = { left: ['aside-left'], right: ['aside-right'] }, SIDEWAYS = new Set([TURNED, ASIDE].flatMap(Object.values).flat());
 
   const CONTROL = 'a[href],button,select,summary,input,textarea,[role=button]', SCENE = 'canvas,input[type=range]';
   const TEXT = 'input:not([type=range],[type=checkbox],[type=radio],[type=button],[type=submit]),textarea,[contenteditable=true]';
@@ -149,7 +150,7 @@
     }
     const typing = field => document.activeElement !== field && !!document.activeElement?.matches?.(TEXT);
     // Turned to the side he only stands there, so he has time for a remark.
-    const isTurned = name => name === 'turned-left' || name === 'turned-right';
+    const isTurned = name => SIDEWAYS.has(name);
 
     let mine = null, quietSince = -Infinity, movedAt = -Infinity, held = false;
     // He stays in the main pose of what he does, for as long as he points or sleeps.
@@ -157,7 +158,7 @@
     // Plays one of these reactions, unless something more important is going on. field: where the visitor types, if it is about that.
     // from: the thing or the place that gives him something to catch.
     function act(level, names, field, from) {
-      const time = now(), age = mine ? time - mine.at : Infinity, pause = level === REMARK ? 1500 - 1100 * lively() : isTurned(names[0]) ? 7000 : 20000;
+      const time = now(), age = mine ? time - mine.at : Infinity, pause = level === REMARK ? 1500 - 1100 * lively() : ASIDE[side]?.includes(names[0]) ? 1200 : isTurned(names[0]) ? 7000 : 20000;
       if (level < POINT && (amr.playing && !(level === REMARK && isTurned(amr.playing)) || time - movedAt < 250 || time - pressedAt < 900 || time - quietSince < pause)) return false;
       // He points at the next thing when the best part of his last answer is over.
       const over = level === POINT && mine?.level === ANSWER && age > 480 && mine.name !== 'walk' && !HELPS.has(mine.name);
@@ -465,12 +466,14 @@
       else if (!timers.close) later('close', 150, () => { if (now() > nextClose && answer(['lean-in'])) nextClose = now() + 25000; });
     }
     // On which side of him the visitor is, and since when. After a while there he turns to that side with his whole body, see tick().
-    let side = '', sideSince = 0, nextTurn = 0;
+    let side = '', sideSince = 0, nextTurn = 0, nextAside = 0;
     function stands(where) {
       if (where === side) return;
       side = where;
       sideSince = now();
-      done('turned-left', 'turned-right');
+      done(...SIDEWAYS);
+      clearTimeout(timers.aside);
+      if (where) later('aside', 1600, () => { if (now() > nextAside && act(PASTIME, ASIDE[where])) nextAside = now() + 15000; });
     }
     let nextBye = 0;
     on(document.documentElement, 'pointerleave', e => {
@@ -611,7 +614,7 @@
       later('sum', 110, () => {
         const was = short;
         short = e.detail < 0;
-        if (now() - activeAt < 1500) told(short ? ['oops', 'stop', 'doubt', 'no', 'hot'] : was ? ['phew'] : ['impressed', 'approve', 'thumbs', 'snap']);
+        if (now() - activeAt < 1500) told(short ? ['oops', 'hair', 'stop', 'doubt', 'no', 'hot'] : was ? ['phew'] : ['impressed', 'approve', 'thumbs', 'snap']);
       });
     });
     on(window, 'amr:theme', () => {
@@ -625,7 +628,7 @@
       if (amr.playing) later('prize', 350, prize);
       else if (answer(['cheer', 'thumbs', 'clap'])) nextPrize = now() + 30000;
     });
-    on(window, 'offline', () => told(['oops', 'sorry']));
+    on(window, 'offline', () => told(['hair', 'oops', 'sorry']));
     on(window, 'online', () => told(['approve']));
     const sounds = new Set();
     on(document, 'play', e => { sounds.add(e.target); told(['headphones', 'dance', 'hum']); }, true);
@@ -664,8 +667,8 @@
       if (++keys > 1 && !typist && field === document.activeElement && now() - toldAt > 150 && answer([field.matches(SEARCH) ? 'search' : window.AmrParts.ready('type') ? 'type' : 'noted'], field)) typist = now();
     });
     on(document, 'change', e => { if (e.target.matches?.('select')) answer(['search', 'salute', 'approve']); });
-    on(document, 'submit', e => later('submit', 80, () => answer(e.target.querySelector?.('[type=email]') ? ['mail'] : ['good-luck', 'salute'])));
-    on(document, 'invalid', () => { if (now() - toldAt > 300) told(['oops', 'doubt']); }, true);          // one event for every field with a mistake
+    on(document, 'submit', e => later('submit', 80, () => answer(e.target.querySelector?.('[type=email]') ? ['mail'] : ['rubs', 'good-luck', 'salute'])));
+    on(document, 'invalid', () => { if (now() - toldAt > 300) told(['oops', 'hair', 'doubt']); }, true);          // one event for every field with a mistake
     // What is copied flies to him as well.
     on(document, 'copy', () => {
       const words = document.getSelection(), from = words?.rangeCount && !words.isCollapsed && words.getRangeAt(0);
@@ -693,7 +696,7 @@
       if (!calledFor) {                 // somebody is here, so it is time for his other pictures
         calledFor = true;
         load();
-        bring(['quick', 'looks', 'things']);
+        bring(['quick', 'looks', 'things', 'calm']);
         later('more', 1200, () => bring(['pose', 'skate']));
       }
       if (slept) answer(['caught']);
@@ -709,8 +712,8 @@
       if (sounds.size && act(REMARK, ['hum', 'dance'])) return;
       stay();
       if (side && still < 8 && time - sideSince > 8000 && time > nextTurn && act(PASTIME, TURNED[side])) nextTurn = time + 45000;
-      if (time > nextAlong && still < 25 && time - pressedAt > 25000 && lively() < .6 && act(PASTIME, ['folded', 'lean', 'shh', 'read-along'])) nextAlong = time + 60000;
-      const list = [[40, ['lean', 'folded']], [75, [night || hour >= 18 ? 'yawn' : 'stretch']], [120, [night ? 'doze' : hour < 11 ? 'coffee' : 'sit-read']], [170, ['watch', 'whistle']], [210, ['juggle']], [270, [night ? 'sneeze' : 'doze']], [350, ['knock', 'ask-me']]];
+      if (time > nextAlong && still < 25 && time - pressedAt > 25000 && lively() < .6 && act(PASTIME, ['folded', 'behind', 'lean', 'joined', 'shh', 'read-along'])) nextAlong = time + 60000;
+      const list = [[16, ['joined', 'behind', 'cuff']], [40, ['lean', 'folded']], [75, [night || hour >= 18 ? 'yawn' : 'stretch']], [120, [night ? 'doze' : hour < 11 ? 'coffee' : 'sit-read']], [170, ['watch', 'cuff', 'whistle']], [210, ['juggle']], [270, [night ? 'sneeze' : 'doze']], [350, ['knock', 'ask-me']]];
       const [after, names] = list[pastime] || [Infinity];
       if (still < after || !act(PASTIME, names)) return;
       pastime++;
@@ -792,5 +795,5 @@
     };
   }
 
-  window.AmrMind = Object.freeze({ watch, toss, meaning, TOPICS, PAGES, MEANINGS, ROLES, AFTER, PLAIN, FLIGHTS, TURNED });
+  window.AmrMind = Object.freeze({ watch, toss, meaning, TOPICS, PAGES, MEANINGS, ROLES, AFTER, PLAIN, FLIGHTS, TURNED, ASIDE });
 })();

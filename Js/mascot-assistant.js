@@ -158,11 +158,15 @@
     if (large || !window.AmrSprite) return;
     small = window.AmrSprite.portrait(host);
     large = window.AmrSprite.portrait(find('.amr-stage'), { fine: true, above: 320 });        // from there his headphones come
-    // Without a mouse there is less to look at, so there his other heads can wait.
-    const him = large, parts = { fine: true, all: false, also: ['more', 'quick', 'heads', 'things', ...matchMedia('(pointer: fine)').matches ? ['looks'] : []] };
+    // Without a mouse there is less to look at, so there his other heads can wait. The quiet poses are for later as well.
+    const him = large, mouse = matchMedia('(pointer: fine)').matches, parts = { fine: true, all: false, also: ['ways', 'more', 'quick', 'heads', 'things', ...mouse ? ['looks'] : []] };
     act(pending ? 'think' : input.value || voice ? 'listen' : 'hello', pending ? Infinity : 1);
     small.wake(parts);
-    him.wake(parts).then(ready => { if (ready && him === large) panel.classList.add('amr-full'); });
+    him.wake(parts).then(ready => {
+      if (!ready || him !== large) return;
+      panel.classList.add('amr-full');
+      setTimeout(() => { if (him === large) window.AmrSprite.loadParts({ fine: true, all: false, also: ['calm', 'looks'] }); }, mouse ? 1200 : 5000);
+    });
   }
   function sendAmrHome() {
     large?.destroy();
@@ -201,10 +205,17 @@
     lookAt(reply);
     clearTimeout(readTimer);
     if (!large?.element.getClientRects().length || large.element.getBoundingClientRect().right > feed.getBoundingClientRect().left + 90) return;
-    window.AmrSprite.loadParts({ fine: true, all: false, also: ['turned-right'] });
+    window.AmrSprite.loadParts({ fine: true, all: false, also: ['aside-right', 'turned-right'] });
+    // First he turns a little.
+    const turn = (name, rounds) => {
+      if (!panel.open || pending || voice || input.value || large?.playing && large.playing !== 'aside-right' || !window.AmrParts.ready(name)) return;
+      large.play(name, rounds);
+      lookAt(reply);
+    };
     readTimer = setTimeout(() => {
-      if (panel.open && !pending && !voice && !input.value && !large?.playing && window.AmrParts.ready('turned-right')) { large.play('turned-right', 2); lookAt(reply); }
-    }, 2200);
+      turn('aside-right', 1);
+      readTimer = setTimeout(turn, 2600, 'turned-right', 2);
+    }, 500);
   }
   const say = text => { large?.say(text); small?.say(text); };
   const hush = () => { large?.hush(); small?.hush(); };
@@ -224,7 +235,7 @@
   function schedulePeek() {
     clearTimeout(peekTimer);
     peekTimer = setTimeout(() => {
-      if (panel.open && !input.value && !pending && !voice && !document.hidden) act(inTurn('ask-me', 'peek', 'whistle', 'peekaboo'), 1);
+      if (panel.open && !input.value && !pending && !voice && !document.hidden) act(inTurn('ask-me', 'cuff', 'peek', 'joined', 'whistle', 'peekaboo'), 1);
     }, 20000);
   }
   // He points at the question or the link under the pointer.
@@ -531,13 +542,19 @@
     if (meant) window.AmrSprite.loadParts({ fine: true, all: false, also: [meant.pose] });
     let streaming = false, waited = false;
     const waiting = () => !streaming && pending === controller && panel.open;
+    // While the answer is on its way he rubs his hands, because he looks forward to it, and then he takes his coffee.
     let waitTimer = setTimeout(() => {
+      if (!waiting()) return;
+      if (window.AmrParts?.ready('rubs')) act('rubs', 1, amr => { if (waiting() && !waited) amr.play('think'); });
+      waitTimer = setTimeout(longer, 3600);
+    }, 2400);
+    const longer = () => {
       if (!waiting()) return;
       waited = true;
       act('wait');
       // After a long time he looks at his watch.
       waitTimer = setTimeout(() => { if (waiting()) act(inTurn('watch', 'whistle', 'wait'), 1, amr => { if (waiting()) amr.play('wait'); }); }, 9000);
-    }, 6000);
+    };
     spoken = 0;
     const current = () => pending === controller;
     displayWelcome(false);
@@ -569,7 +586,7 @@
       hush();
       if (stopped) act('rest');
       else if (lastFailure === question) act('facepalm', 1);
-      else act('oops', 1, amr => { if (!pending && !input.value) amr.play('sorry', 1); });
+      else act(inTurn('hair', 'oops'), 1, amr => { if (!pending && !input.value) amr.play('sorry', 1); });
       lastFailure = stopped ? null : question;
       const limited = err?.message === 'rate_limited';
       const reason = stopped ? 'Reply stopped.' : limited

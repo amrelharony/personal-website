@@ -9,10 +9,13 @@
  *   core.webp, more.webp       legs, tops with and without arms, the left arm in 35 poses (the right one is the left one
  *                              mirrored), the head and eleven more faces
  *   whole-1.webp, whole-2.webp the poses of the whole body, such as the jump
- *   heads.webp, looks.webp     his head turned to the left, up, down and to the right, and the eight heads in between
+ *   ways.webp                  his hands on their way up, open and down again, and how he gathers himself before a jump
+ *   heads.webp, looks.webp     his head turned to the left, up, down and to the right, the sixteen heads in between, and closed
+ *                              eyes for the turned ones
  *   things.webp                sixteen more arms and five more poses with what he holds, his headphones and his sunglasses
- *   quick.webp                 seven more arms, his crossed arms and six more faces, for his quickest answers
+ *   quick.webp                 eight more arms, his crossed arms and six more faces, for his quickest answers
  *   pose.webp                  he leans in, kneels down, stands on tiptoe, or stands turned to one side
+ *   calm.webp                  how he waits: his weight on one leg, a small turn, his hands joined or behind his back, his cuff
  *   walk.webp, skate.webp      how he walks, and how he goes by skateboard
  *   air.webp, wind.webp, drag.webp    how he flies and runs, how the page moves him, and how he pushes and pulls
  *   *-small.webp               the same in half the size, for the small figure
@@ -21,7 +24,7 @@
  *   await AmrParts.load({ fine: true })   true when he can move, false if the pictures or WebGL are missing.
  *                                         fine is the large size, and all: false leaves it at the first sheet
  *   AmrParts.has('hello'), .ready('hello')    true when this reaction exists, and when all its pictures or this sheet have arrived
- *   AmrParts.bring(['glide', 'walk'])     loads what these reactions or sheets need. Only the first four sheets come by themselves
+ *   AmrParts.bring(['glide', 'walk'])     loads what these reactions or sheets need. Only the first five sheets come by themselves
  *   const amr = AmrParts.mount(host, { fine: true })      above: 640 leaves room over his head for the umbrella
  *   amr.play('hello')                     resolves to true at the end, or to false if something newer took over
  *   amr.play('wait', 4)                   a reaction that repeats ends after so many rounds. Without a number it goes on
@@ -62,8 +65,8 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '10';                // raise this whenever a file in the folder changes: Assets are cached for a year
-  const SHEETS = ['core', 'more', 'whole-1', 'whole-2'];          // in this order they come. The others come when they are needed, see bring()
+  const VERSION = '11';                // raise this whenever a file in the folder changes: Assets are cached for a year
+  const SHEETS = ['core', 'ways', 'more', 'whole-1', 'whole-2'];          // in this order they come. The others come when they are needed, see bring()
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
   const AXIS = 513, FLOOR = 1406;
@@ -76,7 +79,7 @@
   // How fast his own clock goes: everything that takes him from one pose to the next runs on it. He answers quickly, he follows the
   // pointer a little less quickly, and what he does calmly he does in real time. LATER: how long the rest of a reaction takes, after its
   // main pose.
-  const BRISK = 2, AWAKE = 1.7, LATER = .74;
+  const BRISK = 2, AWAKE = 2, LATER = .74;
   const TURN = .245, NOD = .19;        // a whole turn of the head and a whole nod, in radians
   const FAR = .16;                     // how dark the arm and the leg are that are behind him while he walks
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -396,15 +399,21 @@
   // that picture, and reach: how far the hair reaches on the way to the ring. With each of these heads comes its neck, which holds on to
   // the head above and to the collar below.
   function prepareTurns(add) {
-    const { head, turns, wear } = data, count = head.knots.length / 3, [first, last] = head.ring, ring = last - first + 1, own = nets.head, { oval } = head;
+    const { head, turns, wear, plane, blinks } = data, count = head.knots.length / 3, [first, last] = head.ring, ring = last - first + 1, own = nets.head, { oval } = head;
     const at = (k, i) => own.base[i * 3 + k], nearest = i => oval.map((o, k) => [hypot(at(0, i) - at(0, o), at(1, i) - at(1, o)), k]).sort((a, b) => a[0] - b[0])[0][1];
     const circle = Array.from({ length: ring }, (_, i) => first + i);
+    // The knots of the net, for a picture on which knot i lies at place(i, 0), place(i, 1).
+    const onPicture = ({ at: [u, v], from: [x, y], scale, sheet }, place) => {
+      const [long, tall] = data.sheets[sheet], knots = new Float32Array(count * 4);
+      for (let i = 0; i < count; i++) { knots[i * 4 + 2] = (u + (place(i, 0) - x) * scale) / long; knots[i * 4 + 3] = (v + (place(i, 1) - y) * scale) / tall; }
+      return knots;
+    };
     own.chin = oval.filter(i => at(1, i) > 430);
     own.near = circle.map(nearest);                                                  // the knot of the outline next to each knot of the ring
     own.hair = circle.filter(i => at(1, i) < 330).map(i => i - first);
     own.jaw = Float32Array.from(circle, i => ease(400, 440, at(1, i)));             // along the jaw the ring goes with the outline
     own.most = Float32Array.from(circle, i => at(1, i) < 310 ? 1.5 : 1.12);         // so far the hair may be drawn out
-    nets.turns = {}; nets.wear = {}; rows = [[], [['', 0]], []];
+    nets.turns = {}; nets.wear = {}; nets.blinks = {};
     for (const [name, turn] of [['', { place: [0, 0], moved: [], own: Array.from({ length: (count - first) * 2 }, (_, i) => 2 * at(i % 2, first + (i >> 1))), reach: head.reach }], ...Object.entries(turns)]) {
       const moved = Float32Array.from({ length: first * 2 }, (_, i) => turn.moved[i] || 0), mine = Float32Array.from(turn.own, v => v / 2);
       const way = Float32Array.from({ length: ring * 2 }, (_, i) => { const o = oval[own.near[i >> 1]]; return mine[i] - at(i % 2, o) - moved[o * 2 + i % 2]; });
@@ -414,42 +423,51 @@
         const [near, k] = oval.map((o, k) => [hypot(drawn(i, 0) - drawn(o, 0), drawn(i, 1) - drawn(o, 1)), k]).sort((a, b) => a[0] - b[0])[0], much = 1 - ease(9, 46, near);
         if (near && much > .01) edge.push([i, k, much]);
       }
-      const made = { moved, own: mine, way, edge, reach: Float32Array.from(turn.reach, v => v / 100), late: turn.late || 0 };
+      // shut: the same with closed eyes.
+      const shut = moved.slice();
+      head.lids.forEach((i, n) => { for (const k of [0, 1]) shut[i * 2 + k] = name ? turn.shut[n * 2 + k] : data.faces.doze.moved[i * 2 + k]; });
+      const made = { moved, shut, own: mine, way, edge, reach: Float32Array.from(turn.reach, v => v / 100), late: turn.late || 0 };
       if (!name) { nets.turns[''] = Object.assign(own.net, made); continue; }
-      rows[turn.place[1] + 1].push([name, turn.place[0]]);
-      const { at: [u, v], from: [x, y], scale, sheet } = turn, [long, tall] = data.sheets[sheet], knots = new Float32Array(count * 4);
-      for (let i = 0; i < count; i++) for (const k of [0, 1]) {
-        const place = i < first ? at(k, i) + moved[i * 2 + k] : mine[(i - first) * 2 + k];
-        knots[i * 4 + 2 + k] = k ? (v + (place - y) * scale) / tall : (u + (place - x) * scale) / long;
-      }
+      const knots = onPicture(turn, (i, k) => i < first ? at(k, i) + moved[i * 2 + k] : mine[(i - first) * 2 + k]);
       const neck = add(net(turn.neck, 17)), { jaw, collar } = turn.neck, places = Array.from({ length: neck.knots.length / 4 }, (_, i) => neck.knots.slice(i * 4, i * 4 + 2));
       const height = (line, x) => { const k = clamp(line.findIndex(p => p[0] > x), 1, line.length - 1), [ax, ay] = line[k - 1], [bx, by] = line[k]; return mix(ay, by, clamp((x - ax) / (bx - ax))); };
       neck.holds = Float32Array.from(places, ([x, y]) => clamp((height(collar, x) - y) / (height(collar, x) - height(jaw, x))));
       // The two knots of the jaw over each of its knots, and how far it is from one to the other.
       const under = oval.filter(i => at(1, i) > 400).map(i => [i, at(0, i) + moved[i * 2]]).sort((a, b) => a[1] - b[1]);
       neck.over = places.map(([x]) => { const k = clamp(under.findIndex(p => p[1] > x), 1, under.length - 1), [a, from] = under[k - 1], [b, to] = under[k]; return [a, b, clamp((x - from) / (to - from))]; });
-      nets.turns[name] = Object.assign(add({ sheet, knots, order: head.order, first: 0 }), made, { neck });
+      nets.turns[name] = Object.assign(add({ sheet: turn.sheet, knots, order: head.order, first: 0 }), made, { neck, blink: turn.blink });
     }
-    for (const row of rows) row.sort((a, b) => a[1] - b[1]);
+    // The same net on the pictures with closed eyes. Only the knots around his eyes are shown.
+    for (const [name, closed] of Object.entries(blinks)) nets.blinks[name] = add({ sheet: closed.sheet, order: head.order, first: 0, knots: onPicture(closed, (i, k) => i < first ? at(k, i) + (closed.moved[i * 2 + k] || 0) : at(k, i)) });
+    // In each triangle, how the shares of its corners follow from the place.
+    corners = plane.map(names => {
+      const places = names.map(name => name ? turns[name].place : [0, 0]);
+      return { names, parts: places.map((_, i) => { const [[ax, ay], [bx, by], [cx, cy]] = [places[i], places[(i + 1) % 3], places[(i + 2) % 3]], all = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); return [(by - cy) / all, (cx - bx) / all, (bx * cy - cx * by) / all]; }) };
+    });
     // A whole picture whose head looks like one of these has only the small rest written down.
     for (const { looks, moved } of Object.values(data.bodies)) if (looks) for (const [name, share] of around(...looks, true)) nets.turns[name].moved.forEach((v, i) => { moved[i] += share * v; });
     for (const [name, thing] of Object.entries(wear)) nets.wear[name] = add(net(thing, 23));
   }
-  // His twelve heads lie on a plane: how far he looks to the side, from -1 to 1, and from -1, up, to 1, down. The first one lies in the
-  // middle, and it stands in for those that have not arrived yet. In between he is a mixture of the heads around that point: which ones,
-  // and how much of each.
-  let rows;
+  // His twenty-one heads lie on a plane: how far he looks to the side, from -1 to 1, and from -1, up, to 1, down. The first one lies in
+  // the middle, and it stands in for those that have not arrived yet. The plane is laid out in triangles with a head at every corner. In
+  // between he is a mixture of the three heads around that point: which ones, and how much of each.
+  let corners;
   function around(x, y, all) {
-    const found = new Map(), side = clamp(x, -1, 1), high = clamp(y, -1, 1);
-    for (const [row, much] of [[1, 1 - abs(high)], [1 + sign(high), abs(high)]]) {
-      const list = rows[row], k = clamp(list.findIndex(([, at]) => at >= side), 1, list.length - 1), [a, from] = list[k - 1], [b, to] = list[k], t = clamp((side - from) / (to - from));
-      for (const [head, share] of [[a, (1 - t) * much], [b, t * much]]) if (share > .001) { const name = head && (all || there(data.turns[head].sheet)) ? head : ''; found.set(name, (found.get(name) || 0) + share); }
+    const side = clamp(x, -1, 1), high = clamp(y, -1, 1), found = new Map();
+    let best, most = -1e9;
+    for (const { names, parts } of corners) {
+      const shares = parts.map(([a, b, c]) => a * side + b * high + c), least = Math.min(...shares);
+      if (least > most) { most = least; best = [names, shares]; }
     }
+    best[0].forEach((head, i) => {
+      const share = Math.min(1, best[1][i]), name = head && (all || there(data.turns[head].sheet)) ? head : '';
+      if (share > .001) found.set(name, (found.get(name) || 0) + share);
+    });
     return found;
   }
   // The part of the plane where the first head, the one that can speak and show faces, is the nearest one.
   function ahead([x, y]) {
-    const far = abs(x) / (x < 0 ? .55 : .35) + abs(y), less = Math.min(1, .46 / (far || 1));
+    const step = .1 / Math.max(.1, hypot(x, y)), less = Math.min(1, .46 * step / (1 - (around(x * step, y * step, true).get('') || 0) || 1e-6));
     return [x * less, y * less];
   }
   // How much a knot belongs to the back of the head, to hair and ears.
@@ -655,15 +673,18 @@
     };
   }
 
+  const WAYS = { left: ['lifts', 'opens', 'loose'], right: ['lifts-right', 'opens-right', 'loose-right'] };
+  // The single arm that looks most like a picture with both arms. A hand that comes out of the pocket has a picture of its own.
+  const like = p => there(data.arms[p.like].sheet) ? p.like : 'hang';
   const closest = (angle, to) => angle - 2 * PI * Math.round((angle - to) / (2 * PI));      // the same angle, counted on from another one
   const bodyOf = state => state.body || (state.right === 'pocket' ? 'pocket' : 'free');
   const inside = (body, side) => data.bodies[body].arms.includes(side);
   const AIMS = { point: -.25, 'point-up': 0, 'point-down': .03, across: -.27 };        // these arms can follow a place on the page. The finger is not on the line from wrist to fingertip
-  const POCKETS = { pocket: 1, pockets: 1 }, SHUT = new Set(['doze', 'laugh', 'sneeze', 'stretch', 'dizzy']);
+  const POCKETS = Object.fromEntries(['pocket', 'pockets', 'weight-left', 'weight-right', 'quarter-left', 'quarter-right'].map(name => [name, 1])), SHUT = new Set(['doze', 'laugh', 'sneeze', 'stretch', 'dizzy']);
   // The pose without the pictures that have not arrived yet. free: his hands may not stay in his pockets.
   function possible(state, free) {
     const next = { ...state };
-    if (free && next.body === 'pockets') Object.assign(next, { body: '', left: 'hang', right: 'hang' });
+    if (free && POCKETS[next.body]) Object.assign(next, { body: '', left: 'hang', right: 'hang' });
     if (free && !next.body && next.right === 'pocket') next.right = 'hang';
     const body = data.bodies[next.body];
     if (body && !there((body.whole || body.top).sheet)) next.body = '';
@@ -705,7 +726,7 @@
     function arm(name) {
       const p = poses[name];
       return {
-        pose: name, drawing: p.like, next: '', age: 0, since: 0, done: 1, from: p.fore, over: 0, near: 0, aimUpper: p.upper, aimFore: p.fore, turn: 0, held: 0,
+        pose: name, drawing: like(p), next: '', age: 0, quick: 1, way: [], after: 0, since: 0, done: 1, from: p.fore, over: 0, near: 0, aimUpper: p.upper, aimFore: p.fore, turn: 0, held: 0,
         upper: spring(p.upper, [11.5, .86]), fore: spring(p.fore, [12.5, .8]), hand: spring(p.hand, [15, .62]),
         upperLong: spring(p.upperLong, [11, 1]), foreLong: { ...spring(p.foreLong, [11, 1]), now: p.foreLong }, handLong: spring(p.handLong, [11, 1]),
         along: spring(p.seat[0], [11.5, .95]), across: spring(p.seat[1], [11.5, .95]),
@@ -718,7 +739,7 @@
       const [along, across] = poses.hang.seat;
       return !arm ? [along, across] : [lift == null ? seat[0] : along + lift, inward == null ? seat[1] : across + inward];
     }
-    function send(a, name) {
+    function send(a, name, side) {
       if (a.pose === name) return;
       const old = poses[a.pose], p = poses[name], turn = 2 * PI, round = turn * Math.round((a.fore.x - old.fore) / turn);
       a.fore.x -= round;
@@ -730,6 +751,15 @@
       a.near = Math.max(p.near, old.near);
       a.pose = name;
       a.since = 0;
+      a.way = between(side, a.from, p.fore + a.over, [a.drawing, p.like]);
+      a.after = a.way.length && a.way.at(-1)[1] + .16;
+    }
+    // The pictures that were drawn for the way of an arm: a hand that lifts off, one that opens half way up, and a loose one before it goes
+    // down again. Each comes with the part of the way where it fits best.
+    function between(side, from, to, ends) {
+      if (abs(to - from) < .9) return [];
+      return WAYS[side].filter(name => !ends.includes(name) && there(data.arms[name].sheet)).map(name => [name, (poses[name].fore - from) / (to - from)])
+        .filter(([, at]) => at > .05 && at < .82).sort((a, b) => a[1] - b[1]);
     }
     // Something happens, so for a while his clock goes faster.
     const wakeUp = ms => { awakeUntil = Math.max(awakeUntil, time + ms); };
@@ -740,7 +770,9 @@
         state[side] = pointing(side);
         if (state.head) state.head = 'target';
       }
-      if (stroll) state = { ...state, body: stroll.board || (stroll.on ? 'walk-' + stroll.way : ''), left: 'hang', right: stroll.on ? 'hang' : state.right, eyes: '', mouth: '', much: 0, head: stroll.way };
+      // Before his first step he turns a little to that side.
+      const goes = stroll && (stroll.board || (stroll.on ? 'walk-' : 'quarter-') + stroll.way);
+      if (stroll) state = { ...state, body: there((data.bodies[goes].top || data.bodies[goes].whole).sheet) ? goes : '', left: 'hang', right: stroll.on ? 'hang' : state.right, eyes: '', mouth: '', much: 0, head: stroll.way };
     }
     function pointing(side) {
       const a = arms[side], x = side === 'left' ? target[0] : 2 * AXIS - target[0], high = atan2(a.shoulder[1] - target[1], a.shoulder[0] - x), now = a.pose, stays = .1;
@@ -812,7 +844,7 @@
       mouth.much.speed = word || talk ? 34 : 17;
       follow(mouth.much, much, dt);
       // When he looks down with his first head, his lids go down too.
-      lowers = !state.eyes && !shown_.now && there(data.faces[data.eyes.down].sheet) && facing.y.x > (lowers ? .1 : .17);
+      lowers = !state.eyes && !shown_.now && there(data.faces[data.eyes.down].sheet) && facing.y.x > (lowers ? .07 : .13);
       change(eyes, lowers ? data.eyes.down : state.eyes, 110);
       if (flash > 0) flash -= passed;
       follow(s.brow, state.brow + (flash > 0 ? .8 : 0), dt);
@@ -877,7 +909,7 @@
         if (far < least) { least = far; best = name; }
       }
       nearest = best;
-      const [u, v] = place(best), much = best ? .62 : .3;
+      const [u, v] = place(best), much = best ? .35 : .2;
       return [mix(x, u, much), mix(y, v, much)];
     }
 
@@ -1016,7 +1048,7 @@
     }
     function moveArm(side, ms, dt, run, dance) {
       const a = arms[side];
-      send(a, wanted(side));
+      send(a, wanted(side), side);
       const p = poses[a.pose], aside = p.arm in AIMS && target ? toward(a, p, side) : 0, to = p.fore + a.over + aside;
       a.since += ms;
       const rises = to > a.from + 1.2, sinks = to < a.from - 1.2 && poses[a.pose].fore > 0;      // elbow first on the way up, upper arm first on the way down
@@ -1046,10 +1078,20 @@
       follow(a.out, out, dt);
       const whole = to - a.from, done = a.done = abs(whole) < .3 ? a.since / 160 : clamp((a.fore.x - a.from) / whole);
       a.foreLong.now = a.foreLong.x * (1 - a.near * sin(PI * clamp(done)) * clamp((abs(whole) - .9) / 1.2));    // it comes towards us on the way
+      // The next picture on his way comes when he is nearer to it than to the one before.
       if (a.next) {
         a.age += ms;
-        if (a.age > 150) { a.drawing = a.next; a.next = ''; }
-      } else if (p.first && a.drawing !== p.like && (done > Math.min(p.comes, poses[a.drawing].goes) || a.since > 420)) { a.next = p.like; a.age = 0; }
+        if (a.age > 150 * a.quick) { a.drawing = a.next; a.next = ''; }
+      } else if (p.first && a.drawing !== like(p)) {
+        const { way, after } = a, { goes } = poses[a.drawing], starts = i => i ? (way[i - 1][1] + way[i][1]) / 2 : Math.min(way[0][1] / 2, goes);
+        if (done > (after ? Math.max(p.comes, after) : Math.min(p.comes, goes)) || a.since > 420) {
+          a.next = like(p); a.age = 0; a.quick = after ? .7 : 1; a.way = [];
+        } else {
+          let i = -1;
+          while (i + 1 < way.length && done > starts(i + 1)) i++;
+          if (i >= 0) { a.next = way[i][0]; a.age = 0; a.quick = .6; way.splice(0, i + 1); }
+        }
+      }
     }
 
     // Are his hips, his shoulders and his head nearly where they are in this picture? Else its net would be torn between them.
@@ -1073,12 +1115,12 @@
       if (want === now) { waiting = 0; return; }
       waiting += ms;
       if (stance.age < stance.ms * 1.6) return;
-      const settled = side => { const a = arms[side], p = poses[a.pose], near = POCKETS[want] ? .16 : data.bodies[want].front ? .2 : .3; return abs(a.fore.x - p.fore - a.over) < near && abs(a.upper.x - p.upper) < near && abs(a.fore.v) < near * 15; };
+      const settled = side => { const a = arms[side], p = poses[a.pose], near = POCKETS[want] ? POCKETS[now] ? .5 : .16 : data.bodies[want].front ? .2 : .3; return abs(a.fore.x - p.fore - a.over) < near && abs(a.upper.x - p.upper) < near && abs(a.fore.v) < near * 15; };
       if (first(want) ? waiting < 620 && !(data.bodies[want].arms.every(settled) && close(want)) : !first(now) && !walks && !data.bodies[now].firm && waiting < 80) return;
       // His arms come out of the picture with the hands they had in it, or already with the next ones if they are well on the way.
       for (const side of ['left', 'right']) if (inside(now, side) && !inside(want, side)) {
         const a = arms[side], p = poses[a.pose];
-        a.drawing = p.arm && a.done > p.comes ? p.like : poses[now + ':' + side].like; a.next = '';
+        a.drawing = like(p.arm && a.done > p.comes ? p : poses[now + ':' + side]); a.next = '';
       }
       if (!through) waiting = 0;
       change(stance, want, through ? 60 : 90);
@@ -1131,7 +1173,7 @@
       a.turn = (body.angle - (p.arm ? 0 : frames[a.pose.split(':')[0]][2])) * (right ? -1 : 1);
       a.elbow[0] = a.shoulder[0] + cos(a.upper.x) * a.upperLong.x; a.elbow[1] = a.shoulder[1] + sin(a.upper.x) * a.upperLong.x;
       a.wrist[0] = a.elbow[0] + cos(a.fore.x) * a.foreLong.now; a.wrist[1] = a.elbow[1] + sin(a.fore.x) * a.foreLong.now;
-      const stays = p.touch && a.drawing === p.like && !a.next;
+      const stays = p.touch && a.drawing === like(p) && !a.next;
       if (stays) a.touches = p;
       a.held = mix(a.held, stays ? 1 : 0, stays ? .12 : .22);
       a.shown = null;
@@ -1184,10 +1226,15 @@
       for (let i = 0; i < last; i++) for (let k = i * 2, end = k + 1; k <= end; k++) {
         const mine = zero ? zero[k] : 0, one = mix(a ? a[k] : 0, b ? b[k] : 0, e), two = mine + (mix(c ? c[k] : 0, d ? d[k] : 0, m) - mine) * (mouth.now || mouth.before ? much : 0);
         let v = (high[i] * one + low[i] * two + (1 - high[i] - low[i]) * mine) * stays;
-        if (lids[i] && lid) v = mix(v, shut[k], lid);
+        if (own && lids[i] && lid) v = mix(v, shut[k], lid);
         lying[k] = base[i * 3 + k % 2] + v;
       }
       if (!own) for (const [name, share] of among) if (name) { const { moved } = nets.turns[name]; for (let k = 0; k < last * 2; k++) lying[k] += moved[k] * share; }
+      if (!own && lid) for (let i = 0; i < last; i++) if (lids[i]) for (const k of [0, 1]) {
+        let goes = base[i * 3 + k];
+        for (const [name, share] of among) goes += nets.turns[name].shut[i * 2 + k] * share;
+        lying[i * 2 + k] = mix(lying[i * 2 + k], goes, lid);
+      }
       for (let i = 0; i < last; i++) {
         if (iris[i]) { lying[i * 2] += 6.6 * s.gx.x * mix(.3, 1, stays); lying[i * 2 + 1] += 2.6 * s.gy.x * mix(.3, 1, stays); }
         lying[i * 2 + 1] += 1.7 * s.gy.x * upper[i] - 8 * s.brow.x * brows[i];
@@ -1198,12 +1245,12 @@
     // Between two heads the far eye and the far brow of the picture would slip over the outline of his face. So close to it they keep their
     // distance as they were drawn. level: where the knots of his face are without that.
     function edges(name) {
-      const { edge, moved } = nets.turns[name], { oval, ring: [last] } = data.head, long = oval.length, { base } = nets.head;
+      const { edge, moved, shut } = nets.turns[name], { oval, ring: [last] } = data.head, long = oval.length, { base, lids } = nets.head;
       lying.set(level);
       const shift = (o, k) => level[o * 2 + k] - base[o * 3 + k] - moved[o * 2 + k];
       for (const [i, j, much] of edge) for (const k of [0, 1]) {
         const goes = (shift(oval[(j + long - 1) % long], k) + 2 * shift(oval[j], k) + shift(oval[(j + 1) % long], k)) / 4;
-        lying[i * 2 + k] = mix(level[i * 2 + k], base[i * 3 + k] + moved[i * 2 + k] + goes, much);
+        lying[i * 2 + k] = mix(level[i * 2 + k], base[i * 3 + k] + (lids[i] ? mix(moved[i * 2 + k], shut[i * 2 + k], lid) : moved[i * 2 + k]) + goes, much);
       }
       lay(0, last);
     }
@@ -1286,10 +1333,14 @@
       for (const [name, much] of own ? [['', 1]] : heads()) {
         whole = strength * much;
         if (!own) { edges(name); surround(name); brush.put(nets.turns[name], onFace, whole); }
-        if (name) continue;                               // his other heads have one look only, but their eyes close too
-        over(mouth, 'mouth', ease(.04, .28, mouth.much.x));
-        over(eyes, 'eyes', 1);
-        if (lid) lay('doze', ease(.25, .8, lid), 'lids');
+        if (!name) {                                      // his other heads have one look only, but their eyes close too
+          over(mouth, 'mouth', ease(.04, .28, mouth.much.x));
+          over(eyes, 'eyes', 1);
+        }
+        const closed = nets.blinks[nets.turns[name].blink];
+        if (!lid) continue;
+        if (closed) brush.put(closed, onFace, ease(.25, .8, lid) * whole, 0, blink);
+        else lay('doze', ease(.25, .8, lid), 'lids');
       }
     }
 
@@ -1312,7 +1363,7 @@
       const standing = name => !!data.bodies[name].top, [old, fresh] = strengths(stance), { now, before, age } = stance;
       const parts = side => {
         const a = arms[side], now = a.shown ? { ...a, upper: { x: a.shown.upper }, fore: { x: a.shown.fore } } : a;
-        const layers = a.next ? [[a.drawing, clamp(1 - (a.age - 95) / 55)], [a.next, ease(0, 95, a.age)]] : [[a.drawing, 1]];
+        const age = a.age / a.quick, layers = a.next ? [[a.drawing, clamp(1 - (age - 95) / 55)], [a.next, ease(0, 95, age)]] : [[a.drawing, 1]];
         return layers.flatMap(([name, strength]) => [nets.arms[name].under, nets.arms[name]].filter(Boolean).map(made => [made, reach(seated(now, poses[name], side === 'right'), poses[name], made.weights, side === 'right'), strength]));
       };
       const drawArm = (side, strength, far) => {
@@ -1321,22 +1372,27 @@
         for (const [made, move, much] of all) { brush.put(made, move, much * strength); if (far) brush.put(made, move, much * strength, FAR); }
       };
       const behind = side => poses[arms[side].drawing].late || poses[arms[side].next]?.late || poses[arms[side].pose].late;
-      const wider = 1 + .011 * body.breath, bent = name => bones(data.bodies[name].points, live, null, null, wider);
+      const full = name => !!data.bodies[name]?.full, necked = name => full(name) || !!data.bodies[name]?.leg;      // these jackets have a neck of their own
+      // When he turns or changes the leg he rests on, his feet point another way. So the shoes of both pictures stay as they were drawn.
+      const steps = full(now) || full(bodyOf(state)) || full(before) && age < 500, shod = (name, joints) => {
+        if (steps) for (const i of [LEG.left + 3, LEG.right + 3]) for (const k of [0, 1]) joints[i * 2 + k] = joints[i * 2 - 2 + k] + data.bodies[name].points[i * 2 + k] - data.bodies[name].points[i * 2 - 2 + k];
+        return joints;
+      };
+      const wider = 1 + .011 * body.breath, bent = name => bones(data.bodies[name].points, shod(name, live.slice()), null, null, wider);
       // When he sits down, his own thighs stay until the others lie where they belong.
       const [gone, come] = strengths(base), late = !base.before && data.bodies[base.now]?.feet === 'LR' ? clamp((320 - base.age) / 120) : 0, foreign = base.now ? Math.min(come, 1 - late) : base.before ? gone * (1 - come) : 0;
       const top = (name, strength) => {                // it ends above the knees, softly where other legs than his own come out of it
         const made = nets.bodies[name];
         const end = (foreign || late) && made.knots.filter((_, i) => i % 4 === 1).map(y => 1 - Math.max(ease(950, 1035, y) * foreign, ease(1000, 1056, y) * (late && come)));
-        const joints = live.slice();
+        const joints = shod(name, live.slice());
         for (const side of ['left', 'right']) if (!inside(name, side)) {
           const { shoulder: [x, y], jacket } = arms[side];
           [joints[ARM[side] * 2], joints[ARM[side] * 2 + 1]] = !data.bodies[name].leg ? jacket : [side === 'right' ? 2 * AXIS - x : x, y];
         }
-        brush.put(made, flow(made.skin, bones(data.bodies[name].points, joints, null, null, wider), body.twist * 13), strength, 0, end, data.bodies[name].arms.length > 0);
+        brush.put(made, flow(made.skin, bones(data.bodies[name].points, joints, null, null, wider), body.twist * 13), strength, 0, end, data.bodies[name].arms.length > 0 && !full(name));
       };
       const all = name => bones(data.bodies[name].points, live, data.bodies[name].head, head, wider);
-      const full = name => !!data.bodies[name]?.full, necked = name => full(name) || !!data.bodies[name]?.leg;      // these jackets have a neck of their own
-      const steps = (name, strength) => {              // the leg that is farther away is in the shade of the other one
+      const strides = (name, strength) => {              // the leg that is farther away is in the shade of the other one
         const { leg, skins } = nets.bodies[name], { far, points } = data.bodies[name], m = bones(points, live, null, null, 1);
         for (const side of [far, far === 'left' ? 'right' : 'left']) { brush.put(leg, flow(skins[side], m), strength); if (side === far) brush.put(leg, flow(skins[side], m), strength, FAR); }
       };
@@ -1347,7 +1403,7 @@
       };
       const legs = strength => {                       // his own, or already those of the whole figure that he turns into
         for (const [name, much] of [[base.before, gone], [base.now, come]]) {
-          if (data.bodies[name]?.leg) { steps(name, much * strength); continue; }
+          if (data.bodies[name]?.leg) { strides(name, much * strength); continue; }
           if (!name) brush.put(nets.legs, flow(nets.legs.skin, bent('free')), strength, 0, nets.legs.thigh.map(v => mix(much, Math.max(much, late), v)));
           else brush.put(nets.bodies[name], flow(nets.bodies[name].skin, all(name)), much * strength, 0, nets.bodies[name].low, true);
         }
@@ -1864,10 +1920,8 @@
     }
     // How far he turns his head to look at a place that is so far from it on the screen. See around().
     function toPlane(dx, dy) {
-      const far = (d, half, most) => { const more = Math.max(0, abs(d) - 24); return sign(d) * Math.min(1, most * more / (more + half)); }, x = far(dx, 230, 1.3), y = far(dy, 300, 1.25);
-      // To this side there are fewer heads between the first one and the one that is turned far, so he looks a little less far, or farther.
-      const least = mix(.6, .4, abs(y)), most = .87;
-      return [x > least && x < most ? x < (least + most) / 2 ? least : most : x, y];
+      const far = (d, half, most) => { const more = Math.max(0, abs(d) - 16); return sign(d) * Math.min(1, most * more / (more + half)); };
+      return [far(dx, 230, 1.3), far(dy, 280, 1.25)];
     }
     // His finger follows this place on the screen, as long as he points. Without a place it goes back to where it was drawn.
     function point(x, y) {

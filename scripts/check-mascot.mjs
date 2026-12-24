@@ -178,18 +178,19 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   const weigh = (list) => list.reduce((sum, name) => sum + statSync(file("Assets/amr-natural/" + name)).size, 0);
   const large = names.map(name => name + ".webp"), small = names.map(name => name + "-small.webp"), other = ["amr.webp", "paper.webp", "parts.json"];
   assert.deepEqual(readdirSync(file("Assets/amr-natural/")).sort(), [...large, ...small, ...other].sort(), "A file is missing or not used");
-  const early = ["core", "walk", "heads"], visit = ["core", "more", "whole-1", "whole-2", "walk", "heads", "quick", "looks", "things"], chat = ["core", "more", "quick", "heads", "things"];
+  const early = ["core", "walk", "heads"], visit = ["core", "ways", "more", "whole-1", "whole-2", "walk", "heads", "quick", "looks", "things", "calm"], chat = ["core", "ways", "more", "quick", "heads", "things"];
   assert(weigh(early.map(name => name + "-small.webp")) < 90000, "What he needs for his first steps exceeds 90 kB");
-  assert(weigh(visit.map(name => name + "-small.webp")) < 550000, "What comes when somebody moves the pointer exceeds 550 kB");
-  assert(weigh(small) < 780000, "The pictures for the corner of the page exceed 780 kB");
+  assert(weigh(visit.map(name => name + "-small.webp")) < 670000, "What comes when somebody moves the pointer exceeds 670 kB");
+  assert(weigh(small) < 900000, "The pictures for the corner of the page exceed 900 kB");
   for (const name of small) assert(weigh([name]) < 112000, name + " exceeds 112 kB");
-  assert(weigh(chat.map(name => name + ".webp")) < 740000, "The pictures for the chat on a phone exceed 740 kB");
+  assert(weigh(chat.map(name => name + ".webp")) < 810000, "The pictures for the chat on a phone exceed 810 kB");
   for (const name of large) assert(weigh([name]) < 280000, name + " exceeds 280 kB");
   assert(weigh(["amr.webp"]) < 12000, "The first picture on every page exceeds 12 kB");
 
   const pictures = { legs, head, ...faces, ...Object.fromEntries(Object.entries(arms).flatMap(([name, arm]) => [[name, arm], [name + ", upper arm", arm.upper || arm]])),
     ...Object.fromEntries(Object.entries(bodies).map(([name, { top, whole }]) => [name + ", body", top || whole])),
-    ...Object.fromEntries(Object.entries({ ...parts.turns, ...parts.wear }).map(([name, picture]) => [name + ", head", picture])) };
+    ...Object.fromEntries(Object.entries({ ...parts.turns, ...parts.wear }).map(([name, picture]) => [name + ", head", picture])),
+    ...Object.fromEntries(Object.entries(parts.blinks).map(([name, picture]) => [name + ", closed eyes", picture])) };
   // He is drawn on 1024 x 1536 and shown a little wider, so that no hand is cut off when he swings it. His soles are at 1406.
   const place = ([x, y]) => x >= 0 && x <= 1026 && y >= 0 && y < 1420;
   for (const [name, { sheet, at: [x, y, width, height], from: [left, top], scale }] of Object.entries(pictures)) {
@@ -235,7 +236,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
   await bring(Object.keys(parts.sheets));
   await new Promise(setImmediate);
 
-  assert.equal(Object.keys(parts.reactions).length, 130);
+  assert.equal(Object.keys(parts.reactions).length, 137);
   const used = new Set();
   for (const [name, { steps, still = 0, end, loop }] of Object.entries(parts.reactions)) {
     assert(ready(name), name + " waits for a picture that never comes");
@@ -267,10 +268,11 @@ test("every reaction is complete and runs from beginning to end", async () => {
     }
   }
   // How he points, looks, walks and rides depends on where to, so no reaction asks for these pictures.
-  const chosen = new Set(["free", "point-up", "point-down", "walk-left", "walk-right", "skate-left", "skate-right", "up-half", "up-front", "up-right", "down-half", "down-front", "down-right"]);
+  const heading = ["up-half", "up-front", "up-right", "high", "left-low", "right-low", "low-right", "down-half", "down-right"], hands = ["lifts", "opens", "loose", "lifts-right", "opens-right", "loose-right", "leaves"];
+  const chosen = new Set(["free", "point-up", "point-down", "walk-left", "walk-right", "skate-left", "skate-right", ...heading, ...hands]);
   for (const name of Object.keys({ ...parts.arms, ...parts.bodies, ...parts.turns, ...parts.wear })) assert(used.has(name) !== chosen.has(name), `The picture "${name}" is never shown`);
 
-  // He follows the pointer with twelve heads, and each of them comes when he looks there.
+  // He follows the pointer with twenty heads, and each of them comes when he looks there.
   const heads = new Set(), views = Object.values(parts.turns).map(({ place }) => {
     const amr = figure();
     amr.aim(REST);
@@ -279,11 +281,11 @@ test("every reaction is complete and runs from beginning to end", async () => {
     amr.draw(context, VIEW, 120, 144, false);
     return [...drawn];
   });
-  assert.equal(views.length, 12);
+  assert.equal(views.length, 20);
   for (const view of views) for (const net of view) if (views.filter(other => other.includes(net)).length === 1) heads.add(view);
-  assert.equal(heads.size, 12, "Every head is seen somewhere");
+  assert.equal(heads.size, 20, "Every head is seen somewhere");
   // His lids go down before his head does.
-  const [ahead, lower] = [0, .4].map(down => {
+  const [ahead, lower] = [0, .24].map(down => {
     const amr = figure();
     amr.aim(REST);
     for (let time = 0; time < 1400; time += 8) { if (time % 80 === 0) amr.look(0, 0, 0, 0, [0, down]); amr.step(8); }
@@ -317,8 +319,8 @@ test("the site only asks for reactions he knows", () => {
     for (const [, words] of source.matchAll(/\b(?:answer|act|best|play|react)\(([^()]*)/g)) for (const [, name] of words.matchAll(/'([a-z-]+)'/g)) asked.add(name);
     for (const [, name] of source.matchAll(/[?:] '([a-z-]+)'/g)) if (parts.reactions[name]) asked.add(name);
   }
-  const { TOPICS, MEANINGS, ROLES, AFTER, PLAIN, FLIGHTS, TURNED } = visitor().mind;
-  for (const list of [...Object.values(TOPICS).flatMap(({ stays, press }) => [stays, press]), ...MEANINGS.map(([, names]) => names), ...Object.values(ROLES), ...Object.values(AFTER), PLAIN, ...FLIGHTS.flat(), ...Object.values(TURNED)]) for (const name of list) asked.add(name);
+  const { TOPICS, MEANINGS, ROLES, AFTER, PLAIN, FLIGHTS, TURNED, ASIDE } = visitor().mind;
+  for (const list of [...Object.values(TOPICS).flatMap(({ stays, press }) => [stays, press]), ...MEANINGS.map(([, names]) => names), ...Object.values(ROLES), ...Object.values(AFTER), PLAIN, ...FLIGHTS.flat(), ...Object.values(TURNED), ...Object.values(ASIDE)]) for (const name of list) asked.add(name);
   // In the rest of that file they stand in lists such as ['cheer', 'jump'], or after a time or a question mark.
   const rest = mind.slice(mind.indexOf("function watch(host"));
   for (const [, names] of rest.matchAll(/\[((?:'[a-z][a-z-]*'(?:, )?)+)\]/g)) for (const [, name] of names.matchAll(/'([a-z-]+)'/g)) asked.add(name);
