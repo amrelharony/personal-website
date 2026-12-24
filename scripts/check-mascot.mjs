@@ -236,7 +236,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
   await bring(Object.keys(parts.sheets));
   await new Promise(setImmediate);
 
-  assert.equal(Object.keys(parts.reactions).length, 137);
+  assert.equal(Object.keys(parts.reactions).length, 138);
   const used = new Set();
   for (const [name, { steps, still = 0, end, loop }] of Object.entries(parts.reactions)) {
     assert(ready(name), name + " waits for a picture that never comes");
@@ -268,7 +268,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
     }
   }
   // How he points, looks, walks and rides depends on where to, so no reaction asks for these pictures.
-  const heading = ["up-half", "up-front", "up-right", "high", "left-low", "right-low", "low-right", "down-half", "down-right"], hands = ["lifts", "opens", "loose", "lifts-right", "opens-right", "loose-right", "leaves"];
+  const heading = ["up-half", "up-front", "up-right", "high", "left-low", "right-low", "low-right", "down-half", "down-right"], hands = ["loose", "lifts-right", "opens-right", "loose-right", "leaves"];
   const chosen = new Set(["free", "point-up", "point-down", "walk-left", "walk-right", "skate-left", "skate-right", ...heading, ...hands]);
   for (const name of Object.keys({ ...parts.arms, ...parts.bodies, ...parts.turns, ...parts.wear })) assert(used.has(name) !== chosen.has(name), `The picture "${name}" is never shown`);
 
@@ -310,6 +310,20 @@ test("every reaction is complete and runs from beginning to end", async () => {
     assert(arrived && Math.abs(last - far) < 5, `He walks ${last} instead of ${far}`);
     assert(most < 40, "He never jumps on his way");
   }
+
+  // While he is carried his shoes swing to the side, and on the floor they stand where they stood before.
+  const hanging = figure(), shoes = () => [380, 480, 580, 680, 780].filter((x) => hanging.partAt(x, 1290) === "shoes").length;
+  hanging.aim(REST);
+  const wait = (ms) => { for (let time = 0; time < ms; time += 8) hanging.step(8); hanging.draw(context, VIEW, 120, 144, false); };
+  wait(400);
+  const stood = shoes();
+  assert(stood > 0);
+  hanging.swing(.42);
+  wait(600);
+  assert.notEqual(shoes(), stood);
+  hanging.swing();
+  wait(900);
+  assert.equal(shoes(), stood);
 });
 
 test("the site only asks for reactions he knows", () => {
@@ -520,6 +534,82 @@ test("he walks into the page, steps aside, and comes along to the next page", as
   assert.equal(JSON.parse(store.session["amr-visit-v1"]).rides, false);
 });
 
+test("the visitor carries him, and he stays where he is put", async () => {
+  const { pass, played, control, world, host, amr, watching, store } = visitor();
+  const place = () => ["--amr-shift", "--amr-lift"].map((name) => Number.parseFloat(host.style.kept[name] || 0));
+  const resize = async () => { world.window.dispatchEvent(new Event("resize")); await pass(2500); };
+  // Where the pointer goes, 16 milliseconds from one place to the next.
+  const carry = async (...points) => {
+    world.free = false;                   // a hand is on him, see Js/amr-sprite.js
+    assert.equal(watching.carry({ clientX: 940, clientY: 600, pointerType: "mouse" }), true);
+    for (const [x, y, ms] of points) { watching.follow(x, y); await pass(ms); }
+  };
+  const drop = async () => { world.free = true; watching.drop(); await pass(3000); };
+  await pass(12000);
+  played();
+
+  await carry([900, 580, 16], [860, 565, 16], [820, 550, 16], [780, 535, 16], [740, 520, 16], [720, 508, 16], [700, 500, 50]);
+  assert(host.classList.contains("amr-carried"));
+  assert(amr.swings < -.2, "He goes to the left, so his legs stay behind on the right");
+  await pass(1200);
+  assert(Math.abs(amr.swings) < .01, "And hang down when the pointer rests");
+  assert.deepEqual(place(), [-240, -112], "A little above the place where he will stand");
+  assert.deepEqual(played(), ["carried", "fall", "carried"], "Whoever is carried quickly flies");
+  assert.equal(watching.answer(["hello"]), false, "And nothing else matters to him now");
+  await drop();
+  assert.deepEqual([place(), amr.swings, host.classList.contains("amr-carried")], [[-240, -100], undefined, false]);
+  assert.deepEqual(played(), ["land"]);
+
+  // From there he steps aside for a button, and comes back.
+  const button = { ...control("Next session"), getBoundingClientRect: () => ({ left: 670, right: 714, top: 480, bottom: 524, width: 44, height: 44 }) };
+  Object.assign(button, { closest: () => button });
+  world.document.elementsFromPoint = (x, y) => x > 670 && x < 714 && y > 480 && y < 524 ? [host, button] : [host];
+  await resize();
+  assert.deepEqual(place(), [-336, -100]);
+  world.document.elementsFromPoint = () => [host];
+  await resize();
+  assert.deepEqual(place(), [-240, -100]);
+
+  // On the next page he stands there as well, and on a smaller screen as near to it as he can.
+  world.window.dispatchEvent(new Event("pagehide"));
+  assert.deepEqual(JSON.parse(store.session["amr-visit-v1"]).home, [-240, -100]);
+  watching.stop();
+  assert.deepEqual(place(), [-240, -100], "Also when he has to keep still");
+  const next = visitor({ path: "/books", store });
+  Object.assign(next.host.style.kept, { "--amr-shift": "-240px", "--amr-lift": "-100px" });
+  const there = () => ["--amr-shift", "--amr-lift"].map((name) => Number.parseFloat(next.host.style.kept[name]));
+  await next.pass(6000);
+  assert.deepEqual(there(), [-240, -100]);
+  Object.assign(next.world, { innerWidth: 300, innerHeight: 300 });
+  next.world.window.dispatchEvent(new Event("resize"));
+  await next.pass(2500);
+  assert.deepEqual(there(), [-192, -36]);
+
+  // With the keys he goes step by step, and back to his corner at once.
+  Object.assign(next.world, { innerWidth: 1000, innerHeight: 800 });
+  assert.equal(next.watching.step(-96, 0), true);
+  await next.pass(1000);
+  assert.deepEqual(there(), [-288, -100]);
+  next.watching.step(0, -96);
+  await next.pass(1000);
+  assert.deepEqual(there(), [-288, -196]);
+  next.watching.step();
+  await next.pass(1000);
+  assert.deepEqual(there(), [0, 0]);
+
+  // Nobody can lose him: he stays on the screen, and near his corner he goes all the way back.
+  const last = visitor(), at = () => ["--amr-shift", "--amr-lift"].map((name) => Number.parseFloat(last.host.style.kept[name]));
+  for (const [x, y, where] of [[-900, -900, [-892, -524]], [2000, 2000, [0, 0]], [-300, 600, [-892, 0]], [920, 590, [0, 0]]]) {
+    const [x0, y0] = last.host.style.kept["--amr-shift"] ? at() : [0, 0];
+    last.watching.carry({ clientX: 940 + x0, clientY: 600 + y0, pointerType: "mouse" });
+    last.watching.follow(x, y);
+    await last.pass(900);
+    last.watching.drop();
+    await last.pass(3000);
+    assert.deepEqual(at(), where);
+  }
+});
+
 test("he pushes and pulls while something is dragged", async () => {
   const { pass, played, world, control } = visitor();
   await pass(12000);
@@ -622,7 +712,7 @@ function visitor({ path = "/", height = 9000, store = { session: {}, local: {} }
     return count;
   }
   const amr = {
-    playing: "", glanceAway() {}, look() {}, ride() {}, point() {}, hold() {}, enlarge() {},
+    playing: "", awake: true, swings: undefined, swing(angle) { amr.swings = angle; }, glanceAway() {}, look() {}, ride() {}, point() {}, hold() {}, enlarge() {},
     nudge: (what) => log.push("~" + what),
     play(name, rounds) {
       end?.(false);
@@ -639,11 +729,11 @@ function visitor({ path = "/", height = 9000, store = { session: {}, local: {} }
     matches: (selector) => tag === "input" && /^input/.test(selector), closest(selector) { return selector.startsWith("a[href]") ? this : null; },
   });
   const kept = {};
-  const place = () => Number.parseFloat(kept["--amr-shift"] || 0);
+  const place = () => Number.parseFloat(kept["--amr-shift"] || 0), lift = () => Number.parseFloat(kept["--amr-lift"] || 0);
   const host = Object.assign(new EventTarget(), {
-    contains: (el) => el === host, querySelector: () => null, classList: root().classList, offsetWidth: 78,
-    getBoundingClientRect: () => ({ ...box, left: box.left + place(), right: box.right + place() }),
-    style: { kept, setProperty(name, value) { kept[name] = value; }, removeProperty(name) { delete kept[name]; } },
+    contains: (el) => el === host, querySelector: () => null, classList: root().classList, offsetWidth: 78, offsetHeight: 132,
+    getBoundingClientRect: () => ({ ...box, left: box.left + place(), right: box.right + place(), top: box.top + lift(), bottom: box.bottom + lift() }),
+    style: { kept, getPropertyValue: (name) => kept[name] || "", setProperty(name, value) { kept[name] = value; }, removeProperty(name) { delete kept[name]; } },
   });
   const keeper = (kept) => ({ getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; } });
   const win = Object.assign(new EventTarget(), { AmrParts: { bring: async () => [], has: () => true, ready: () => true }, sessionStorage: keeper(store.session), localStorage: keeper(store.local) });
@@ -651,7 +741,7 @@ function visitor({ path = "/", height = 9000, store = { session: {}, local: {} }
     documentElement: Object.assign(root(), { scrollHeight: height }), body: { append() {} }, hidden: false, activeElement: null, elementFromPoint: () => host, elementsFromPoint: () => [host],
     querySelectorAll: () => [], getSelection: () => null, createElement: () => ({}),
   });
-  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, AbortController });
+  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame: (action) => setTimer(action, 16), getComputedStyle: () => ({ right: "22px", bottom: "108px" }), AbortController });
   Object.assign(world, { host, free: true });
   runInContext(mind, world);
   const watching = win.AmrMind.watch(host, amr, { free: () => world.free, load() {}, lean() {} });

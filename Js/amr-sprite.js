@@ -529,6 +529,7 @@
       glanceAway: () => amr?.glanceAway(),
       lean: (x, y) => amr?.lean(x, y),
       ride: speed => amr?.ride(speed),
+      swing: angle => amr?.swing(angle),
       walk: (far, move, how) => amr ? amr.walk(far, move, how) : Promise.resolve(false),
       get walks() { return !!amr?.walks; },
       point: (x, y) => amr?.point(x, y),
@@ -574,7 +575,8 @@
     if (!quiet() && !slow()) {
       if (!visit || visit.rides) host.classList.add('amr-outside');
       if (visit?.at) host.style.setProperty('--amr-shift', visit.at + 'px');
-    }
+    } else if (visit?.home?.[0]) host.style.setProperty('--amr-shift', visit.home[0] + 'px');
+    if (visit?.home?.[1]) host.style.setProperty('--amr-lift', visit.home[1] + 'px');         // where the visitor has put him
 
     // His body comes first, and then his mind. Resolves to true when he can move.
     async function rise(parts) {
@@ -631,11 +633,16 @@
     let lastZone = '', lastRelease = -Infinity, times = 0;
     function endHold(cancel = false) {
       if (!hold) return;
-      const { active, listeners, since } = hold;
+      const { active, listeners, since, carried } = hold;
       hold = null;
       clearTimeout(timers.hold);
       listeners.abort();
       amr.hold(false);
+      if (carried) {
+        mind?.drop();
+        releaseUntil = now() + 580;           // that was no click
+        return;
+      }
       // He answers to a finger before a long press begins. Somebody who only presses slowly wants the chat, and gets it.
       if (active && now() - since > 450 || cancel) releaseUntil = now() + 580;
       if (active) lastRelease = now();
@@ -664,8 +671,20 @@
         amr.play(TOUCHES[zone][times % TOUCHES[zone].length], 1);
         amr.hold(true);
       });
+      // Whoever moves the pointer now carries him. A finger that goes up or down at once wants to move the page, not him.
       window.addEventListener('pointermove', e => {
-        if (e.pointerId === event.pointerId && Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) > 12) endHold(true);
+        if (e.pointerId !== event.pointerId || !hold) return;
+        if (hold.carried) return mind?.follow(e.clientX, e.clientY);
+        const touch = e.pointerType === 'touch', dx = Math.abs(e.clientX - event.clientX), dy = Math.abs(e.clientY - event.clientY), way = Math.hypot(dx, dy);
+        if (way > (touch ? 9 : 5) && (!touch || hold.active || dx > dy) && mind) {
+          clearTimeout(timers.hold);
+          amr.hold(false);
+          if (hold.carried = mind.carry(event)) {
+            try { host.setPointerCapture(event.pointerId); } catch {}
+            return mind.follow(e.clientX, e.clientY);
+          }
+        }
+        if (way > 12) endHold(true);
       }, options);
       for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, e => {
         if (e.pointerId === event.pointerId) endHold(type === 'pointercancel');
@@ -706,7 +725,7 @@
       for (const timer of Object.values(timers)) clearTimeout(timer);
       endHold(true);
       if (quiet()) host.removeAttribute('aria-keyshortcuts');
-      else host.setAttribute('aria-keyshortcuts', 'Shift+Enter');
+      else host.setAttribute('aria-keyshortcuts', 'Shift+Enter Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Shift+Home');
       syncMotion();
       if (quiet()) {
         mind?.stop();
@@ -747,8 +766,11 @@
       if (inside !== visible) { visible = inside; reset(); }
     });
 
+    const KEYS = { ArrowLeft: [-96, 0], ArrowRight: [96, 0], ArrowUp: [0, -96], ArrowDown: [0, 96], Home: [] };
     host.addEventListener('keydown', event => {
-      if (event.key !== 'Enter' || !event.shiftKey || quiet() || !live()) return;
+      if (!event.shiftKey || quiet() || !live()) return;
+      if (KEYS[event.key] && !event.ctrlKey && !event.metaKey && !event.altKey && mind?.step(...KEYS[event.key])) return event.preventDefault();
+      if (event.key !== 'Enter') return;
       event.preventDefault();
       if (event.repeat || hold) return;
       clearTimeout(timers.greet);
@@ -763,6 +785,8 @@
     host.addEventListener('click', e => {
       if (e.detail && now() < releaseUntil) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, { capture: true, signal: abort.signal });
+    // A finger that holds him or carries him doesn't move the page.
+    host.addEventListener('touchmove', e => { if (hold && (hold.active || hold.carried) && e.cancelable) e.preventDefault(); }, { passive: false, signal: abort.signal });
     host.addEventListener('contextmenu', e => { if (hold) e.preventDefault(); }, { signal: abort.signal });
     host.addEventListener('pointerenter', onHover, opts);
     host.addEventListener('pointerleave', () => clearTimeout(timers.hover), opts);
@@ -771,7 +795,7 @@
       lastScroll = now();
       sensors?.settle();
       clearTimeout(timers.hover);
-      if (hold) endHold(true);
+      if (hold && !hold.carried) endHold(true);
     }, opts);
     window.addEventListener('online', wake, opts);
     document.addEventListener('visibilitychange', reset, opts);

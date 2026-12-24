@@ -408,6 +408,7 @@
     "hair": {"steps":[[0,"left:hair eyes:worried mouth:oops tilt:4 shrug:.3"],[800,"eyes:raised mouth:closed gx:.6 gy:-.5"],[1500,"left:hang shrug:0 eyes:none gx:0 gy:0 tilt:-1"],[1900,"mouth:none nod:.5"]],"end":2600},
     "rubs": {"steps":[[0,"pose:rubs eyes:bright mouth:joy brow:.4 shrug:.3 bow:.12"],[420,"twist:.5"],[760,"twist:-.5"],[1100,"twist:.5"],[1440,"twist:-.4 mouth:none"],[1800,"twist:0 eyes:none tilt:3 nod:.5"],[2400,"arms:rest"]],"end":2900},
     "aside-left": {"steps":[[0,"pose:quarter-left head:left-half"],[1700,"head:none"],[3300,"nod:.4"],[4800,"tilt:2"]],"end":6500,"loop":1,"pace":"calm"},
-    "aside-right": {"steps":[[0,"pose:quarter-right head:right-half"],[1700,"head:none"],[3300,"nod:.4"],[4800,"tilt:2"]],"end":6500,"loop":1,"pace":"calm"}
+    "aside-right": {"steps":[[0,"pose:quarter-right head:right-half"],[1700,"head:none"],[3300,"nod:.4"],[4800,"tilt:2"]],"end":6500,"loop":1,"pace":"calm"},
+    "carried": {"steps":[[0,"left:lifts right:lifts float:1 shrug:.9 eyes:raised mouth:joy"],[1100,"eyes:none mouth:half shrug:.7"],[2400,"head:low mouth:closed"],[3700,"head:none mouth:joy left:opens right:opens"],[5000,"left:lifts right:lifts mouth:none"]],"end":6000,"loop":1,"still":0}
   }
 }
