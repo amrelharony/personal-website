@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>:where(main img) { max-width: 100%; height: auto }</style>
+    <style>:where(main img) { max-width: 100%; height: auto } @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto } }</style>
     <title>عمرو الحاروني | مؤلف ومتحدث في التكنولوجيا المالية في مصر</title>
     <meta name="description" content="تعرّف على عمرو الحاروني، مؤسس مجتمع Fintech Bilinguals. تصفّح كتبه عن البنوك والذكاء الاصطناعي، واستمع إلى البودكاست واطّلع على محاضراته وجلسات الإرشاد.">
     <meta name="author" content="Amr Elharony">
@@ -11,7 +11,7 @@
     <meta name="theme-color" content="#faf9f5">
     <script src="/Js/portfolio-theme.js"></script>
     <link rel="stylesheet" href="/Css/amr-network.css">
-    <link rel="preload" href="/Assets/amr/amr-gaze.webp" as="image" type="image/webp" fetchpriority="low">
+    <link rel="preload" href="/Assets/amr-natural/amr.webp" as="image" type="image/webp" fetchpriority="low">
     <script src="/Js/amr-network.js" defer></script>
     <link rel="icon" type="image/svg+xml" href="/Assets/ae.svg">
     <link rel="alternate" hreflang="en" href="https://amrelharony.com/">
@@ -119,6 +119,7 @@
     <link rel="stylesheet" href="/Css/ask-amr.css">
     <link rel="stylesheet" href="/Css/editorial.css">
     <link rel="stylesheet" href="/Css/arabic.css">
+    <script type="module" src="/Js/hero-scene.js"></script>
     <script src="/Js/portfolio-context.js" defer></script>
     <script src="/Js/auth-manager.js" defer></script>
     <script src="/Js/amr-sprite.js" defer></script>
@@ -169,7 +170,7 @@
                 <p class="lead">أعمل في القطاع المصرفي في مصر وأكتب عن القرارات التي تجمع بين فرق الأعمال والتكنولوجيا. ما الذي يمكن للبنك أن يفوّضه للذكاء الاصطناعي؟ ومن يراجع النتيجة ويتحمّل مسؤوليتها؟</p>
                 <div class="actions"><a class="cta" href="#books">تصفّح كتبي ↓</a><a href="#speaking">دعوة للتحدث</a></div>
             </header>
-            <figure><img src="/Assets/profile.jpg" width="400" height="400" fetchpriority="high" alt="عمرو الحاروني"><figcaption lang="en" dir="ltr">Amr Elharony</figcaption></figure>
+            <figure><div class="arch"><img src="/Assets/profile.jpg" width="400" height="400" fetchpriority="high" alt="عمرو الحاروني"><div class="hero-scene" aria-hidden="true"></div></div><figcaption lang="en" dir="ltr">Amr Elharony</figcaption></figure>
         </div>
         <section class="split" id="about">
             <div><p class="label">نبذة عني</p><h2>من العمل المصرفي إلى قيادة الفرق</h2></div>

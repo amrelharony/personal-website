@@ -315,7 +315,6 @@
     const items = Array.from(tlWrap.querySelectorAll('.tl-item'));
     if (!items.length) return;
 
-    tlWrap.style.position = 'relative';
 
     // ─── TAG CLASSIFICATION ───
     const TAGS = {
@@ -332,7 +331,7 @@
     };
 
     items.forEach(item => {
-      const text = item.textContent.toLowerCase();
+      const text = item.querySelector('.tl-txt').textContent.toLowerCase();
       const tags = [];
       for (const [tag, keywords] of Object.entries(TAGS)) {
         if (keywords.some(kw => text.includes(kw))) tags.push(tag);
@@ -340,194 +339,6 @@
       if (!tags.length) tags.push('general');
       item.dataset.tags = tags.join(',');
     });
-
-    // ─── ROLE-SPECIFIC DETAILS (matched by keywords in timeline items) ───
-    const ROLE_MAP = [
-      {
-        match: ['nine panels and two talks'],
-        html: `<strong>Speaking</strong> <span class="tl-expand-date">Aug – Dec 2026</span>
-          <p>Presented The Agentic Bank at DevOpsDays Cairo and Fintech Hiring in the AI Era at the 25th ITIDA Employment Fair.</p>
-          <p>Five discussions at the 10DX Intelligent Banking Summit covered AI in production, inclusion, banking competition, payments and security.</p>
-          <a href="/speaking#sessions-2026">Browse all 11 sessions →</a>`
-      },
-      {
-        match: ['scrum master', '2025', 'scrum/kanban', 'flow metrics'],
-        html: `<strong>Scrum Master — Banque Misr</strong> <span class="tl-expand-date">May 2025 – Present</span>
-          <p>Championed a hybrid Scrum/Kanban framework for the data analytics team, using flow metrics to identify and eliminate systemic bottlenecks and improve delivery predictability.</p>
-          <p>Serves as the key leadership bridge between technical data teams and business stakeholders, translating strategic goals into actionable work.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">⚡ Hybrid Scrum/Kanban</span><span class="tl-expand-metric">📈 Flow Metrics</span><span class="tl-expand-metric">🎯 PMP® + PSM II + ICP-ATF</span></div>
-          <div class="tl-expand-skills">Agile Methodologies · Servant Leadership · Flow Metrics & Predictability</div>`
-      },
-      {
-        match: ['corporate banking data analyst', 'data analyst', 'bi report', 'dashboard'],
-        html: `<strong>Corporate Banking Data Analyst — Banque Misr</strong> <span class="tl-expand-date">Jun 2021 – May 2025 · 4 yrs</span>
-          <p>Strategic pivot from project management into a hands-on data role to master the bank's core data assets — bridging the gap between project goals and data realities.</p>
-          <p>Designed and delivered critical BI reports and dashboards for senior leadership, directly influencing corporate banking strategy. Skills validated by DataCamp Professional certification.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">📊 BI Dashboards</span><span class="tl-expand-metric">🏦 Corporate Banking Strategy</span><span class="tl-expand-metric">💾 DataCamp Certified</span></div>
-          <div class="tl-expand-skills">Stakeholder Management · Business Intelligence (BI)</div>`
-      },
-      {
-        match: ['project management professional', 'pmp', 'cross-functional', 'scope, schedule'],
-        html: `<strong>Project Management Professional — Banque Misr</strong> <span class="tl-expand-date">Feb 2020 – Jun 2021 · 1 yr 5 mos</span>
-          <p>Applied a disciplined, PMP®-certified approach to lead end-to-end delivery of complex, cross-functional banking projects — rigorously managing scope, schedule, and budget in a regulated enterprise environment.</p>
-          <p>Identified data integrity as the primary success factor for key initiatives — the critical insight that motivated specialization in data analytics.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🎯 PMP® Certified</span><span class="tl-expand-metric">🏗️ Cross-Functional Delivery</span><span class="tl-expand-metric">🔍 Data Integrity Focus</span></div>
-          <div class="tl-expand-skills">Risk Management · Scope Management · Regulated Environment</div>`
-      },
-      {
-        match: ['sme', 'credit analyst', 'lending', 'portfolio risk'],
-        html: `<strong>SMEs Credit Analyst — Banque Misr</strong> <span class="tl-expand-date">Nov 2017 – Feb 2020 · 2 yrs 4 mos</span>
-          <p>Assessed financial health of corporate clients, managed portfolio risk, and made informed lending recommendations. This role was foundational for developing deep commercial acumen.</p>
-          <p>Understanding core business drivers of clients became vital context for later work in technology delivery.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">💰 Credit Risk Analysis</span><span class="tl-expand-metric">📑 Financial Statements</span><span class="tl-expand-metric">🤝 Client Portfolio</span></div>
-          <div class="tl-expand-skills">Credit Risk Analysis · Financial Statement Analysis · Commercial Acumen</div>`
-      },
-      {
-        match: ['business banking officer', 'financial advisor', 'small business'],
-        html: `<strong>Business Banking Officer — Banque Misr</strong> <span class="tl-expand-date">Nov 2016 – Nov 2017 · 1 yr 1 mo</span>
-          <p>Served as a trusted financial advisor and Accredited Small Business Consultant for a diverse portfolio of business clients, helping them achieve commercial goals.</p>
-          <p>This client-facing role was foundational for developing deep customer empathy — an invaluable understanding of user needs that drives modern FinTech product development.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">👤 Client Advisory</span><span class="tl-expand-metric">🏢 SME Portfolio</span><span class="tl-expand-metric">💡 Customer Empathy</span></div>
-          <div class="tl-expand-skills">Relationship Management · Commercial Acumen · Client Needs Analysis</div>`
-      },
-      {
-        match: ['armed forces', 'military', 'technology officer', 'digital security'],
-        html: `<strong>Technology Officer | IT & Digital Security — Egyptian Armed Forces</strong> <span class="tl-expand-date">Jan 2015 – Mar 2016 · 1 yr 3 mos</span>
-          <p>Commanded IT and digital security operations for a mission-critical unit, ensuring 100% uptime and integrity of vital systems in a high-stakes, zero-failure environment.</p>
-          <p>Developed foundational expertise in IT infrastructure, network security, and disciplined operational management — a security-first mindset that now informs building resilient financial technology.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🛡️ 100% Uptime</span><span class="tl-expand-metric">🔐 Digital Security</span><span class="tl-expand-metric">⭐ Leadership Commendation</span></div>
-          <div class="tl-expand-skills">Cybersecurity · Leadership Under Pressure · IT Infrastructure</div>`
-      },
-      {
-        match: ['intern', 'nissan', 'central bank', 'exchange', 'mcdr', 'clearing'],
-        html: `<strong>Finance & Banking Internships</strong> <span class="tl-expand-date">Jul 2011 – Jul 2014 · 3 yrs</span>
-          <p>Built a robust and diverse foundation through competitive internships at Egypt's leading institutions — hands-on exposure to corporate finance, capital markets, and regulatory supervision.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🏭 Nissan Motor Corp</span><span class="tl-expand-metric">🏛️ Central Bank of Egypt</span><span class="tl-expand-metric">📈 Egyptian Exchange</span><span class="tl-expand-metric">🔄 MCDR</span></div>
-          <div class="tl-expand-skills">Corporate Finance · Capital Markets · Investment Analysis</div>`
-      },
-      {
-        match: ['adplist', 'mentor', 'coaching minutes', 'top 50'],
-        html: `<strong>Leadership & Technology Mentor — ADPList</strong> <span class="tl-expand-date">Oct 2023 – Present · 2 yrs+</span>
-          <p>Globally recognized as a Top 50 Mentor in Project Management on the ADPList platform. Dedicated 2,300+ minutes to coaching rising professionals in FinTech, data, and digital transformation.</p>
-          <p>Empowers mentees to navigate complex career pivots, develop strategic skills, and accelerate into leadership roles.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🏅 Top 50 PM Mentor</span><span class="tl-expand-metric">⏱️ 2,300+ Minutes</span><span class="tl-expand-metric">🌍 Global Remote</span></div>`
-      },
-      {
-        match: ['fintech bilinguals', 'founder', 'community'],
-        html: `<strong>Founder and host of Fintech Bilinguals</strong> <span class="tl-expand-date">Feb 2026 – Present</span>
-          <p>Amr interviews people who build and run financial services about the decisions they make across banking and technology teams.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🎙️ Interview host</span><span class="tl-expand-metric">🌐 Bilingual</span></div>`
-      },
-      {
-        match: ['egyptian fintech association', 'efa', 'pro bono', 'management consultant'],
-        html: `<strong>FinTech Management Consultant (Pro Bono) — EFA</strong> <span class="tl-expand-date">Oct 2019 – Present · 6 yrs+</span>
-          <p>Strategic advisor to Egyptian FinTech startups — providing pro bono consulting on go-to-market strategy, business model validation, and regulatory compliance.</p>
-          <p>Facilitates industry roundtables and contributes to the national FinTech ecosystem, bridging startups, incumbents, and investors.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🚀 Startup Advisory</span><span class="tl-expand-metric">🏛️ Ecosystem Building</span><span class="tl-expand-metric">💼 6+ Years Pro Bono</span></div>`
-      },
-      {
-        match: ['doctorate', 'dba', 'digital transformation', 'e-hrm'],
-        html: `<strong>DBA — Digital Transformation · Helwan University</strong> <span class="tl-expand-date">Completed Dec 2023</span>
-          <p>Doctoral research on banking innovation, FinTech, and AI-driven transformation. Thesis: "The Relationship Between E-HRM Systems and Employee Satisfaction in Banking."</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🎓 Doctorate</span><span class="tl-expand-metric">🤖 AI & Banking</span><span class="tl-expand-metric">📖 Published Research</span></div>`
-      },
-      {
-        match: ['mba', 'entrepreneurship', 'startup strategy'],
-        html: `<strong>MBA — Entrepreneurship · Helwan University</strong> <span class="tl-expand-date">Completed May 2019</span>
-          <p>Specialized in startup strategy, product development, and digital finance. Developed a comprehensive business model for FinTech startup growth in the MENA region.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">📈 Startup Strategy</span><span class="tl-expand-metric">💡 Product Dev</span><span class="tl-expand-metric">🌍 MENA Focus</span></div>`
-      },
-      {
-        match: ['bachelor', 'ba,', 'international economics'],
-        html: `<strong>BA — International Economics · Helwan University</strong> <span class="tl-expand-date">Completed May 2014</span>
-          <p>Strong analytical foundation in global finance, macroeconomics, and international trade — essential context for a career at the intersection of banking and technology.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🌐 Global Finance</span><span class="tl-expand-metric">📊 Economics</span></div>`
-      },
-      {
-        match: ['frankfurt', 'digital finance', 'executive program'],
-        html: `<strong>Certified Expert in Digital Finance — Frankfurt School</strong> <span class="tl-expand-date">Aug 2019</span>
-          <p>Rigorous executive program at one of Europe's top business schools. Deep expertise in AI-driven finance, platform economics, and digital banking strategy.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🇩🇪 Frankfurt School</span><span class="tl-expand-metric">🤖 AI Finance</span><span class="tl-expand-metric">🏦 Digital Banking</span></div>`
-      },
-      {
-        match: ['best learner', 'continuous professional', 'growth mindset'],
-        html: `<strong>Best Learner Award — Banque Misr</strong> <span class="tl-expand-date">Dec 2023</span>
-          <p>Recognized by bank leadership for outstanding commitment to continuous professional development and proactively acquiring high-value skills in digital transformation and agile methodologies.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🏆 Bank Recognition</span><span class="tl-expand-metric">📚 Growth Mindset</span></div>`
-      },
-      {
-        match: ['seamless', 'north africa', 'keynote interview'],
-        html: `<strong>Panel Moderator — Seamless North Africa</strong> <span class="tl-expand-date">Sep 2024</span>
-          <p>Moderated 4 panels + 1 keynote interview at the region's premier FinTech conference. Led discussions on digital banking, open innovation, and APIs with leaders from N26, Deutsche Bank, BNP Paribas, Mashreq, and Citi Bank.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🎤 4 Panels + Keynote</span><span class="tl-expand-metric">🏦 Global Bank Leaders</span><span class="tl-expand-metric">🌍 MENA Premier</span></div>`
-      },
-      {
-        match: ['devopsdays', 'ai & devops', 'ai-driven automation'],
-        html: `<strong>Speaker — DevOpsDays Cairo 2025</strong> <span class="tl-expand-date">Sep 2025</span>
-          <p>"AI & DevOps — Powering the Next Wave of Egyptian Fintech": exploring how AI-driven automation and DevOps practices are shaping the future of financial technology in Egypt.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🤖 AI + DevOps</span><span class="tl-expand-metric">🇪🇬 Egyptian FinTech</span></div>`
-      },
-      {
-        match: ['africa fintech forum', '$100 billion', 'digital payments'],
-        html: `<strong>Panel Moderator — Africa FinTech Forum</strong> <span class="tl-expand-date">Jul 2025</span>
-          <p>Moderated a powerhouse panel mapping the road to Egypt's $100 billion digital payments industry. Guided conversation on instant payments and AI-driven security with Banque Misr's Chief Consumer Banking Officer and the CEO of Sahl.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">💰 $100B Payments</span><span class="tl-expand-metric">🤖 AI Security</span><span class="tl-expand-metric">🇪🇬 Egypt Vision</span></div>`
-      },
-      {
-        match: ['techne summit', 'virtual cards', 'swipe smarter'],
-        html: `<strong>Panel Moderator — Techne Summit Alexandria</strong> <span class="tl-expand-date">Oct 2025</span>
-          <p>"Swipe Smarter: Why Virtual Cards Are the Future of Business Payments" — led discussion on how virtual cards redefine business spending, security, and payments with Money Fellows and Paysky leaders.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">💳 Virtual Cards</span><span class="tl-expand-metric">🔒 Payment Security</span></div>`
-      },
-      {
-        match: ['banking & fintech summit', 'traditional vs. digital', 'future of banking'],
-        html: `<strong>Panel Moderator — Banking & Fintech Summit</strong> <span class="tl-expand-date">Oct 2025</span>
-          <p>"Future of Banking in Egypt: Traditional vs. Digital" — moderated alongside leaders from KFH Bank, EFG Holding, and Emirates NBD.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🏦 Banking Future</span><span class="tl-expand-metric">📱 Digital vs Traditional</span></div>`
-      },
-      {
-        match: ['career summit', 'career 180', 'banking economy'],
-        html: `<strong>Panel Moderator — Egypt Career Summit</strong> <span class="tl-expand-date">May 2025</span>
-          <p>"Beyond Transactions: Banking's Role in Shaping the Future Economy" — shared stage with COO of Emirates NBD and Chief Dealer of QNB Egypt.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🌍 Future Economy</span><span class="tl-expand-metric">👥 Next-Gen Leaders</span></div>`
-      },
-      {
-        match: ['techup women', 'data over intuition', 'never go with your gut'],
-        html: `<strong>Expert Mentor — TechUp Women Summit</strong> <span class="tl-expand-date">Oct 2024</span>
-          <p>"Data Over Intuition: Never Go With Your Gut" — deep dive into data-driven decision-making for career growth and leadership effectiveness. Selected as expert mentor for aspiring technology leaders.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">👩‍💻 Women in Tech</span><span class="tl-expand-metric">📊 Data-Driven</span></div>`
-      },
-      {
-        match: ['toastmasters', 'public speaking', 'maadi'],
-        html: `<strong>Leadership & Public Speaking — Maadi Toastmasters</strong>
-          <p>Actively honed public speaking, impromptu communication, and leadership skills within the Toastmasters International framework. Instrumental for developing stage presence for professional speaking engagements.</p>
-          <div class="tl-expand-chips"><span class="tl-expand-metric">🎤 Stage Presence</span><span class="tl-expand-metric">💬 Impromptu</span></div>`
-      },
-      {
-        match: ['leading human', 'second book'],
-        html: `<strong>Book 2 · Leading Human–AI Teams</strong>
-          <p>At Meridian Trust, AI agents investigate cases. Who can act on their findings? <a class="portfolio-link" href="${portfolioBooks.second}">Read the 13 free chapters or download the PDF or EPUB.</a></p>`
-      },
-      {
-        match: ['bilingual executive', 'book', 'published', 'amazon'],
-        html: `<strong>Book 1 · The Bilingual Executive</strong>
-          <p>Explore how a bank changes the way it builds products, manages data and approves decisions. <a class="portfolio-link" href="${portfolioBooks.first}">Open the ten-chapter reading guide and free summary.</a></p>`
-      },
-    ];
-
-    // Fallback by tag category (used when no role-specific match found)
-    const DETAILS = {
-      banking:  '<strong>Banking Career</strong> — 9+ years at Banque Misr spanning business banking, credit analysis, project management, data analytics, and agile delivery. <span class="tl-expand-metric">🏦 Banque Misr</span>',
-      agile:    '<strong>Agile Delivery</strong> — Hybrid Scrum/Kanban framework, flow metrics, delivery predictability. Certified PMP®, CSM, PSM II, PSPO II, PMI-ACP, ICP-ATF. <span class="tl-expand-metric">⚡ 7+ Agile Certs</span>',
-      data:     '<strong>Data & Analytics</strong> — BI dashboards, data governance, analytics platforms. DataCamp certified, CDMP qualified. <span class="tl-expand-metric">📊 BI Leadership</span>',
-      speaking: '<strong>Conference speaker</strong> — 25 speaking sessions across 15 event series, including the 10DX Intelligent Banking Summit, Seamless North Africa, DevOpsDays Cairo and Techne Summit. <a href="/speaking">View the speaking archive →</a>',
-      learning: '<strong>Continuous Learning</strong> — DBA, MBA, BA from Helwan University. Frankfurt School Digital Finance. 20+ certifications. Best Learner Award. <span class="tl-expand-metric">🏆 Best Learner</span>',
-      author:   '<strong>Fintech author, speaker and mentor.</strong> Amr writes The Bilingual Executive and Agile at Work and hosts Fintech Bilinguals. <span class="tl-expand-metric">📚 Author</span>',
-      mentor:   '<strong>Mentorship</strong> — Top 50 ADPList Mentor in Project Management. 2,300+ minutes coaching FinTech, data, and digital transformation professionals. <span class="tl-expand-metric">🏅 Top 50</span>',
-      military: '<strong>Military Service</strong> — Technology Officer at Egyptian Armed Forces. 100% uptime for mission-critical systems. Leadership commendation. <span class="tl-expand-metric">🛡️ 100% Uptime</span>',
-      fintech:  '<strong>FinTech Ecosystem</strong> — 6+ years pro bono consulting for Egyptian FinTech Association. Startup advisory, ecosystem development. <span class="tl-expand-metric">🚀 6+ Years</span>',
-      intern:   '<strong>Foundation Years</strong> — Internships at Nissan, Central Bank of Egypt, Egyptian Exchange, MCDR. Corporate finance, capital markets, regulatory exposure. <span class="tl-expand-metric">🏛️ 4 Institutions</span>',
-    };
 
     // ─── 1. HIDE EXISTING STATIC LINE ───
     const staticLine = tlWrap.querySelector('.tl-line');
@@ -543,11 +354,10 @@
     // ─── 4. FILTER PILLS ───
     const filters = document.createElement('div');
     filters.className = 'tl-filters'; filters.id = 'tlFilters';
-    const filterIcons = { all: '✦', banking: '🏦', agile: '⚡', data: '📊', speaking: '🎤', learning: '🎓', author: '📚', mentor: '🎓', military: '🛡️', fintech: '🚀', intern: '🏛️' };
     ['all', ...Object.keys(TAGS)].forEach(tag => {
       const btn = document.createElement('button');
       btn.className = 'tl-filter-btn' + (tag === 'all' ? ' active' : '');
-      btn.innerHTML = (filterIcons[tag] || '') + ' ' + tag;
+      btn.textContent = tag;
       btn.dataset.filter = tag;
       btn.addEventListener('click', () => { if(window._haptic)window._haptic.tap(); filterTimeline(tag); });
       filters.appendChild(btn);
@@ -565,26 +375,10 @@
     const progressLabel = document.getElementById('tlProgressLabel');
 
     // ─── 6. EXPAND CARDS + MARK ITEMS ───
-    items.forEach((item, idx) => {
-      const tags = item.dataset.tags.split(',');
-      const primaryTag = tags[0];
-      const itemText = item.textContent.toLowerCase();
-
-      // Try role-specific match first
-      let detail = null;
-      for (const role of ROLE_MAP) {
-        if (role.match.some(kw => itemText.includes(kw.toLowerCase()))) {
-          detail = role.html;
-          break;
-        }
-      }
-      // Fallback to tag-based detail
-      if (!detail) detail = DETAILS[primaryTag] || DETAILS.banking;
-
-      const expandDiv = document.createElement('div');
-      expandDiv.className = 'tl-item-expand';
-      expandDiv.innerHTML = `<div class="tl-expand-content">${detail}</div>`;
-      item.appendChild(expandDiv);
+    items.forEach(item => {
+      item.classList.add('tl-enhanced');
+      const expandDiv = item.querySelector('.tl-item-expand');
+      if (!expandDiv) return;
 
       item.addEventListener('click', (e) => {
         if (e.target.closest('a')) return;
@@ -593,8 +387,6 @@
         if (!isOpen) { expandDiv.classList.add('open'); if(window._haptic)window._haptic.expand(); }
         else { if(window._haptic)window._haptic.collapse(); }
       });
-
-      item.classList.add('tl-enhanced');
     });
 
     // ─── 7. ENTRANCE ANIMATION ───
@@ -685,6 +477,8 @@
           item.classList.toggle('filtered-out', !match);
         }
       });
+      // The 3D steps hide the list until someone asks for it.
+      tlWrap.dispatchEvent(new Event('filtered'));
       // Re-trigger entrance for newly visible items
       setTimeout(onScroll, 100);
     }
@@ -737,7 +531,7 @@
     const container = document.getElementById('gbEntries');
     if (!container) return;
     if (entries.length === 0) {
-      container.innerHTML = '<div class="gb-empty">No entries yet — be the first! ✨</div>';
+      container.innerHTML = '<div class="gb-empty">Nobody has signed yet. You can be the first.</div>';
       return;
     }
     container.innerHTML = entries.map(e => {
@@ -756,7 +550,7 @@
   async function renderGBEntriesFromSupabase() {
     const container = document.getElementById('gbEntries');
     if (!container) return;
-    container.innerHTML = '<div class="gb-empty" style="opacity:.5">Loading entries...</div>';
+    container.innerHTML = '<div class="gb-empty">Loading the wall…</div>';
     const entries = await fetchGBEntries();
     renderGBRows(entries);
     if (window._sono) window._sono.guestbookOpen(entries);
@@ -768,17 +562,17 @@
     overlay.addEventListener('click', e => { if(e.target===overlay) closeGuestbook(); });
     overlay.innerHTML = `
       <div class="gb-panel">
-        <div class="gb-title">🌍 Visitor Wall</div>
-        <div class="gb-subtitle">Leave your mark — say hi!</div>
-        <div style="text-align:center"><button type="button" class="gb-globe-btn" id="gbGlobeBtn">🌐 View Globe</button></div>
+        <button type="button" class="gb-close pop-close" onclick="window._closeGuestbook()" aria-label="Close"></button>
+        <h2 class="gb-title">Visitor wall</h2>
+        <p class="gb-subtitle">Pick a symbol, leave your name, and say hello.</p>
         <div class="gb-form" id="gbForm">
           <div class="gb-emoji-row" id="gbEmojiRow"></div>
-          <input class="gb-name-input" id="gbName" placeholder="Your name" maxlength="30">
-          <input class="gb-msg-input" id="gbMsg" placeholder="Quick message (optional)" maxlength="100">
-          <button class="gb-submit" id="gbSubmit" disabled>Sign the Wall</button>
+          <input class="gb-name-input" id="gbName" placeholder="Your name" aria-label="Your name" maxlength="30">
+          <input class="gb-msg-input" id="gbMsg" placeholder="A short message, if you like" aria-label="A short message" maxlength="100">
+          <button class="gb-submit" id="gbSubmit" disabled>Sign the wall</button>
         </div>
+        <button type="button" class="gb-world" id="gbGlobeBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0M3 12h18M12 3c-5 5-5 13 0 18M12 3c5 5 5 13 0 18"/></svg><span><b>See where visitors come from</b><span id="gbGlobeNote">A globe with the latest visits to this site</span></span></button>
         <div class="gb-entries" id="gbEntries"></div>
-        <div class="gb-close" onclick="window._closeGuestbook()">[ ESC or tap to close ]</div>
       </div>`;
     document.body.appendChild(overlay);
 
@@ -795,15 +589,15 @@
       emojiRow.appendChild(btn);
     });
 
-    document.getElementById('gbGlobeBtn').addEventListener('click', function(){
-      var btn=this;
-      if(window._launchGlobe){window._closeGuestbook();setTimeout(window._launchGlobe,300);return;}
-      if(typeof loadGlobe!=='function'){if(window.UniToast)window.UniToast('Globe unavailable');return;}
-      btn.textContent='Loading...';btn.disabled=true;
-      loadGlobe().then(function(){
-        if(window._launchGlobe){window._closeGuestbook();setTimeout(window._launchGlobe,300);}
-        else{btn.textContent='🌐 View Globe';btn.disabled=false;if(window.UniToast)window.UniToast('Globe failed to load');}
-      }).catch(function(){btn.textContent='🌐 View Globe';btn.disabled=false;if(window.UniToast)window.UniToast('Globe failed to load');});
+    document.getElementById('gbGlobeBtn').addEventListener('click', async function() {
+      const note = document.getElementById('gbGlobeNote'), text = note.textContent;
+      note.textContent = 'Opening the globe…';
+      try {
+        if (!window._launchGlobe) await loadGlobe();
+        window._closeGuestbook();
+        setTimeout(window._launchGlobe, 200);
+        note.textContent = text;
+      } catch (e) { note.textContent = 'The globe can’t be opened right now.'; }
     });
 
     const nameInput=document.getElementById('gbName'), submitBtn=document.getElementById('gbSubmit');
@@ -815,7 +609,7 @@
       if (!selectedEmoji || !nameInput.value.trim()) return;
       if (!GB_EMOJIS.includes(selectedEmoji)) return;
       const now = Date.now();
-      if (now - _lastGBSubmit < 30000) { submitBtn.textContent = 'Wait before signing again'; setTimeout(() => { submitBtn.textContent = 'Sign the Wall'; }, 2000); return; }
+      if (now - _lastGBSubmit < 30000) { submitBtn.textContent = 'Wait before signing again'; setTimeout(() => { submitBtn.textContent = 'Sign the wall'; }, 2000); return; }
       submitBtn.disabled = true;
       submitBtn.textContent = 'Signing...';
       const uid = window.AuthManager ? await window.AuthManager.getUid() : null;
@@ -828,7 +622,7 @@
         _lastGBSubmit = Date.now();
         nameInput.value = ''; document.getElementById('gbMsg').value = ''; selectedEmoji = null;
         emojiRow.querySelectorAll('.gb-emoji-btn').forEach(b => b.classList.remove('selected'));
-        submitBtn.textContent = 'Sign the Wall';
+        submitBtn.textContent = 'Sign the wall';
         if (window._sono) window._sono.guestbookSign(entry.emoji);
         await renderGBEntriesFromSupabase();
         spawnBubble(entry.emoji);
@@ -838,7 +632,7 @@
         if (window._game) window._game.unlock('guestbook_signed');
       } else {
         submitBtn.textContent = 'Failed — try again';
-        setTimeout(() => { submitBtn.textContent = 'Sign the Wall'; }, 3000);
+        setTimeout(() => { submitBtn.textContent = 'Sign the wall'; }, 3000);
       }
       updateSubmit();
     });

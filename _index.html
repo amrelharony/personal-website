@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>:where(main img) { max-width: 100%; height: auto }</style>
+    <style>:where(main img) { max-width: 100%; height: auto } @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto } }</style>
     <title>Amr Elharony | Fintech Author, Speaker &amp; Mentor in Egypt</title>
     <meta name="description" content="Meet Amr Elharony, author of The Bilingual Executive and Agile at Work, host of Fintech Bilinguals and a speaker on banking, technology and AI in Egypt.">
     <meta name="author" content="Amr Elharony">
@@ -12,7 +12,7 @@
     <meta name="theme-color" content="#faf9f5">
     <script src="/Js/portfolio-theme.js"></script>
     <link rel="stylesheet" href="/Css/amr-network.css">
-    <link rel="preload" href="/Assets/amr/amr-gaze.webp" as="image" type="image/webp" fetchpriority="low">
+    <link rel="preload" href="/Assets/amr-natural/amr.webp" as="image" type="image/webp" fetchpriority="low">
     <script src="/Js/amr-network.js" defer></script>
     <link rel="icon" type="image/svg+xml" href="/Assets/ae.svg">
     <link rel="alternate" hreflang="en" href="https://amrelharony.com/">
@@ -337,7 +337,13 @@
     <script defer src="/Js/web-analytics.js"></script>
     <link rel="stylesheet" href="/Css/ask-amr.css">
     <link rel="stylesheet" href="/Css/editorial.css">
-    <script defer src="/Js/comic-preview.js"></script>
+    <link rel="stylesheet" href="/Css/popups.css">
+    <script type="module" src="/Js/book-shelf.js"></script>
+    <script type="module" src="/Js/hero-scene.js"></script>
+    <script type="module" src="/Js/voices.js"></script>
+    <script type="module" src="/Js/event-ring.js"></script>
+    <script type="module" src="/Js/career-path.js"></script>
+    <script type="module" src="/Js/quote-wall.js"></script>
 </head>
 
 <body>
@@ -430,24 +436,21 @@
 
     <div data-nosnippet id="shareOverlay" role="dialog" aria-modal="true" aria-label="Share"
         onclick="if(event.target===this)closeShare()">
-        <div class="share-panel" style="position:relative">
-            <button onclick="closeShare()" aria-label="Close"
-                style="position:absolute;top:10px;right:10px;width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--card);color:var(--sub);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;z-index:2;transition:all .3s"
-                onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'"
-                onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--sub)'"><i
-                    class="fa-solid fa-xmark"></i></button>
-            <div class="share-card-preview"><canvas id="shareCanvas" class="share-canvas" width="600" height="340"
-                    aria-hidden="true"></canvas>
-                <div class="share-copied" id="shareCopied">✓ Copied!</div>
+        <div class="share-panel">
+            <button type="button" class="share-close pop-close" onclick="closeShare()" aria-label="Close"></button>
+            <h2 class="share-title">Share this page</h2>
+            <div class="share-card-preview"><canvas id="shareCanvas" class="share-canvas" width="1200" height="675"
+                    role="img" aria-label="A card with the name, the books and the web address of Amr Elharony"></canvas>
+                <div class="share-copied" id="shareCopied" role="status">Copied</div>
             </div>
             <div class="share-tabs" role="tablist" aria-label="Share options">
                 <button class="share-tab active" data-tab="platforms" role="tab" aria-selected="true"
                     aria-controls="share-platforms"><i class="fa-solid fa-share-nodes"
-                        style="margin-right:4px"></i>Share</button>
+                        style="margin-right:6px"></i>Send</button>
                 <button class="share-tab" data-tab="qr" role="tab" aria-selected="false" aria-controls="share-qr"><i
-                        class="fa-solid fa-qrcode" style="margin-right:4px"></i>QR Code</button>
+                        class="fa-solid fa-qrcode" style="margin-right:6px"></i>QR code</button>
                 <button class="share-tab" data-tab="card" role="tab" aria-selected="false" aria-controls="share-card"><i
-                        class="fa-solid fa-download" style="margin-right:4px"></i>Save Card</button>
+                        class="fa-solid fa-download" style="margin-right:6px"></i>Save</button>
             </div>
             <div class="share-platforms share-tab-content active" data-content="platforms" id="share-platforms"
                 role="tabpanel">
@@ -478,11 +481,11 @@
                     </button>
                     <button class="share-plat" data-platform="copy">
                         <div class="share-plat-icon"><i class="fa-solid fa-link"></i></div>
-                        <div class="share-plat-name">Copy Link</div>
+                        <div class="share-plat-name">Copy link</div>
                     </button>
                     <button class="share-plat" data-platform="native">
                         <div class="share-plat-icon"><i class="fa-solid fa-arrow-up-from-bracket"></i></div>
-                        <div class="share-plat-name">More...</div>
+                        <div class="share-plat-name">More</div>
                     </button>
                 </div>
             </div>
@@ -496,15 +499,14 @@
             <div class="share-card-section share-tab-content" data-content="card" id="share-card" role="tabpanel">
                 <div class="share-dl-grid">
                     <button class="share-dl-btn primary" onclick="downloadShareCard()"><i class="fa-solid fa-image"></i>
-                        Save as PNG</button>
+                        Save the card</button>
                     <button class="share-dl-btn" onclick="copyShareImage()"><i class="fa-solid fa-copy"></i> Copy
-                        Image</button>
+                        the card</button>
                 </div>
                 <a href="Assets/Amr_Elharony_Resume.pdf" download class="share-dl-btn share-resume-btn"
                     style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;width:100%;text-decoration:none"><i
-                        class="fa-solid fa-file-pdf"></i> Download Resume</a>
+                        class="fa-solid fa-file-pdf"></i> Download my CV</a>
             </div>
-            <div class="share-close" onclick="closeShare()">[ TAP OR ESC TO CLOSE ]</div>
         </div>
     </div>
 
@@ -541,6 +543,8 @@
     <div data-nosnippet id="gameOverlay" role="dialog" aria-modal="true" aria-label="FinTech Trader game"
         onclick="if(event.target===this)closeGame()">
         <div class="game-win">
+            <button type="button" class="mg-close pop-close" onclick="closeGame()" aria-label="Close"></button>
+            <div class="mg-title-bar"><h2 class="mg-title">FinTech Trader</h2></div>
             <div class="game-hud">
                 <div class="game-hud-item">
                     <div class="game-hud-val" id="hudPortfolio">$0</div>
@@ -571,37 +575,37 @@
             </div>
             <div class="game-msg" id="gameMsg">Collect 💰 coins to grow your portfolio</div>
             <div class="game-hint">Arrow keys · R restart · ESC close</div>
-            <div id="gameTouchHint"
-                style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#58a6ff;padding:8px 14px;text-align:center;opacity:1;transition:opacity 1s">
-                👆 Swipe anywhere to move</div>
-            <div class="game-btns"><button class="game-btn" onclick="restartSnake()">↻ New Trade</button><button
-                    class="game-btn" onclick="closeGame()">✕ Close</button></div>
+            <div id="gameTouchHint" class="game-hint" style="transition:opacity 1s">Swipe anywhere to move</div>
+            <div class="game-btns"><button class="game-btn" onclick="restartSnake()">New trade</button><button
+                    class="game-btn" onclick="closeGame();setTimeout(window._openArcade,300)">All games</button></div>
         </div>
     </div>
     <!-- Keyboard Shortcuts Overlay -->
     <div data-nosnippet id="shortcutOverlay" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts"
         onclick="if(event.target===this)closeShortcuts()">
         <div class="shortcut-panel">
-            <div class="sc-title">⌨️ Keyboard Shortcuts</div>
-            <div class="sc-row"><span class="sc-key">1–6</span><span class="sc-desc">📍 Jump to Sections</span></div>
-            <div class="sc-row"><span class="sc-key">S</span><span class="sc-desc">🔊 Sound On/Off</span></div>
-            <div class="sc-row"><span class="sc-key">G</span><span class="sc-desc">🌍 Guestbook</span></div>
-            <div class="sc-row"><span class="sc-key">A</span><span class="sc-desc">🕹️ Arcade</span></div>
-            <div class="sc-row"><span class="sc-key">T</span><span class="sc-desc">🏆 Trophy Case</span></div>
-            <div class="sc-row"><span class="sc-key">V</span><span class="sc-desc">🎙️ Voice Navigation</span></div>
-            <div class="sc-row"><span class="sc-key">D</span><span class="sc-desc">🌗 Dark / Light Mode</span></div>
-            <div class="sc-row"><span class="sc-key">C</span><span class="sc-desc">🔓 Reveal Contacts</span></div>
-            <div class="sc-row"><span class="sc-key">Z</span><span class="sc-desc">🧘 Zen Mode</span></div>
-            <div class="sc-row"><span class="sc-key">M</span><span class="sc-desc">💚 Matrix Rain</span></div>
-            <div class="sc-row"><span class="sc-key">/</span><span class="sc-desc">💬 Cursor Chat</span></div>
-            <div class="sc-row"><span class="sc-key">`</span><span class="sc-desc">💻 Terminal</span></div>
-            <div class="sc-row"><span class="sc-key">B</span><span class="sc-desc">📰 Articles Feed</span></div>
-            <div class="sc-row"><span class="sc-key">⌘K</span><span class="sc-desc">🔍 Command Palette</span></div>
-            <div class="sc-row"><span class="sc-key">P</span><span class="sc-desc">🔐 Biometric Passkey</span></div>
-            <div class="sc-row"><span class="sc-key">↑↑↓↓</span><span class="sc-desc">🤫 Easter Egg</span></div>
-            <div class="sc-row"><span class="sc-key">?</span><span class="sc-desc">⌨️ This panel</span></div>
-            <div class="sc-row"><span class="sc-key">ESC</span><span class="sc-desc">✕ Close any overlay</span></div>
-            <div class="sc-close" onclick="closeShortcuts()">[ PRESS ? OR ESC TO CLOSE ]</div>
+            <button type="button" class="sc-close pop-close" onclick="closeShortcuts()" aria-label="Close"></button>
+            <h2 class="sc-title">Keyboard shortcuts</h2>
+            <div class="sc-list">
+                <div class="sc-row"><span class="sc-key">1–6</span><span class="sc-desc">Jump to a section</span></div>
+                <div class="sc-row"><span class="sc-key">⌘K</span><span class="sc-desc">Search the site</span></div>
+                <div class="sc-row"><span class="sc-key">D</span><span class="sc-desc">Light or dark</span></div>
+                <div class="sc-row"><span class="sc-key">S</span><span class="sc-desc">Sound on or off</span></div>
+                <div class="sc-row"><span class="sc-key">B</span><span class="sc-desc">Articles</span></div>
+                <div class="sc-row"><span class="sc-key">C</span><span class="sc-desc">Contact details</span></div>
+                <div class="sc-row"><span class="sc-key">G</span><span class="sc-desc">Visitor wall</span></div>
+                <div class="sc-row"><span class="sc-key">A</span><span class="sc-desc">Games</span></div>
+                <div class="sc-row"><span class="sc-key">T</span><span class="sc-desc">Trophy case</span></div>
+                <div class="sc-row"><span class="sc-key">V</span><span class="sc-desc">Move by voice</span></div>
+                <div class="sc-row"><span class="sc-key">Z</span><span class="sc-desc">Quiet mode</span></div>
+                <div class="sc-row"><span class="sc-key">M</span><span class="sc-desc">Matrix rain</span></div>
+                <div class="sc-row"><span class="sc-key">/</span><span class="sc-desc">Write beside your pointer</span></div>
+                <div class="sc-row"><span class="sc-key">`</span><span class="sc-desc">Terminal</span></div>
+                <div class="sc-row"><span class="sc-key">P</span><span class="sc-desc">Passkey</span></div>
+                <div class="sc-row"><span class="sc-key">↑↑↓↓</span><span class="sc-desc">A small secret</span></div>
+                <div class="sc-row"><span class="sc-key">?</span><span class="sc-desc">This list</span></div>
+                <div class="sc-row"><span class="sc-key">Esc</span><span class="sc-desc">Close what is open</span></div>
+            </div>
         </div>
     </div>
     <!-- Trophy Case Overlay -->
@@ -715,6 +719,7 @@
                             </div>
                         </div>
                     </div>
+                    <div class="hero-scene" id="heroScene" aria-hidden="true"></div>
                     <div class="qb" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
                         <path d="M1 1h5v5H1zm9 0h5v5h-5zM1 10h5v5H1zm8-1h2v3h4m-5 1v2m4-6h1m-2 6h2"/>
                     </svg><span>QR</span></div>
@@ -730,7 +735,7 @@
             <article class="book-cell">
                 <a href="https://bilingualexecutive.amrelharony.com/the-bilingual-executive/" target="_blank" rel="noopener" class="lk rv book-link">
                     <div class="ls"></div><div class="lm"></div>
-                    <div class="li"><img src="Assets/the-bilingual-executive.png" width="55" height="88" loading="lazy" decoding="async" alt=""></div>
+                    <div class="li" data-book-art="bilingual"><img src="/Assets/books/bilingual-front-small.webp" width="336" height="480" loading="lazy" decoding="async" alt=""></div>
                     <div class="lb">
                         <div class="book-label">Book 01</div>
                         <h3 class="lt">The Bilingual Executive</h3>
@@ -738,12 +743,12 @@
                     </div>
                     <div class="la" aria-hidden="true">↗</div>
                 </a>
-                <button type="button" hidden class="book-action" id="badge3dPreview" aria-label="3D preview of The Bilingual Executive">3D preview</button>
+                <button type="button" hidden class="book-action" aria-label="Open The Bilingual Executive in 3D" aria-haspopup="dialog" data-book-open="bilingual">Open in 3D</button>
             </article>
             <article class="book-cell">
                 <a href="https://bilingualexecutive.amrelharony.com/human-ai/" target="_blank" rel="noopener" class="lk rv book-link">
                     <div class="ls"></div><div class="lm"></div>
-                    <div class="li"><img src="Assets/leading-human-ai-teams.jpg" width="55" height="88" loading="lazy" decoding="async" alt=""></div>
+                    <div class="li" data-book-art="human-ai"><img src="/Assets/books/human-ai-front-small.webp" width="300" height="480" loading="lazy" decoding="async" alt=""></div>
                     <div class="lb">
                         <div class="book-label">Book 02</div>
                         <h3 class="lt">Leading Human–AI Teams</h3>
@@ -751,22 +756,24 @@
                     </div>
                     <div class="la" aria-hidden="true">↗</div>
                 </a>
-                <a class="book-action" href="https://www.amazon.com/dp/B0HX13K5TC" target="_blank" rel="noopener noreferrer" aria-label="Leading Human–AI Teams on Amazon, opens in a new tab">Amazon ↗</a>
+                <a class="book-store" href="https://www.amazon.com/dp/B0HX13K5TC" target="_blank" rel="noopener noreferrer" aria-label="Leading Human–AI Teams on Amazon, opens in a new tab">Amazon ↗</a>
+                <button type="button" hidden class="book-action" aria-label="Open Leading Human–AI Teams in 3D" aria-haspopup="dialog" data-book-open="human-ai">Open in 3D</button>
             </article>
             <article class="book-cell">
                 <a href="https://agile.amrelharony.com/book" class="agile-volume">
-                    <div class="comic-art"><img src="/Assets/agile-at-work.webp" width="540" height="540" loading="lazy" alt=""></div>
+                    <div class="comic-art" data-book-art="agile-1"><img src="/Assets/books/agile-1-front-small.webp" width="440" height="440" loading="lazy" alt=""></div>
                     <span><span class="book-label">Vol. 1 · Comics</span><strong>Agile at Work</strong></span>
                 </a>
                 <a class="book-store" href="https://www.amazon.com/dp/B0HWR9FNDK" target="_blank" rel="noopener noreferrer" aria-label="Agile at Work, Volume 1 on Amazon, opens in a new tab">Amazon ↗</a>
-                <button type="button" hidden class="book-action" aria-label="3D preview of Agile at Work, Volume 1" aria-haspopup="dialog" data-comic-preview>3D preview</button>
+                <button type="button" hidden class="book-action" aria-label="Open Agile at Work, Volume 1 in 3D" aria-haspopup="dialog" data-book-open="agile-1">Open in 3D</button>
             </article>
             <article class="book-cell">
                 <a href="/books#agile-volume-2" class="agile-volume">
-                    <div class="comic-art"><img src="/Assets/agile-at-work-vol-2.jpg" width="2550" height="2550" loading="lazy" alt=""></div>
+                    <div class="comic-art" data-book-art="agile-2"><img src="/Assets/books/agile-2-front-small.webp" width="440" height="440" loading="lazy" alt=""></div>
                     <span><span class="book-label">Vol. 2 · Comics</span><strong>Who Invited AI to the Standup?</strong><span>AI and teamwork</span></span>
                 </a>
-                <a class="book-action" href="/books#team-exercise">Team exercise&nbsp;→</a>
+                <a class="book-store" href="/books#team-exercise">Team exercise&nbsp;→</a>
+                <button type="button" hidden class="book-action" aria-label="Open Agile at Work, Volume 2 in 3D" aria-haspopup="dialog" data-book-open="agile-2">Open in 3D</button>
             </article>
         </div>
         <p class="profile-note"><a href="/agentic-banking">Where should an AI agent stop? Try the banking case and review time calculator →</a></p>
@@ -775,6 +782,9 @@
             <h2 class="ndt">Fintech Bilinguals &amp; mentoring</h2>
             <div class="ndl"></div>
         </div>
+        <figure class="voices" id="voices" hidden>
+            <div class="voices-view" aria-hidden="true"></div>
+        </figure>
         <div class="community-row">
             <section class="podcast-feature" id="podcast" aria-labelledby="podcastHeading">
                 <p class="book-label">Hosted by Amr Elharony</p>
@@ -816,6 +826,16 @@
         <p class="profile-note"><a href="/mentoring">Explore mentoring →</a><a href="https://adplist.org/mentors/amr-elharony" rel="me">ADPList profile ↗</a></p>
 
         <section class="tour" aria-labelledby="tourTitle">
+            <!-- Js/event-ring.js fills this from the event buttons below. After changing them, run scripts/bake-art.mjs. -->
+            <figure class="event-ring" id="event-ring" hidden>
+                <div class="ring-view" aria-hidden="true"></div>
+                <figcaption>
+                    <button type="button" data-turn="-1" aria-label="Previous event">←</button>
+                    <span class="ring-words" aria-live="polite"><strong></strong><span></span></span>
+                    <button type="button" data-turn="1" aria-label="Next event">→</button>
+                    <button type="button" class="ring-open"></button>
+                </figcaption>
+            </figure>
             <div class="tour-photo">
                 <a href="/speaking#the-agentic-bank"><img src="Assets/Confs/2026-devopsdays.jpg" width="1280" height="853" loading="lazy" alt="Explore the latest sessions, including The Agentic Bank at DevOpsDays Cairo"></a>
             </div>
@@ -893,120 +913,259 @@
             <h2 class="ndt">Professional experience</h2>
             <div class="ndl"></div>
         </div>
-        <div class="tl-wrap rv">
+        <div class="career">
+        <figure class="career-path" id="career-path" hidden>
+            <div class="path-years" role="group" aria-label="Choose a stage of Amr’s career"></div>
+            <div class="path-view" aria-hidden="true"></div>
+            <div class="path-turn">
+                <button type="button" data-turn="1">← Earlier</button>
+                <span></span>
+                <button type="button" data-turn="-1">Later →</button>
+            </div>
+            <div class="path-card">
+                <p class="path-when"></p>
+                <div class="path-detail" aria-live="polite"></div>
+                <div class="path-things" role="group" aria-label="On this step"></div>
+            </div>
+            <button type="button" class="path-list" aria-expanded="false" aria-controls="career-list">Show everything as a list</button>
+        </figure>
+        <!-- Js/career-path.js shows these entries as 3D objects. data-object names one in Js/career-objects-3d.js. -->
+        <div class="tl-wrap rv" id="career-list">
             <div class="tl-line"></div>
             <div class="tl-item tl-era">
                 <div class="tl-dot" style="border-color:var(--accent);"></div>
                 <div class="tl-yr">2026</div>
-                <div class="tl-txt"><strong>Author, Founder & Data Leader</strong></div>
+                <div class="tl-txt"><strong>Author, Founder &amp; Data Leader</strong></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="hourglass" data-name="Scrum Master">
+                <div class="tl-dot"></div>
+                <div class="tl-txt">Scrum Master at Banque Misr, supporting data analytics teams with agile delivery.</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Scrum Master, Banque Misr</strong> <span class="tl-expand-date">May 2025 – Present</span>
+                    <p>Works between the technical data teams and business stakeholders, and turns strategic goals into work the team can act on.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Hybrid Scrum/Kanban</span><span class="tl-expand-metric">Flow Metrics</span><span class="tl-expand-metric">PMP® + PSM II + ICP-ATF</span></div>
+                </div></div>
+            </div>
+            <div class="tl-item tl-sub" data-object="lectern" data-name="Talks and panels">
                 <div class="tl-dot"></div>
                 <div class="tl-txt"><a class="portfolio-link" href="/speaking#sessions-2026">Nine panels and two talks</a> on banking, AI and careers across seven events from August to December.</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Eleven sessions on stage</strong> <span class="tl-expand-date">Aug – Dec 2026</span>
+                    <p>Presented The Agentic Bank at DevOpsDays Cairo and Fintech Hiring in the AI Era at the 25th ITIDA Employment Fair.</p>
+                    <p>Five discussions at the 10DX Intelligent Banking Summit covered AI in production, inclusion, banking competition, payments and security. <a class="portfolio-link" href="/speaking#sessions-2026">Browse all 11 sessions</a></p>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="book1" data-name="The Bilingual Executive">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Scrum Master at Banque Misr, supporting data analytics teams with agile delivery.
-                </div>
+                <div class="tl-txt">Published <strong>"The Bilingual Executive"</strong> (print, ebook &amp; audiobook), launched at the Greek Campus</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Book 1: The Bilingual Executive</strong> <span class="tl-expand-date">2026</span>
+                    <p>Explore how a bank changes the way it builds products, manages data and approves decisions. <a class="portfolio-link" href="https://bilingualexecutive.amrelharony.com/the-bilingual-executive/">Open the ten-chapter reading guide and free summary</a></p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Print</span><span class="tl-expand-metric">Ebook</span><span class="tl-expand-metric">Audiobook</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
-                <div class="tl-dot"></div>
-                <div class="tl-txt">Published <strong>"The Bilingual Executive"</strong> (print, ebook & audiobook),
-                    launched at the Greek Campus</div>
-            </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="book2" data-name="Leading Human–AI Teams">
                 <div class="tl-dot"></div>
                 <div class="tl-txt">Wrote <a class="portfolio-link" href="https://bilingualexecutive.amrelharony.com/human-ai/">Leading Human–AI Teams</a>, the second book in the series, with 13 free chapters.</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Book 2: Leading Human–AI Teams</strong> <span class="tl-expand-date">2026</span>
+                    <p>At Meridian Trust, AI agents investigate cases. Who can act on their findings? <a class="portfolio-link" href="https://bilingualexecutive.amrelharony.com/human-ai/">Read the 13 free chapters or download the PDF or EPUB</a></p>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="podcast" data-name="Fintech Bilinguals">
                 <div class="tl-dot"></div>
                 <div class="tl-txt">Founder and host of <strong>Fintech Bilinguals</strong>, a Cairo community for banking and technology professionals.</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Founder and host, Fintech Bilinguals</strong> <span class="tl-expand-date">Feb 2026 – Present</span>
+                    <p>Amr interviews people who build and run financial services about the decisions they make across banking and technology teams.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Interview host</span><span class="tl-expand-metric">Bilingual</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="database" data-name="Data management (CDMP)">
                 <div class="tl-dot"></div>
                 <div class="tl-txt">Certified Data Management Professional (CDMP)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Certified Data Management Professional</strong> <span class="tl-expand-date">DAMA · 2026</span>
+                    <p>The certificate covers how an organisation governs, models and looks after its data. <a class="portfolio-link" href="#secCerts">See all certifications</a></p>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="star" data-name="Certified ScrumMaster">
                 <div class="tl-dot"></div>
                 <div class="tl-txt">Certified ScrumMaster (CSM) — Scrum Alliance</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Certified ScrumMaster</strong> <span class="tl-expand-date">Scrum Alliance · 2026</span>
+                    <p>Adds Scrum Alliance to the agile certifications from Scrum.org, Scaled Agile, PMI and ICAgile. <a class="portfolio-link" href="#secCerts">See all certifications</a></p>
+                </div></div>
             </div>
-
             <div class="tl-item tl-era">
                 <div class="tl-dot" style="border-color:var(--accent2);"></div>
                 <div class="tl-yr">2025</div>
-                <div class="tl-txt"><strong>Agile Mastery & Industry Voice</strong></div>
+                <div class="tl-txt"><strong>Agile Mastery &amp; Industry Voice</strong></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="board" data-name="Scrum and Kanban">
                 <div class="tl-dot"></div>
                 <div class="tl-txt">Championed hybrid Scrum/Kanban framework for data analytics at Banque Misr</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>A hybrid Scrum and Kanban framework</strong> <span class="tl-expand-date">Banque Misr · from May 2025</span>
+                    <p>Championed the framework for the data analytics team, using flow metrics to find and remove bottlenecks and make delivery more predictable.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Agile Methodologies</span><span class="tl-expand-metric">Servant Leadership</span><span class="tl-expand-metric">Flow Metrics</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="medals" data-name="Seven certifications">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Earned <strong>SAFe® 6 SM, PSM II, PSPO II, PSK I, PMI-ACP, ICAgile-ATF</strong>,
-                    Jira Cloud Management</div>
+                <div class="tl-txt">Earned <strong>SAFe® 6 SM, PSM II, PSPO II, PSK I, PMI-ACP, ICAgile-ATF</strong>, Jira Cloud Management</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Seven certifications in one year</strong> <span class="tl-expand-date">2025</span>
+                    <p>SAFe® 6 Scrum Master, PSM II, PSPO II, PSK I, PMI-ACP, ICAgile Agile Team Facilitation and Jira Cloud Management. <a class="portfolio-link" href="#secCerts">See all certifications</a></p>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="microphone" data-name="Panels and keynotes">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Panels & keynotes at <strong>Techne Summit, DevOpsDays Cairo, Africa FinTech
-                        Forum</strong></div>
+                <div class="tl-txt">Panels &amp; keynotes at Techne Summit, DevOpsDays Cairo, Africa FinTech Forum</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Panels and keynotes</strong> <span class="tl-expand-date">Jul – Oct 2025</span>
+                    <p>Moderated at Africa FinTech Forum on Egypt’s $100 billion digital payments industry, and at Techne Summit Alexandria on virtual cards.</p>
+                    <p>Spoke at DevOpsDays Cairo on AI and DevOps in Egyptian fintech. <a class="portfolio-link" href="/speaking#sessions">See the photos</a></p>
+                </div></div>
             </div>
-
             <div class="tl-item tl-era">
-                <div class="tl-dot" style="border-color:var(--accent3);"></div>
+                <div class="tl-dot" style="border-color:#d6a43c;"></div>
                 <div class="tl-yr">2023–24</div>
-                <div class="tl-txt"><strong>Doctorate & The Data Pivot</strong></div>
+                <div class="tl-txt"><strong>Doctorate &amp; The Data Pivot</strong></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="cap" data-name="Doctorate">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Earned <strong>Doctorate (DBA)</strong> in Digital Transformation — Helwan
-                    University</div>
+                <div class="tl-txt">Earned <strong>Doctorate (DBA) in Digital Transformation</strong> — Helwan University</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Doctorate in Digital Transformation</strong> <span class="tl-expand-date">Helwan University · Dec 2023</span>
+                    <p>Doctoral research on banking innovation, fintech and AI-driven transformation. The thesis is “The Relationship Between E-HRM Systems and Employee Satisfaction in Banking.”</p>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="bars" data-name="Data analyst">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Pivoted to Corporate Banking Data Analyst at Banque Misr + Datacamp Pro
-                    certification</div>
+                <div class="tl-txt">Pivoted to <strong>Corporate Banking Data Analyst</strong> at Banque Misr + Datacamp Pro certification</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Corporate Banking Data Analyst, Banque Misr</strong> <span class="tl-expand-date">Jun 2021 – May 2025</span>
+                    <p>Moved from project management into a hands-on data role to learn the bank’s core data.</p>
+                    <p>Designed and delivered BI reports and dashboards for senior leadership that influenced corporate banking strategy.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">BI Dashboards</span><span class="tl-expand-metric">DataCamp Certified</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="bubbles" data-name="Mentoring">
                 <div class="tl-dot"></div>
-                <div class="tl-txt"><strong>2,240+ coaching minutes</strong> as ADPList Top Mentor · Won Banque Misr
-                    "Best Learner Award"</div>
+                <div class="tl-txt">2,300+ coaching minutes as ADPList Top Mentor</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Leadership and technology mentor, ADPList</strong> <span class="tl-expand-date">Oct 2023 – Present</span>
+                    <p>A Top 50 Mentor in Project Management on ADPList, with 2,300+ minutes of coaching for people in fintech, data and digital transformation. <a class="portfolio-link" href="/mentoring">Explore mentoring</a></p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Top 50 PM Mentor</span><span class="tl-expand-metric">2,300+ Minutes</span></div>
+                </div></div>
             </div>
-
+            <div class="tl-item tl-sub" data-object="trophy" data-name="Best Learner Award">
+                <div class="tl-dot"></div>
+                <div class="tl-txt">Won Banque Misr "Best Learner Award"</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Best Learner Award, Banque Misr</strong> <span class="tl-expand-date">Dec 2023</span>
+                    <p>Bank leadership recognised a commitment to continuous learning in digital transformation and agile methods.</p>
+                </div></div>
+            </div>
             <div class="tl-item tl-era">
-                <div class="tl-dot" style="border-color:#eab308;"></div>
+                <div class="tl-dot" style="border-color:#7f77dd;"></div>
                 <div class="tl-yr">2019–22</div>
-                <div class="tl-txt"><strong>Project Management & FinTech Foundations</strong></div>
+                <div class="tl-txt"><strong>Project Management &amp; FinTech Foundations</strong></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="certificate" data-name="Banking projects">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Managed complex banking projects at Banque Misr · Earned <strong>PMP</strong> (Sep
-                    2022)</div>
+                <div class="tl-txt">Managed complex banking projects at Banque Misr · Earned <strong>PMP</strong> (Sep 2022)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Project Management Professional, Banque Misr</strong> <span class="tl-expand-date">Feb 2020 – Jun 2021</span>
+                    <p>Led complex, cross-functional banking projects from start to finish, managing scope, schedule and budget in a regulated bank.</p>
+                    <p>Data integrity turned out to decide whether projects succeeded, which led to the move into data analytics.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">PMP® Certified</span><span class="tl-expand-metric">Cross-Functional Delivery</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="coins" data-name="Digital finance">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">Certified Expert in Digital Finance — Frankfurt School of Finance & Management</div>
+                <div class="tl-txt"><strong>Certified Expert in Digital Finance</strong> — Frankfurt School of Finance &amp; Management</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Certified Expert in Digital Finance</strong> <span class="tl-expand-date">Frankfurt School · Aug 2019</span>
+                    <p>An executive programme on AI-driven finance, platform economics and digital banking strategy.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">AI Finance</span><span class="tl-expand-metric">Digital Banking</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="rocket" data-name="Fintech advisor">
                 <div class="tl-dot"></div>
-                <div class="tl-txt"><strong>MBA in Entrepreneurship</strong> (2019) · Pro bono consulting for Egyptian
-                    FinTech Association</div>
+                <div class="tl-txt">Pro bono consulting for Egyptian FinTech Association</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Fintech consultant (pro bono), EFA</strong> <span class="tl-expand-date">Oct 2019 – Present</span>
+                    <p>Advises Egyptian fintech startups on going to market, testing business models and regulatory compliance.</p>
+                    <p>Runs industry roundtables that bring startups, banks and investors together.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Startup Advisory</span><span class="tl-expand-metric">Pro Bono</span></div>
+                </div></div>
             </div>
-
+            <div class="tl-item tl-sub" data-object="briefcase" data-name="MBA">
+                <div class="tl-dot"></div>
+                <div class="tl-txt"><strong>MBA in Entrepreneurship</strong> (2019)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>MBA in Entrepreneurship</strong> <span class="tl-expand-date">Helwan University · May 2019</span>
+                    <p>Specialised in startup strategy, product development and digital finance, with a business model for fintech startup growth in the MENA region.</p>
+                </div></div>
+            </div>
+            <div class="tl-item tl-era">
+                <div class="tl-dot" style="border-color:#4d9a8b;"></div>
+                <div class="tl-yr">2016–19</div>
+                <div class="tl-txt"><strong>Business Banking &amp; Credit</strong></div>
+            </div>
+            <div class="tl-item tl-sub" data-object="scales" data-name="Credit analyst">
+                <div class="tl-dot"></div>
+                <div class="tl-txt"><strong>SMEs Credit Analyst</strong> at Banque Misr (2017–2020)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>SMEs Credit Analyst, Banque Misr</strong> <span class="tl-expand-date">Nov 2017 – Feb 2020</span>
+                    <p>Assessed the financial health of corporate clients, managed portfolio risk and recommended lending decisions.</p>
+                    <p>Learning what drives a client’s business became useful later in technology delivery.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Credit Risk Analysis</span><span class="tl-expand-metric">Financial Statements</span></div>
+                </div></div>
+            </div>
+            <div class="tl-item tl-sub" data-object="shop" data-name="Business banking">
+                <div class="tl-dot"></div>
+                <div class="tl-txt"><strong>Business Banking Officer</strong> at Banque Misr (2016–2017)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Business Banking Officer, Banque Misr</strong> <span class="tl-expand-date">Nov 2016 – Nov 2017</span>
+                    <p>Advised a varied portfolio of business clients on their finances as an Accredited Small Business Consultant.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Client Advisory</span><span class="tl-expand-metric">SME Portfolio</span></div>
+                </div></div>
+            </div>
             <div class="tl-item tl-era">
                 <div class="tl-dot" style="border-color:#22c55e;"></div>
                 <div class="tl-yr">2014–16</div>
-                <div class="tl-txt"><strong>Security & Economic Roots</strong></div>
+                <div class="tl-txt"><strong>Security &amp; Economic Roots</strong></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="shield" data-name="Digital security">
                 <div class="tl-dot"></div>
-                <div class="tl-txt">IT Officer — Egyptian Armed Forces, commanding digital security operations
-                    (2015–2016)</div>
+                <div class="tl-txt">IT Officer — Egyptian Armed Forces, commanding digital security operations (2015–2016)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Technology Officer, Egyptian Armed Forces</strong> <span class="tl-expand-date">Jan 2015 – Mar 2016</span>
+                    <p>Commanded IT and digital security operations for a mission-critical unit, with 100% uptime of its vital systems.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">100% Uptime</span><span class="tl-expand-metric">Leadership Commendation</span></div>
+                </div></div>
             </div>
-            <div class="tl-item tl-sub">
+            <div class="tl-item tl-sub" data-object="bank" data-name="Internships">
                 <div class="tl-dot"></div>
-                <div class="tl-txt"><strong>BA in International Economics</strong> — Helwan University (2014) ·
-                    Internships at Central Bank of Egypt, EGX, Nissan</div>
+                <div class="tl-txt">Internships at Central Bank of Egypt, EGX, Nissan</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>Finance and banking internships</strong> <span class="tl-expand-date">Jul 2011 – Jul 2014</span>
+                    <p>Hands-on experience of corporate finance, capital markets and regulatory supervision at four institutions.</p>
+                    <div class="tl-expand-chips"><span class="tl-expand-metric">Central Bank of Egypt</span><span class="tl-expand-metric">Egyptian Exchange</span><span class="tl-expand-metric">MCDR</span><span class="tl-expand-metric">Nissan</span></div>
+                </div></div>
             </div>
+            <div class="tl-item tl-sub" data-object="globe" data-name="Economics degree">
+                <div class="tl-dot"></div>
+                <div class="tl-txt"><strong>BA in International Economics</strong> — Helwan University (2014)</div>
+                <div class="tl-item-expand"><div class="tl-expand-content">
+                    <strong>BA in International Economics</strong> <span class="tl-expand-date">Helwan University · May 2014</span>
+                    <p>A grounding in global finance, macroeconomics and international trade.</p>
+                </div></div>
+            </div>
+        </div>
         </div>
 
         <!-- Skills Cloud -->
@@ -1021,7 +1180,7 @@
             <div class="sk-card" data-sk-cat="0" data-sk-accent="var(--accent)">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">🎯</span>
+                    <span class="sk-icon" style="--medal:24"></span>
                     <span class="sk-title">Executive Leadership</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1045,7 +1204,7 @@
             <div class="sk-card" data-sk-cat="1" data-sk-accent="var(--accent2)">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">⚡</span>
+                    <span class="sk-icon" style="--medal:25"></span>
                     <span class="sk-title">FinTech & Data</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1066,7 +1225,7 @@
             <div class="sk-card" data-sk-cat="2" data-sk-accent="var(--accent3)">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">🚀</span>
+                    <span class="sk-icon" style="--medal:26"></span>
                     <span class="sk-title">Agile Delivery</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1081,7 +1240,7 @@
             <div class="sk-card" data-sk-cat="3" data-sk-accent="#eab308">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">🏦</span>
+                    <span class="sk-icon" style="--medal:27"></span>
                     <span class="sk-title">Core Banking</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1106,7 +1265,7 @@
             <div class="sk-card" data-sk-cat="4" data-sk-accent="#22c55e">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">📊</span>
+                    <span class="sk-icon" style="--medal:28"></span>
                     <span class="sk-title">Market Strategy</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1122,7 +1281,7 @@
             <div class="sk-card" data-sk-cat="5" data-sk-accent="#f472b6">
                 <div class="sk-card-glow"></div>
                 <div class="sk-card-header">
-                    <span class="sk-icon">🛠️</span>
+                    <span class="sk-icon" style="--medal:29"></span>
                     <span class="sk-title">Technical Stack</span>
                     <span class="sk-chevron"><i class="fa-solid fa-chevron-down"></i></span>
                 </div>
@@ -1150,167 +1309,168 @@
             <h2 class="ndt">Certifications</h2>
             <div class="ndl"></div>
         </div>
+        <!-- --medal is a place in Assets/medals.webp, which scripts/bake-art.mjs draws. -->
         <div class="cert-grid" id="certGrid">
             <a href="https://www.credly.com/badges/eec32200-0842-43d7-8ba5-336367850fd3" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🎯</div>
+                <div class="cert-icon" style="--medal:0"></div>
                 <div class="cert-name"><strong>PMP</strong>Project Management</div>
                 <div class="cert-org">PMI · 2022</div>
             </a>
             <a href="https://www.credly.com/badges/5d2548d0-8425-4d55-8ed6-d0f32095c1c8" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🔄</div>
+                <div class="cert-icon" style="--medal:1"></div>
                 <div class="cert-name"><strong>SAFe® 6 SM</strong>Scrum Master</div>
                 <div class="cert-org">Scaled Agile · 2025</div>
             </a>
             <a href="https://badgecert.com/bc/html/groupbadges.html?k=TGJzT253UnJISFp6cEFHclV2TEpzams0cTkybW0yb2Q"
                 target="_blank" rel="noopener" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🏅</div>
+                <div class="cert-icon" style="--medal:2"></div>
                 <div class="cert-name"><strong>CSM</strong>Certified ScrumMaster</div>
                 <div class="cert-org">Scrum Alliance · 2026</div>
             </a>
             <a href="https://www.credly.com/badges/72258978-34b5-498b-b79b-d5c1f1bf26fe" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📋</div>
+                <div class="cert-icon" style="--medal:3"></div>
                 <div class="cert-name"><strong>PSM II</strong>Pro Scrum Master</div>
                 <div class="cert-org">Scrum.org · 2025</div>
             </a>
             <a href="https://www.credly.com/badges/beca0beb-d17d-4856-80ff-9fb770aa3478" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📦</div>
+                <div class="cert-icon" style="--medal:4"></div>
                 <div class="cert-name"><strong>PSPO II</strong>Product Owner</div>
                 <div class="cert-org">Scrum.org · 2025</div>
             </a>
             <a href="https://www.credly.com/badges/ffebe8e4-ee4f-44bc-b8c2-b91659b128e7" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📊</div>
+                <div class="cert-icon" style="--medal:5"></div>
                 <div class="cert-name"><strong>PMI-ACP</strong>Agile Certified</div>
                 <div class="cert-org">PMI · 2025</div>
             </a>
             <a href="https://www.credly.com/badges/c8e9e735-7e32-4947-baec-3df79627af6e" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🧠</div>
+                <div class="cert-icon" style="--medal:6"></div>
                 <div class="cert-name"><strong>PSK I</strong>Scrum + Kanban</div>
                 <div class="cert-org">Scrum.org · 2025</div>
             </a>
             <a href="https://www.credly.com/badges/a7f59e05-13a7-4de2-aa0a-577d2d3be6e6" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🏗️</div>
+                <div class="cert-icon" style="--medal:7"></div>
                 <div class="cert-name"><strong>ICAgile ATF</strong>Agile Team Facilit.</div>
                 <div class="cert-org">ICAgile · 2025</div>
             </a>
             <a href="https://certificates.cdmp.info/3bb25e30-c242-47b5-a3ae-d972fb8b7ee1" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">💾</div>
+                <div class="cert-icon" style="--medal:8"></div>
                 <div class="cert-name"><strong>CDMP</strong>Data Management</div>
                 <div class="cert-org">DAMA · 2026</div>
             </a>
             <a href="Assets/Certs/Certified%20Expert%20in%20Digital%20Finance.png" target="_blank" rel="noopener" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🏦</div>
+                <div class="cert-icon" style="--medal:9"></div>
                 <div class="cert-name"><strong>CEDF</strong>Digital Finance</div>
                 <div class="cert-org">Frankfurt School · 2019</div>
             </a>
             <a href="https://www.datacamp.com/certificate/DA0026927366011" target="_blank" rel="noopener"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📈</div>
+                <div class="cert-icon" style="--medal:10"></div>
                 <div class="cert-name"><strong>Datacamp Pro</strong>Data Analyst</div>
                 <div class="cert-org">Datacamp · 2023</div>
             </a>
             <a href="https://cp.certmetrics.com/atlassian/en/public/badge/c?id=5ecee96d9286180c30565dce&ccat=30&date=2025-11-2"
                 target="_blank" rel="noopener" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">⚙️</div>
+                <div class="cert-icon" style="--medal:11"></div>
                 <div class="cert-name"><strong>Jira Cloud</strong>Management</div>
                 <div class="cert-org">Atlassian · 2025</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/DBA.png" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🎓</div>
+                <div class="cert-icon" style="--medal:12"></div>
                 <div class="cert-name"><strong>DBA</strong>Digital Transform.</div>
                 <div class="cert-org">Helwan Univ. · 2023</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/MBA.png" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">💼</div>
+                <div class="cert-icon" style="--medal:13"></div>
                 <div class="cert-name"><strong>MBA</strong>Entrepreneurship</div>
                 <div class="cert-org">2019</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/BA.png" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🌍</div>
+                <div class="cert-icon" style="--medal:14"></div>
                 <div class="cert-name"><strong>BA</strong>Intl. Economics</div>
                 <div class="cert-org">Helwan Univ. · 2014</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Investor Relationship Manager.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📊</div>
+                <div class="cert-icon" style="--medal:15"></div>
                 <div class="cert-name"><strong>Investor Relations</strong>Program</div>
                 <div class="cert-org">FRA · May 2014</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/The Innovation Program.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">💡</div>
+                <div class="cert-icon" style="--medal:16"></div>
                 <div class="cert-name"><strong>Innovation</strong>Program</div>
                 <div class="cert-org">AMIDEAST · Jul 2024</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Best Practices In International Markets.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🌐</div>
+                <div class="cert-icon" style="--medal:17"></div>
                 <div class="cert-name"><strong>Best Practices</strong>Intl. Markets</div>
                 <div class="cert-org">Feb 2021</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Bank Treasury Opertaions.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🏛️</div>
+                <div class="cert-icon" style="--medal:18"></div>
                 <div class="cert-name"><strong>Treasury Ops</strong>Bank Operations</div>
                 <div class="cert-org">Apr 2013</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Credit Course.png" class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">💳</div>
+                <div class="cert-icon" style="--medal:19"></div>
                 <div class="cert-name"><strong>Credit</strong>Course</div>
                 <div class="cert-org">Feb 2018</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/EBRD Green Finance Academy.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🌿</div>
+                <div class="cert-icon" style="--medal:20"></div>
                 <div class="cert-name"><strong>Green Finance</strong>EBRD Academy</div>
                 <div class="cert-org">Dec 2013</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/The Professional Trainer.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">🎤</div>
+                <div class="cert-icon" style="--medal:21"></div>
                 <div class="cert-name"><strong>Prof. Trainer</strong>Certified</div>
                 <div class="cert-org">Aug 2023</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Accredited SME Consultant.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📐</div>
+                <div class="cert-icon" style="--medal:22"></div>
                 <div class="cert-name"><strong>SME Consultant</strong>Accredited</div>
                 <div class="cert-org">Jun 2018</div>
             </a>
             <a href="javascript:void(0)" data-cert-img="Assets/Certs/Data Analysis Professional.png"
                 class="cert-card sa sa-scale">
                 <div class="cert-verify"><i class="fa-solid fa-check"></i></div>
-                <div class="cert-icon">📉</div>
+                <div class="cert-icon" style="--medal:23"></div>
                 <div class="cert-name"><strong>Data Analysis</strong>Professional</div>
                 <div class="cert-org">Feb 2023</div>
             </a>
@@ -1324,6 +1484,16 @@
         </div>
         <div class="tc-section">
             <div class="tc-cats" id="tcCats"></div>
+            <figure class="quote-wall" id="quote-wall" hidden>
+                <div class="wall-view" aria-hidden="true"></div>
+                <div class="wall-controls" role="group" aria-label="Browse the recommendations">
+                    <button type="button" data-turn="-1" aria-label="Previous recommendation">←</button>
+                    <input type="range" min="0" value="0" step="1" aria-label="Recommendation">
+                    <button type="button" data-turn="1" aria-label="Next recommendation">→</button>
+                    <output></output>
+                </div>
+                <figcaption aria-live="polite"></figcaption>
+            </figure>
             <div class="tc-viewport" id="tcViewport">
                 <div class="tc-track" id="tcTrack"></div>
             </div>
@@ -1354,31 +1524,23 @@
             <h2 class="ndt">LinkedIn newsletters</h2>
             <div class="ndl"></div>
         </div>
-        <div id="linkedinFeed" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
+        <!-- The covers are Assets/newsletters.webp, which scripts/bake-art.mjs draws. -->
+        <div id="linkedinFeed">
             <a href="https://www.linkedin.com/newsletters/levelup-your-leadership-6872921030353031168/" target="_blank"
                 rel="noopener" class="nl rv">
-                <div class="ni">
-                    <img src="Assets/ae.svg" alt="AE"
-                        style="width:20px;height:20px;object-fit:contain;">
-                </div>
+                <span class="nl-art" style="--cover:0" aria-hidden="true"></span>
                 <span class="nlb">LevelUp Your Leadership</span>
                 <i class="fa-solid fa-arrow-right ne"></i>
             </a>
             <a href="https://www.linkedin.com/newsletters/levelup-your-tech-7102013426519977984/" target="_blank"
                 rel="noopener" class="nl rv">
-                <div class="ni">
-                    <img src="Assets/ae.svg" alt="AE"
-                        style="width:20px;height:20px;object-fit:contain;">
-                </div>
+                <span class="nl-art" style="--cover:1" aria-hidden="true"></span>
                 <span class="nlb">LevelUp Your Tech</span>
                 <i class="fa-solid fa-arrow-right ne"></i>
             </a>
             <a href="https://www.linkedin.com/newsletters/levelup-your-business-7107105796223602689/" target="_blank"
                 rel="noopener" class="nl rv">
-                <div class="ni">
-                    <img src="Assets/ae.svg" alt="AE"
-                        style="width:20px;height:20px;object-fit:contain;">
-                </div>
+                <span class="nl-art" style="--cover:2" aria-hidden="true"></span>
                 <span class="nlb">LevelUp Your Business</span>
                 <i class="fa-solid fa-arrow-right ne"></i>
             </a>
@@ -1421,6 +1583,19 @@
 
         <!-- Personalized Recommendation -->
         <div data-nosnippet id="recContainer" style="margin-bottom:16px;"></div>
+
+        <div data-nosnippet class="live-doors">
+            <button type="button" onclick="loadGlobe().then(()=>window._launchGlobe())">
+                <img class="in-light" src="/Assets/live/globe-light.webp" width="456" height="410" alt="" loading="lazy">
+                <img class="in-dark" src="/Assets/live/globe-dark.webp" width="456" height="410" alt="" loading="lazy">
+                <b>Where visitors come from</b><span>Spin the globe</span>
+            </button>
+            <button type="button" onclick="loadDataMesh().then(()=>window._launchTrades())">
+                <img class="in-light" src="/Assets/live/trades-light.webp" width="574" height="153" alt="" loading="lazy">
+                <img class="in-dark" src="/Assets/live/trades-dark.webp" width="574" height="153" alt="" loading="lazy">
+                <b>Live trades</b><span>Bitcoin, ether and solana right now</span>
+            </button>
+        </div>
 
         <button class="vcb rv" style="margin-bottom:24px;" onclick="openShare()"><i class="fa-solid fa-share-nodes"
                 aria-hidden="true"></i><span>Share My Profile</span></button>
@@ -1486,7 +1661,7 @@
         <style>
             .sa,.tl-item,.cert-card {opacity:1!important;transform:none!important;visibility:visible!important}
             .weather-widget,.top-btns,.st,.ticker-wrap,.ph,.shake-hint,.desk-hint,.tc-section,#secTestimonials,
-            .content-hub-tabs,.ch-feed,.xp-footer,.live-console,.vcb,.qb,.smart-cta {display:none!important}
+            .content-hub-tabs,.ch-feed,.xp-footer,.live-console,.live-doors,.vcb,.qb,.smart-cta {display:none!important}
             .pf,.conf-badge{cursor:default}
         </style>
     </noscript>

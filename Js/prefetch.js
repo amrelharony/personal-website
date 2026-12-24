@@ -30,9 +30,9 @@
   };
 
   const TRIGGER_ELEMENTS = [
-    { sel: '#badge3dPreview', script: 'Js/book-ar-viewer.js' },
+    { sel: '[data-book-open]', script: 'Js/book-viewer.js' },
     { sel: '#spatialBtn', script: 'Js/spatial-controller.js' },
-    { sel: '.gb-globe-btn', script: 'Js/visualizer-globe.js' },
+    { sel: '.gb-world', script: 'Js/visualizer-globe.js' },
     { sel: '[onclick*="openGame"], [onclick*="openArcade"]', script: 'Js/arcade.js' },
   ];
 

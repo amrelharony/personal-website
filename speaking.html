@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>:where(main img) { max-width: 100%; height: auto }</style>
+    <style>:where(main img) { max-width: 100%; height: auto } @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto } }</style>
     <title>Amr Elharony | Fintech and AI Speaker in Egypt</title>
     <meta name="description" content="Explore Amr Elharony’s 25 speaking sessions across 15 event series, from AI in banking to fintech careers. Browse photos, get a bio or invite Amr to speak.">
     <meta name="author" content="Amr Elharony">
@@ -11,7 +11,7 @@
     <meta name="theme-color" content="#faf9f5">
     <script src="/Js/portfolio-theme.js"></script>
     <link rel="stylesheet" href="/Css/amr-network.css">
-    <link rel="preload" href="/Assets/amr/amr-gaze.webp" as="image" type="image/webp" fetchpriority="low">
+    <link rel="preload" href="/Assets/amr-natural/amr.webp" as="image" type="image/webp" fetchpriority="low">
     <script src="/Js/amr-network.js" defer></script>
     <link rel="icon" type="image/svg+xml" href="/Assets/ae.svg">
     <link rel="canonical" href="https://amrelharony.com/speaking">
@@ -106,6 +106,7 @@
     <link rel="stylesheet" href="/Css/editorial.css">
     <link rel="stylesheet" href="/Css/speaking.css">
     <script src="/Js/speaking.js" defer></script>
+    <script type="module" src="/Js/talk-stage.js"></script>
     <script src="/Js/portfolio-context.js" defer></script>
     <script src="/Js/auth-manager.js" defer></script>
     <script src="/Js/amr-sprite.js" defer></script>
@@ -180,10 +181,24 @@
                     <button type="button" data-filter="conversation" aria-pressed="false">Conversations <span>3</span></button>
                 </div>
             </div>
+            <figure class="talk-stage" id="talk-stage" hidden>
+                <div class="stage-view" aria-hidden="true"></div>
+                <div class="stage-controls" role="group" aria-label="Browse sessions on the stage">
+                    <button type="button" data-turn="-1" aria-label="Previous session">←</button>
+                    <input type="range" min="0" value="0" step="1" aria-label="Session">
+                    <button type="button" data-turn="1" aria-label="Next session">→</button>
+                </div>
+                <figcaption>
+                    <p class="session-date"></p>
+                    <p class="stage-title"></p>
+                    <p class="session-event"></p>
+                    <div class="actions"><button type="button" class="stage-photo">View full photo</button></div>
+                </figcaption>
+            </figure>
             <div class="session-grid">
                 <article data-kind="talk" id="fintech-hiring" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-itida.jpg" itemprop="contentUrl" aria-label="View photo of Fintech Hiring in the AI Era">
-                        <img src="/Assets/Confs/2026-itida.jpg" alt="Amr Elharony presenting to job seekers at the outdoor ITIDA employment fair." width="1280" height="853" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/2026-itida.webp" alt="Amr Elharony presenting to job seekers at the outdoor ITIDA employment fair." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to Fintech Hiring in the AI Era" href="#fintech-hiring"><time datetime="2026-12">December 2026</time></a> · Talk</p>
                     <h3 itemprop="name">Fintech Hiring in the AI Era</h3>
@@ -192,7 +207,7 @@
                 </article>
                 <article data-kind="panel" id="bringing-ai-into-your-business" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-launchpad.jpg" itemprop="contentUrl" aria-label="View photo of Bringing AI into Your Business — What to Automate First">
-                        <img src="/Assets/Confs/2026-launchpad.jpg" alt="Amr Elharony moderating the AI panel at LaunchPad Expo." width="1280" height="853" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/2026-launchpad.webp" alt="Amr Elharony moderating the AI panel at LaunchPad Expo." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to Bringing AI into Your Business — What to Automate First" href="#bringing-ai-into-your-business"><time datetime="2026-11">November 2026</time></a> · Panel</p>
                     <h3 itemprop="name">Bringing AI into Your Business — What to Automate First</h3>
@@ -200,7 +215,7 @@
                 </article>
                 <article data-kind="panel" id="the-fintech-convergence" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-techne.jpg" itemprop="contentUrl" aria-label="View photo of The Fintech Convergence">
-                        <img src="/Assets/Confs/2026-techne.jpg" alt="The Techne Summit panel discussing the convergence of payments, credit, savings and wealth." width="1280" height="853" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/2026-techne.webp" alt="The Techne Summit panel discussing the convergence of payments, credit, savings and wealth." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to The Fintech Convergence" href="#the-fintech-convergence"><time datetime="2026-10">October 2026</time></a> · Panel</p>
                     <h3 itemprop="name">The Fintech Convergence</h3>
@@ -209,7 +224,7 @@
                 </article>
                 <article data-kind="panel" id="ai-in-production" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-ai-in-production.jpg" itemprop="contentUrl" aria-label="View photo of AI in Production">
-                        <img src="/Assets/Confs/2026-ai-in-production.jpg" alt="The AI in Production panel in discussion and the four participants together afterward." width="800" height="800" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/2026-ai-in-production.webp" alt="The AI in Production panel in discussion and the four participants together afterward." width="800" height="800" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to AI in Production" href="#ai-in-production"><time datetime="2026-10">October 2026</time></a> · Panel</p>
                     <h3 itemprop="name">AI in Production</h3>
@@ -217,7 +232,7 @@
                 </article>
                 <article data-kind="panel" id="from-inclusion-to-intelligence" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-inclusion.jpg" itemprop="contentUrl" aria-label="View photo of From Inclusion to Intelligence">
-                        <img src="/Assets/Confs/2026-inclusion.jpg" alt="Five speakers at the From Inclusion to Intelligence panel and their group photo." width="800" height="800" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/2026-inclusion.webp" alt="Five speakers at the From Inclusion to Intelligence panel and their group photo." width="800" height="800" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to From Inclusion to Intelligence" href="#from-inclusion-to-intelligence"><time datetime="2026-10">October 2026</time></a> · Panel</p>
                     <h3 itemprop="name">From Inclusion to Intelligence</h3>
@@ -225,7 +240,7 @@
                 </article>
                 <article data-kind="panel" id="the-incumbent-plays-challenger" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-challenger.jpg" itemprop="contentUrl" aria-label="View photo of The Incumbent Plays Challenger">
-                        <img src="/Assets/Confs/2026-challenger.jpg" alt="The Incumbent Plays Challenger discussion viewed from the audience at 10DX." width="1280" height="853" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/2026-challenger.webp" alt="The Incumbent Plays Challenger discussion viewed from the audience at 10DX." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to The Incumbent Plays Challenger" href="#the-incumbent-plays-challenger"><time datetime="2026-10">October 2026</time></a> · Panel</p>
                     <h3 itemprop="name">The Incumbent Plays Challenger</h3>
@@ -233,7 +248,7 @@
                 </article>
                 <article data-kind="panel" id="the-payments-stack" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-payments.jpg" itemprop="contentUrl" aria-label="View photo of The Payments Stack">
-                        <img src="/Assets/Confs/2026-payments.jpg" alt="The five speakers on the Payments Stack panel during the discussion and afterward." width="800" height="800" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/2026-payments.webp" alt="The five speakers on the Payments Stack panel during the discussion and afterward." width="800" height="800" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to The Payments Stack" href="#the-payments-stack"><time datetime="2026-10">October 2026</time></a> · Panel</p>
                     <h3 itemprop="name">The Payments Stack</h3>
@@ -241,7 +256,7 @@
                 </article>
                 <article data-kind="panel" id="the-security-agenda" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-security.jpg" itemprop="contentUrl" aria-label="View photo of The Security Agenda">
-                        <img src="/Assets/Confs/2026-security.jpg" alt="Amr Elharony and two fellow speakers during and after The Security Agenda panel." width="800" height="800" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/2026-security.webp" alt="Amr Elharony and two fellow speakers during and after The Security Agenda panel." width="800" height="800" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to The Security Agenda" href="#the-security-agenda"><time datetime="2026-10">October 2026</time></a> · Panel</p>
                     <h3 itemprop="name">The Security Agenda</h3>
@@ -249,7 +264,7 @@
                 </article>
                 <article data-kind="talk" id="the-agentic-bank" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-devopsdays.jpg" itemprop="contentUrl" aria-label="View photo of The Agentic Bank">
-                        <img src="/Assets/Confs/2026-devopsdays.jpg" alt="Amr Elharony presenting The Agentic Bank at DevOpsDays Cairo." width="1280" height="853" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/2026-devopsdays.webp" alt="Amr Elharony presenting The Agentic Bank at DevOpsDays Cairo." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to The Agentic Bank" href="#the-agentic-bank"><time datetime="2026-09">September 2026</time></a> · Talk</p>
                     <h3 itemprop="name">The Agentic Bank</h3>
@@ -258,7 +273,7 @@
                 </article>
                 <article data-kind="panel" id="the-future-of-software-careers-risks-and-opportunities" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-io-new-cairo.jpg" itemprop="contentUrl" aria-label="View photo of The Future of Software Careers, Risks and Opportunities">
-                        <img src="/Assets/Confs/2026-io-new-cairo.jpg" alt="Four panelists discussing software careers in a full auditorium at Google I/O Extended New Cairo." width="1280" height="853" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/2026-io-new-cairo.webp" alt="Four panelists discussing software careers in a full auditorium at Google I/O Extended New Cairo." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to The Future of Software Careers, Risks and Opportunities" href="#the-future-of-software-careers-risks-and-opportunities"><time datetime="2026-08">August 2026</time></a> · Panel</p>
                     <h3 itemprop="name">The Future of Software Careers, Risks and Opportunities</h3>
@@ -266,7 +281,7 @@
                 </article>
                 <article data-kind="panel" id="fintech-tech-stack" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/2026-cairo-university.jpg" itemprop="contentUrl" aria-label="View photo of Decoding the Fintech Tech Stack — The Skills Every CS Grad Needs in the Era of Agentic AI">
-                        <img src="/Assets/Confs/2026-cairo-university.jpg" alt="Two speakers on stage at Cairo University’s Career Quest during the fintech skills panel." width="1280" height="853" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/2026-cairo-university.webp" alt="Two speakers on stage at Cairo University’s Career Quest during the fintech skills panel." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to Decoding the Fintech Tech Stack — The Skills Every CS Grad Needs in the Era of Agentic AI" href="#fintech-tech-stack"><time datetime="2026-08">August 2026</time></a> · Panel</p>
                     <h3 itemprop="name">Decoding the Fintech Tech Stack — The Skills Every CS Grad Needs in the Era of Agentic AI</h3>
@@ -275,7 +290,7 @@
                 </article>
                 <article data-kind="conversation" id="cyberx-egypt" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/ai-agents-are-coming-for-your-bank-is-your-security-posture-ready-at-cyberx-global-summit-2026.webp" itemprop="contentUrl" aria-label="View photo of AI Agents Are Coming for Your Bank. Is Your Security Posture Ready?">
-                        <img src="/Assets/Confs/ai-agents-are-coming-for-your-bank-is-your-security-posture-ready-at-cyberx-global-summit-2026.webp" alt="Amr Elharony and Karim Tawfik discussing AI agents on the CyberX Egypt stage." width="1280" height="853" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/ai-agents-are-coming-for-your-bank-is-your-security-posture-ready-at-cyberx-global-summit-2026.webp" alt="Amr Elharony and Karim Tawfik discussing AI agents on the CyberX Egypt stage." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to AI Agents Are Coming for Your Bank. Is Your Security Posture Ready?" href="#cyberx-egypt"><time datetime="2026-07">July 2026</time></a> · Fireside chat</p>
                     <h3 itemprop="name">AI Agents Are Coming for Your Bank. Is Your Security Posture Ready?</h3>
@@ -283,7 +298,7 @@
                 </article>
                 <article data-kind="panel" id="open-banking-africa" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/how-does-africa-build-its-own-open-banking-framework-without-just-copying-europe-at-libya-tech-forum.webp" itemprop="contentUrl" aria-label="View photo of How to Start Building an Open Banking Framework for the African Context?">
-                        <img src="/Assets/Confs/how-does-africa-build-its-own-open-banking-framework-without-just-copying-europe-at-libya-tech-forum.webp" alt="Speakers discussing an African open banking framework at Libya Tech Forum." width="1280" height="853" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/how-does-africa-build-its-own-open-banking-framework-without-just-copying-europe-at-libya-tech-forum.webp" alt="Speakers discussing an African open banking framework at Libya Tech Forum." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to How to Start Building an Open Banking Framework for the African Context?" href="#open-banking-africa"><time datetime="2026-07">July 2026</time></a> · Panel</p>
                     <h3 itemprop="name">How to Start Building an Open Banking Framework for the African Context?</h3>
@@ -292,7 +307,7 @@
                 </article>
                 <article data-kind="panel" id="fintech-meets-ai" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/fintech-meets-ai-future-proofing-your-career-a-no-slides-real-talk-panel-at-creativa-innovation-hubs.webp" itemprop="contentUrl" aria-label="View photo of Fintech Meets AI — Future-Proofing Your Career">
-                        <img src="/Assets/Confs/fintech-meets-ai-future-proofing-your-career-a-no-slides-real-talk-panel-at-creativa-innovation-hubs.webp" alt="Four panelists in conversation with students at Creativa Innovation Hubs." width="1280" height="853" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/fintech-meets-ai-future-proofing-your-career-a-no-slides-real-talk-panel-at-creativa-innovation-hubs.webp" alt="Four panelists in conversation with students at Creativa Innovation Hubs." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to Fintech Meets AI — Future-Proofing Your Career" href="#fintech-meets-ai"><time datetime="2026-07">July 2026</time></a> · Panel</p>
                     <h3 itemprop="name">Fintech Meets AI — Future-Proofing Your Career</h3>
@@ -301,7 +316,7 @@
                 </article>
                 <article data-kind="panel" id="swipe-smarter" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/swipe-smarter-why-virtual-cards-are-the-future-of-business-payments.webp" itemprop="contentUrl" aria-label="View photo of Swipe Smarter — Why Virtual Cards Are the Future of Business Payments">
-                        <img src="/Assets/Confs/swipe-smarter-why-virtual-cards-are-the-future-of-business-payments.webp" alt="The virtual cards panel at Techne Summit Alexandria." width="800" height="440" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/swipe-smarter-why-virtual-cards-are-the-future-of-business-payments.webp" alt="The virtual cards panel at Techne Summit Alexandria." width="800" height="440" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to Swipe Smarter — Why Virtual Cards Are the Future of Business Payments" href="#swipe-smarter"><time datetime="2025-10">October 2025</time></a> · Panel</p>
                     <h3 itemprop="name">Swipe Smarter — Why Virtual Cards Are the Future of Business Payments</h3>
@@ -317,7 +332,7 @@
                 </article>
                 <article data-kind="talk" id="ai-devops" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/the-talk.webp" itemprop="contentUrl" aria-label="View photo of AI &amp; DevOps — Powering the Next Wave of Egyptian Fintech">
-                        <img src="/Assets/Confs/the-talk.webp" alt="Amr Elharony presenting the 2025 DevOpsDays Cairo talk on AI and Egyptian fintech." width="800" height="602" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/the-talk.webp" alt="Amr Elharony presenting the 2025 DevOpsDays Cairo talk on AI and Egyptian fintech." width="800" height="602" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to AI &amp; DevOps — Powering the Next Wave of Egyptian Fintech" href="#ai-devops"><time datetime="2025-09">September 2025</time></a> · Talk</p>
                     <h3 itemprop="name">AI &amp; DevOps — Powering the Next Wave of Egyptian Fintech</h3>
@@ -325,7 +340,7 @@
                 </article>
                 <article data-kind="panel" id="digital-payments" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/digital-payments-scaling-towards-a-100-billion-industry.webp" itemprop="contentUrl" aria-label="View photo of Digital Payments — Scaling Towards a $100 Billion Industry">
-                        <img src="/Assets/Confs/digital-payments-scaling-towards-a-100-billion-industry.webp" alt="A discussion about the growth of digital payments at Africa FinTech Forum." width="800" height="533" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/digital-payments-scaling-towards-a-100-billion-industry.webp" alt="A discussion about the growth of digital payments at Africa FinTech Forum." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to Digital Payments — Scaling Towards a $100 Billion Industry" href="#digital-payments"><time datetime="2025-07">July 2025</time></a> · Panel</p>
                     <h3 itemprop="name">Digital Payments — Scaling Towards a $100 Billion Industry</h3>
@@ -334,7 +349,7 @@
                 </article>
                 <article data-kind="panel" id="beyond-transactions" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/beyond-transactions-bankings-role-in-shaping-the-future-economy.webp" itemprop="contentUrl" aria-label="View photo of Beyond Transactions — Banking’s Role in Shaping the Future Economy">
-                        <img src="/Assets/Confs/beyond-transactions-bankings-role-in-shaping-the-future-economy.webp" alt="Amr Elharony moderating the banking panel at Egypt Career Summit." width="1600" height="1066" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/beyond-transactions-bankings-role-in-shaping-the-future-economy.webp" alt="Amr Elharony moderating the banking panel at Egypt Career Summit." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to Beyond Transactions — Banking’s Role in Shaping the Future Economy" href="#beyond-transactions"><time datetime="2025-05">May 2025</time></a> · Panel</p>
                     <h3 itemprop="name">Beyond Transactions — Banking’s Role in Shaping the Future Economy</h3>
@@ -342,7 +357,7 @@
                 </article>
                 <article data-kind="conversation" id="data-over-intuition" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/session.webp" itemprop="contentUrl" aria-label="View photo of Data Over Intuition — Never Go With Your Gut">
-                        <img src="/Assets/Confs/session.webp" alt="A small group of participants gathered around a mentoring table with Amr Elharony." width="800" height="533" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/session.webp" alt="A small group of participants gathered around a mentoring table with Amr Elharony." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to Data Over Intuition — Never Go With Your Gut" href="#data-over-intuition"><time datetime="2024-10">October 2024</time></a> · Group mentoring</p>
                     <h3 itemprop="name">Data Over Intuition — Never Go With Your Gut</h3>
@@ -350,7 +365,7 @@
                 </article>
                 <article data-kind="panel" id="digital-first" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/digital-first-ensuring-access-anywhere-anytime.webp" itemprop="contentUrl" aria-label="View photo of Digital First — Ensuring Access Anywhere, Anytime">
-                        <img src="/Assets/Confs/digital-first-ensuring-access-anywhere-anytime.webp" alt="A six-person panel on mobile banking and access to financial services." width="800" height="533" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/digital-first-ensuring-access-anywhere-anytime.webp" alt="A six-person panel on mobile banking and access to financial services." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to Digital First — Ensuring Access Anywhere, Anytime" href="#digital-first"><time datetime="2024-09">September 2024</time></a> · Panel</p>
                     <h3 itemprop="name">Digital First — Ensuring Access Anywhere, Anytime</h3>
@@ -366,7 +381,7 @@
                 </article>
                 <article data-kind="panel" id="pioneering-egypt-s-cashless-future-and-thriving-fintech-ecosystem" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/pioneering-egypts-cashless-future-and-thriving-fintech-ecosystem.webp" itemprop="contentUrl" aria-label="View photo of Pioneering Egypt’s Cashless Future and Thriving Fintech Ecosystem">
-                        <img src="/Assets/Confs/pioneering-egypts-cashless-future-and-thriving-fintech-ecosystem.webp" alt="A panel on Egypt’s move toward cashless payments at Seamless North Africa." width="800" height="533" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/pioneering-egypts-cashless-future-and-thriving-fintech-ecosystem.webp" alt="A panel on Egypt’s move toward cashless payments at Seamless North Africa." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to Pioneering Egypt’s Cashless Future and Thriving Fintech Ecosystem" href="#pioneering-egypt-s-cashless-future-and-thriving-fintech-ecosystem"><time datetime="2024-09">September 2024</time></a> · Panel</p>
                     <h3 itemprop="name">Pioneering Egypt’s Cashless Future and Thriving Fintech Ecosystem</h3>
@@ -374,7 +389,7 @@
                 </article>
                 <article data-kind="panel" id="apis-driving-the-future-of-financial-interactions" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/apis-driving-the-future-of-financial-interactions.webp" itemprop="contentUrl" aria-label="View photo of APIs Driving the Future of Financial Interactions">
-                        <img src="/Assets/Confs/apis-driving-the-future-of-financial-interactions.webp" alt="Panelists discuss how APIs change interactions between banks and their customers." width="800" height="533" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/apis-driving-the-future-of-financial-interactions.webp" alt="Panelists discuss how APIs change interactions between banks and their customers." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to APIs Driving the Future of Financial Interactions" href="#apis-driving-the-future-of-financial-interactions"><time datetime="2024-09">September 2024</time></a> · Panel</p>
                     <h3 itemprop="name">APIs Driving the Future of Financial Interactions</h3>
@@ -382,7 +397,7 @@
                 </article>
                 <article data-kind="panel" id="sustainable-finance-and-green-fintech" itemscope itemtype="https://schema.org/ImageObject">
                     <a class="session-photo" href="/Assets/Confs/driving-sustainability-in-finance-the-green-tech-wave.webp" itemprop="contentUrl" aria-label="View photo of Sustainable Finance and Green Fintech">
-                        <img src="/Assets/Confs/driving-sustainability-in-finance-the-green-tech-wave.webp" alt="Two speakers on stage at Seamless North Africa discussing sustainability in banking." width="800" height="533" loading="lazy" decoding="async">
+                        <img src="/Assets/Confs/small/driving-sustainability-in-finance-the-green-tech-wave.webp" alt="Two speakers on stage at Seamless North Africa discussing sustainability in banking." width="800" height="533" loading="lazy" decoding="async">
                     </a>
                     <p class="session-date"><a itemprop="url" aria-label="Link to Sustainable Finance and Green Fintech" href="#sustainable-finance-and-green-fintech"><time datetime="2024-09">September 2024</time></a> · Panel</p>
                     <h3 itemprop="name">Sustainable Finance and Green Fintech</h3>

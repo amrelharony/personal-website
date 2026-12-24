@@ -50,11 +50,11 @@ function startSnake(){
     let gameOver=false,speed=130,moveCount=0;
 
     const ITEMS={
-        coin:{emoji:'💰',value:100,color:'#fbbf24',msg:'+$100 Trade profit!'},
-        gem:{emoji:'💎',value:250,color:'#a855f7',msg:'+$250 Diamond deal!'},
-        rocket:{emoji:'🚀',value:500,color:'#22c55e',msg:'+$500 Moonshot! 🚀'},
-        bomb:{emoji:'💣',value:-200,color:'#ef4444',msg:'-$200 Market crash!'},
-        chart:{emoji:'📈',value:150,color:'#3b82f6',msg:'+$150 Bull run!'}
+        coin:{emoji:'💰',value:100,color:'#edbd55',msg:'+$100 Trade profit!'},
+        gem:{emoji:'💎',value:250,color:'#5f97a3',msg:'+$250 Diamond deal!'},
+        rocket:{emoji:'🚀',value:500,color:'#3fae8c',msg:'+$500 Moonshot! 🚀'},
+        bomb:{emoji:'💣',value:-200,color:'#dd6350',msg:'-$200 Market crash!'},
+        chart:{emoji:'📈',value:150,color:'#6fb3c0',msg:'+$150 Bull run!'}
     };
     const itemTypes=['coin','coin','coin','coin','coin','chart','chart','gem','gem','rocket','bomb','bomb'];
 
@@ -93,17 +93,17 @@ function startSnake(){
     function draw(){
         // Background with subtle gradient
         const bgGrad=ctx.createRadialGradient(c.width/2,c.height/2,0,c.width/2,c.height/2,c.width/1.2);
-        bgGrad.addColorStop(0,'#0a0e18');bgGrad.addColorStop(1,'#060910');
+        bgGrad.addColorStop(0,'#173e47');bgGrad.addColorStop(1,'#0e252b');
         ctx.fillStyle=bgGrad;ctx.fillRect(0,0,c.width,c.height);
 
         // Grid with depth fade
         for(let i=0;i<=cols;i++){
             const alpha=0.03+Math.abs(i-cols/2)/cols*0.04;
-            ctx.strokeStyle=`rgba(0,225,255,${alpha})`;ctx.lineWidth=0.3;
+            ctx.strokeStyle=`rgba(143,224,207,${alpha})`;ctx.lineWidth=0.3;
             ctx.beginPath();ctx.moveTo(i*sz,0);ctx.lineTo(i*sz,c.height);ctx.stroke();}
         for(let i=0;i<=rows;i++){
             const alpha=0.03+Math.abs(i-rows/2)/rows*0.04;
-            ctx.strokeStyle=`rgba(0,225,255,${alpha})`;ctx.lineWidth=0.3;
+            ctx.strokeStyle=`rgba(143,224,207,${alpha})`;ctx.lineWidth=0.3;
             ctx.beginPath();ctx.moveTo(0,i*sz);ctx.lineTo(c.width,i*sz);ctx.stroke();}
 
         // Items with rich glow + float animation
@@ -126,7 +126,7 @@ function startSnake(){
             // Expiry warning — pulsing red border
             if(item.timer<80){
                 const warn=0.3+Math.sin(t*6)*0.4;
-                ctx.strokeStyle=`rgba(239,68,68,${warn})`;ctx.lineWidth=1.5;
+                ctx.strokeStyle=`rgba(221,99,80,${warn})`;ctx.lineWidth=1.5;
                 ctx.beginPath();ctx.arc(item.x*sz+sz/2,item.y*sz+sz/2+floatY,sz/2+1,0,Math.PI*2);ctx.stroke();
             }
         });
@@ -136,7 +136,7 @@ function startSnake(){
             ctx.globalAlpha=0.06;
             for(let i=snake.length-1;i>=1;i--){
                 const s=snake[i];
-                ctx.fillStyle='#00e1ff';
+                ctx.fillStyle='#8fe0cf';
                 ctx.beginPath();ctx.arc(s.x*sz+sz/2,s.y*sz+sz/2,sz/3,0,Math.PI*2);ctx.fill();
             }
             ctx.globalAlpha=1;
@@ -147,9 +147,9 @@ function startSnake(){
             const pct=1-i/Math.max(snake.length,1);
             if(i===0){
                 // Head glow
-                ctx.shadowColor='#00e1ff';ctx.shadowBlur=12;
+                ctx.shadowColor='#8fe0cf';ctx.shadowBlur=12;
                 const hg=ctx.createLinearGradient(s.x*sz,s.y*sz,s.x*sz+sz,s.y*sz+sz);
-                hg.addColorStop(0,'#00e1ff');hg.addColorStop(1,'#6366f1');
+                hg.addColorStop(0,'#8fe0cf');hg.addColorStop(1,'#f6ecd2');
                 ctx.fillStyle=hg;
                 ctx.beginPath();ctx.roundRect(s.x*sz+0.5,s.y*sz+0.5,sz-1,sz-1,[5]);ctx.fill();
                 ctx.shadowBlur=0;
@@ -165,7 +165,7 @@ function startSnake(){
                 // Shield ring
                 if(shieldActive){
                     const sGrad=ctx.createLinearGradient(s.x*sz-4,s.y*sz-4,s.x*sz+sz+4,s.y*sz+sz+4);
-                    sGrad.addColorStop(0,'#22c55e');sGrad.addColorStop(1,'#3b82f6');
+                    sGrad.addColorStop(0,'#3fae8c');sGrad.addColorStop(1,'#6fb3c0');
                     ctx.strokeStyle=sGrad;ctx.lineWidth=2;
                     ctx.beginPath();ctx.arc(s.x*sz+sz/2,s.y*sz+sz/2,sz/2+3,0,Math.PI*2);ctx.stroke();
                 }
@@ -173,7 +173,7 @@ function startSnake(){
                 // Body — gradient fade with rounded segments
                 const segGrad=ctx.createLinearGradient(s.x*sz,s.y*sz,s.x*sz+sz,s.y*sz+sz);
                 const a1=Math.max(0.15+pct*0.55,0.1);const a2=Math.max(0.1+pct*0.4,0.08);
-                segGrad.addColorStop(0,`rgba(0,225,255,${a1})`);
+                segGrad.addColorStop(0,`rgba(143,224,207,${a1})`);
                 segGrad.addColorStop(1,`rgba(99,102,241,${a2})`);
                 ctx.fillStyle=segGrad;
                 const gap=Math.max(1,Math.round(2-pct));
@@ -196,20 +196,20 @@ function startSnake(){
 
         // Game over overlay
         if(gameOver){
-            ctx.fillStyle='rgba(6,9,16,0.88)';ctx.fillRect(0,0,c.width,c.height);
+            ctx.fillStyle='rgba(14,37,43,0.88)';ctx.fillRect(0,0,c.width,c.height);
             // Red warning lines
-            ctx.strokeStyle='rgba(239,68,68,0.15)';ctx.lineWidth=1;
+            ctx.strokeStyle='rgba(221,99,80,0.15)';ctx.lineWidth=1;
             for(let i=0;i<c.height;i+=4){ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(c.width,i);ctx.stroke();}
             // Title
-            ctx.shadowColor='#ef4444';ctx.shadowBlur=20;
-            ctx.fillStyle='#ef4444';ctx.font='bold 18px JetBrains Mono';ctx.textAlign='center';
+            ctx.shadowColor='#dd6350';ctx.shadowBlur=20;
+            ctx.fillStyle='#dd6350';ctx.font='bold 18px JetBrains Mono';ctx.textAlign='center';
             ctx.fillText('📉 MARGIN CALL',c.width/2,c.height/2-30);
             ctx.shadowBlur=0;
-            ctx.fillStyle='#e2e8f0';ctx.font='bold 14px JetBrains Mono';
+            ctx.fillStyle='#f7f4eb';ctx.font='bold 14px JetBrains Mono';
             ctx.fillText('$'+portfolio.toLocaleString(),c.width/2,c.height/2+2);
-            ctx.fillStyle='#6b7280';ctx.font='10px JetBrains Mono';
+            ctx.fillStyle='#a9bfbe';ctx.font='10px JetBrains Mono';
             ctx.fillText('Best Streak: '+bestStreak+' · Q'+level,c.width/2,c.height/2+24);
-            ctx.fillStyle='#4a5568';ctx.font='9px JetBrains Mono';
+            ctx.fillStyle='#8aa5a5';ctx.font='9px JetBrains Mono';
             ctx.fillText('Tap restart or press R',c.width/2,c.height/2+50);
         }
         updateHUD();
@@ -251,8 +251,8 @@ function startSnake(){
             if(item.x===head.x&&item.y===head.y){
                 const def=ITEMS[item.type];
                 if(item.type==='bomb'){
-                    if(shieldActive){shieldActive=false;spawnParticles(item.x,item.y,'#22c55e',8);_setGameMsg('🛡️ Shield blocked the crash!');}
-                    else{portfolio+=def.value;pnl+=def.value;streak=0;spawnParticles(item.x,item.y,'#ef4444',12);if(window._haptic)window._haptic.hit();_setGameMsg('<span class="warn">'+def.msg+'</span>');}
+                    if(shieldActive){shieldActive=false;spawnParticles(item.x,item.y,'#3fae8c',8);_setGameMsg('🛡️ Shield blocked the crash!');}
+                    else{portfolio+=def.value;pnl+=def.value;streak=0;spawnParticles(item.x,item.y,'#dd6350',12);if(window._haptic)window._haptic.hit();_setGameMsg('<span class="warn">'+def.msg+'</span>');}
                 } else {
                     const mult=level;const val=def.value*mult;
                     portfolio+=val;pnl+=val;streak++;
@@ -481,11 +481,11 @@ function startSnake(){
   // GAME DEFINITIONS
   // ───────────────────────────────────────
   const GAMES = {
-    stacker:   { id:'stacker',   name:'Sprint Stacker',   icon:'🧱', tagline:'The Agile Leader',      desc:'Pack features into sprints before time runs out', period:'Morning',  time:'06:00–12:00', unlockLevel:1, color:'#22c55e' },
-    router:    { id:'router',    name:'Data Mesh Router',  icon:'🔀', tagline:'The Data Expert',       desc:'Route data to the right business domains',        period:'Afternoon',time:'12:00–18:00', unlockLevel:1, color:'#3b82f6' },
-    trader:    { id:'trader',    name:'FinTech Trader',    icon:'📈', tagline:'The FinTech Veteran',   desc:'Grow your portfolio, dodge margin calls',          period:'Evening',  time:'18:00–23:00', unlockLevel:1, color:'#00e1ff' },
-    bilingual: { id:'bilingual', name:'Bilingual Swipe',   icon:'🌐', tagline:'The Communicator',      desc:'Match tech jargon to business value',              period:'Night',    time:'23:00–06:00', unlockLevel:1, color:'#a855f7' },
-    defender:  { id:'defender',  name:'Scope Defender',    icon:'🛡️', tagline:'The Delivery Lead',     desc:'Defend the sprint from scope creep & prod bugs',   period:'Boss',     time:'Level 5',     unlockLevel:5, color:'#ef4444' },
+    stacker:   { id:'stacker',   name:'Sprint Stacker',   icon:'🧱', tagline:'The Agile Leader',      desc:'Pack features into sprints before time runs out', period:'Morning',  time:'06:00–12:00', unlockLevel:1, color:'#3fae8c' },
+    router:    { id:'router',    name:'Data Mesh Router',  icon:'🔀', tagline:'The Data Expert',       desc:'Route data to the right business domains',        period:'Afternoon',time:'12:00–18:00', unlockLevel:1, color:'#6fb3c0' },
+    trader:    { id:'trader',    name:'FinTech Trader',    icon:'📈', tagline:'The FinTech Veteran',   desc:'Grow your portfolio, dodge margin calls',          period:'Evening',  time:'18:00–23:00', unlockLevel:1, color:'#8fe0cf' },
+    bilingual: { id:'bilingual', name:'Bilingual Swipe',   icon:'🌐', tagline:'The Communicator',      desc:'Match tech jargon to business value',              period:'Night',    time:'23:00–06:00', unlockLevel:1, color:'#5f97a3' },
+    defender:  { id:'defender',  name:'Scope Defender',    icon:'🛡️', tagline:'The Delivery Lead',     desc:'Defend the sprint from scope creep & prod bugs',   period:'Boss',     time:'Level 5',     unlockLevel:5, color:'#dd6350' },
   };
 
   const GAME_ORDER = ['stacker','router','trader','bilingual','defender'];
@@ -663,13 +663,7 @@ function startSnake(){
     const state = getArcadeState();
     const lvl = getPlayerLevel();
     const xp = getPlayerXP();
-    var lvlName = 'Visitor', lvlColor = '#6b7a90';
-    if (window._game && window._game.LEVELS && window._game.LEVELS[lvl - 1]) {
-      lvlName = window._game.LEVELS[lvl - 1].name;
-      lvlColor = window._game.LEVELS[lvl - 1].color;
-      if (lvlColor === 'var(--sub)') lvlColor = '#6b7a90';
-      if (lvlColor === 'var(--accent)') lvlColor = '#00e1ff';
-    }
+    const lvlName = window._game?.LEVELS?.[lvl - 1]?.name || 'Visitor';
     const currLvlXp = LEVEL_XP[lvl - 1] || 0;
     const nextLvlXp = LEVEL_XP[lvl] || LEVEL_XP[LEVEL_XP.length - 1];
     const xpRange = nextLvlXp - currLvlXp;
@@ -677,7 +671,7 @@ function startSnake(){
     const combinedScore = getCombinedScore();
 
     let cards = '';
-    GAME_ORDER.forEach(id => {
+    GAME_ORDER.forEach((id, i) => {
       const g = GAMES[id];
       const unlocked = isGameUnlocked(id);
       const isBase = state.baseGame === id;
@@ -686,54 +680,48 @@ function startSnake(){
       const cls = ['arcade-card', !unlocked ? 'locked' : '', isBase ? 'base-game' : '', isBoss ? 'boss-card' : ''].filter(Boolean).join(' ');
 
       cards += `
-        <div class="${cls}" data-game="${id}" ${unlocked ? '' : 'title="Locked"'}>
-          <div class="arcade-card-glow" style="background:radial-gradient(circle at 30% 50%,${g.color}08,transparent 70%)"></div>
-          <div class="arcade-card-icon" style="border-color:${unlocked ? g.color + '33' : '#1a2332'}">${unlocked ? g.icon : '🔒'}</div>
-          <div class="arcade-card-meta">
-            <div class="arcade-card-name">${g.name}</div>
-            <div class="arcade-card-tagline" style="color:${unlocked ? g.color : '#4a5568'}">${g.tagline}${isBase ? ' · ⭐ Your base game' : ''}</div>
-            <div class="arcade-card-desc">${g.desc}</div>
-          </div>
-          <div class="arcade-card-right">
-            ${unlocked
-              ? `<div class="arcade-card-score">${hs > 0 ? hs.toLocaleString() : '—'}</div>
-                 <div class="arcade-card-plays">${g.period} ${g.time}</div>`
-              : `<div class="arcade-card-lock">🔒</div>
-                 <div class="arcade-card-unlock">Level ${g.unlockLevel}</div>`}
-          </div>
-        </div>`;
+        <button type="button" class="${cls}" data-game="${id}" ${unlocked ? '' : 'disabled'}>
+          <span class="arcade-cover" style="--game:${i}" aria-hidden="true"></span>
+          <span class="arcade-card-meta">
+            <span class="arcade-card-name">${g.name}</span>
+            <span class="arcade-card-desc">${g.desc}</span>
+          </span>
+          <span class="arcade-card-foot">
+            <span>${unlocked ? 'Play' : `Opens at level ${g.unlockLevel}`}</span>
+            <span>${hs > 0 ? `Best ${hs.toLocaleString()}` : isBase ? 'Your base game' : ''}</span>
+          </span>
+        </button>`;
     });
 
     hub.innerHTML = `
+      <button type="button" class="arcade-close pop-close" onclick="window._closeArcade()" aria-label="Close"></button>
       <div class="arcade-header">
-        <div class="arcade-title">🕹️ Amr Arcade</div>
-        <div class="arcade-subtitle">Each game reflects a side of my expertise${_gpConnected ? ' · <span style="color:#22c55e">🎮 Controller Ready</span>' : ''}</div>
+        <h2 class="arcade-title">Amr Arcade</h2>
+        <p class="arcade-subtitle">Five small games. Each one shows a side of my work.${_gpConnected ? ' Your controller is connected.' : ''}</p>
         <div class="arcade-level-bar">
-          <span class="arcade-level-badge" style="color:${lvlColor};background:${lvlColor}15">LVL ${lvl} · ${lvlName}</span>
+          <span class="arcade-level-badge">Level ${lvl}, ${lvlName}</span>
           <div class="arcade-xp-track"><div class="arcade-xp-fill" style="width:${xpPct}%"></div></div>
           <span class="arcade-xp-text">${xp} XP</span>
         </div>
         ${combinedScore > 0 ? `
         <div class="arcade-combined">
-          <span class="arcade-combined-val">🏆 ${combinedScore.toLocaleString()}</span>
-          <span class="arcade-combined-label">Combined Arcade Score</span>
+          <span class="arcade-combined-val">${combinedScore.toLocaleString()}</span>
+          <span class="arcade-combined-label">points in all games together</span>
         </div>` : ''}
-        ${window._passkey && window._passkey.isAuthenticated ? '<div class="arcade-verified" style="margin-top:8px"><i class="fa-solid fa-circle-check"></i> Passkey Verified — ' + (window._passkey.getVerifiedName() || 'Authenticated').replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'})[c]) + '</div>' : ''}
-        <div class="arcade-base-tag"><i class="fa-solid fa-clock" style="font-size:8px"></i> Your base: ${GAMES[state.baseGame]?.name || '...'} (${GAMES[state.baseGame]?.period || ''})</div>
+        ${window._passkey && window._passkey.isAuthenticated ? '<div class="arcade-verified">Signed in with a passkey as ' + (window._passkey.getVerifiedName() || 'a guest').replace(/[<>&"']/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'})[c]) + '</div>' : ''}
       </div>
       <div class="arcade-grid">${cards}</div>
-      ${state.bossBeaten ? '<div style="text-align:center;margin-top:12px;font-family:\'JetBrains Mono\',monospace;font-size:9px;color:#fbbf24;letter-spacing:1px">🏆 BOSS DEFEATED — ALL GAMES MASTERED</div>' : ''}
+      ${state.bossBeaten ? '<p class="arcade-boss-beaten">You beat the final boss. All games mastered.</p>' : ''}
       <div class="arcade-lb-section">
-        <div class="arcade-lb-title">🏆 Global Leaderboard</div>
+        <h3 class="arcade-lb-title">Best scores</h3>
         <div class="arcade-lb-tabs" id="arcadeLbTabs">
-          ${GAME_ORDER.map(id => `<button class="arcade-lb-tab" data-game="${id}">${GAMES[id].icon} ${GAMES[id].name}</button>`).join('')}
+          ${GAME_ORDER.map(id => `<button type="button" class="arcade-lb-tab" data-game="${id}">${GAMES[id].name}</button>`).join('')}
         </div>
         <div class="arcade-lb-board" id="arcadeLbBoard">
-          <div class="arcade-lb-loading">Select a game above</div>
+          <div class="arcade-lb-loading">Pick a game above</div>
         </div>
       </div>
-      ${window._passkey && !window._passkey.isAuthenticated ? '<div style="text-align:center;margin-top:12px"><button class="pk-btn pk-btn-primary" style="max-width:240px;margin:0 auto;padding:8px 14px;font-size:10px" onclick="window._closeArcade();setTimeout(()=>window._openPasskey(),300)"><i class="fa-solid fa-fingerprint"></i><span>Secure Wallet with Passkey</span></button></div>' : ''}
-      <div class="arcade-close" onclick="window._closeArcade()">[ ESC or tap to close ]</div>
+      ${window._passkey && !window._passkey.isAuthenticated ? '<div class="arcade-passkey"><button type="button" class="pk-btn" onclick="window._closeArcade();setTimeout(()=>window._openPasskey(),300)">Protect my scores with a passkey</button></div>' : ''}
     `;
 
     hub.querySelectorAll('.arcade-card:not(.locked)').forEach(card => {
@@ -755,17 +743,16 @@ function startSnake(){
         const rows = await fetchLeaderboard(gid);
         const myName = getArcadePlayerName();
         if (rows.length === 0) {
-          board.innerHTML = '<div class="arcade-lb-empty">No scores yet — be the first!</div>';
+          board.innerHTML = '<div class="arcade-lb-empty">No scores yet. Yours can be the first.</div>';
         } else {
           const _esc=s=>{const d=document.createElement('div');d.textContent=s;return d.innerHTML;};
           board.innerHTML = rows.map((r, i) => {
             const rankCls = i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : '';
-            const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
             const isYou = myName && r.player_name === myName;
             const d = new Date(r.created_at);
             const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
             return `<div class="arcade-lb-row${isYou ? ' arcade-lb-you' : ''}">
-              <span class="arcade-lb-rank ${rankCls}">${medal}</span>
+              <span class="arcade-lb-rank ${rankCls}">${i + 1}</span>
               <span class="arcade-lb-name">${_esc(r.player_name)}${isYou ? ' (you)' : ''}</span>
               <span class="arcade-lb-score">${parseInt(r.score).toLocaleString()}</span>
               <span class="arcade-lb-date">${_esc(dateStr)}</span>
@@ -885,8 +872,8 @@ function startSnake(){
 
     // Background
     const bg = cx.createLinearGradient(0, 0, W, H);
-    bg.addColorStop(0, '#080c14');
-    bg.addColorStop(1, '#0d1420');
+    bg.addColorStop(0, '#10292f');
+    bg.addColorStop(1, '#17404a');
     cx.fillStyle = bg;
     cx.fillRect(0, 0, W, H);
 
@@ -907,43 +894,43 @@ function startSnake(){
     cx.fillText(gameIcon, 30, 80);
 
     // Game name
-    cx.font = 'bold 28px JetBrains Mono, monospace';
-    cx.fillStyle = '#e2e8f0';
+    cx.font = 'bold 28px Inter, Arial, sans-serif';
+    cx.fillStyle = '#f7f4eb';
     cx.fillText(gameName, 100, 65);
 
     // Tagline
-    cx.font = '12px JetBrains Mono, monospace';
+    cx.font = '12px Inter, Arial, sans-serif';
     cx.fillStyle = gameColor;
-    cx.fillText('AMR ARCADE — amrelharony.com', 100, 85);
+    cx.fillText('Amr Arcade, amrelharony.com', 100, 85);
 
     // Score
-    cx.font = 'bold 64px JetBrains Mono, monospace';
+    cx.font = 'bold 64px Inter, Arial, sans-serif';
     cx.fillStyle = gameColor;
     cx.textAlign = 'center';
     cx.fillText(score.toLocaleString(), W / 2, 175);
 
     // Score label
-    cx.font = '14px JetBrains Mono, monospace';
-    cx.fillStyle = '#4a5568';
-    cx.fillText('POINTS', W / 2, 200);
+    cx.font = '14px Inter, Arial, sans-serif';
+    cx.fillStyle = '#8aa5a5';
+    cx.fillText('points', W / 2, 200);
 
     // Extra line
     if (extra) {
-      cx.font = '13px JetBrains Mono, monospace';
-      cx.fillStyle = '#6b7280';
+      cx.font = '13px Inter, Arial, sans-serif';
+      cx.fillStyle = '#a9bfbe';
       cx.fillText(extra, W / 2, 230);
     }
 
     // Date
-    cx.font = '10px JetBrains Mono, monospace';
-    cx.fillStyle = '#2d3748';
+    cx.font = '10px Inter, Arial, sans-serif';
+    cx.fillStyle = '#8aa5a5';
     cx.textAlign = 'right';
     cx.fillText(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), W - 20, H - 16);
 
     // Branding
     cx.textAlign = 'left';
-    cx.fillStyle = '#2d3748';
-    cx.fillText('🕹️ Play at amrelharony.com', 20, H - 16);
+    cx.fillStyle = '#8aa5a5';
+    cx.fillText('Play at amrelharony.com', 20, H - 16);
 
     // Glow accent line
     const glow = cx.createLinearGradient(0, 0, W, 0);
@@ -965,7 +952,7 @@ function startSnake(){
 
     const btn = document.createElement('button');
     btn.className = 'mg-share-btn';
-    btn.textContent = '📸 Share Score';
+    btn.textContent = 'Share score';
     btn.addEventListener('click', () => {
       const cv = generateShareCard(gameName, gameIcon, gameColor, score, extra);
       cv.toBlob(blob => {
@@ -1002,7 +989,8 @@ function startSnake(){
     let interval = null, rafId = null;
 
     container.innerHTML = `
-      <div class="mg-title-bar"><div class="mg-title" style="color:${meta.color}">🧱 Sprint Stacker</div></div>
+      <button type="button" class="mg-close pop-close" onclick="window._closeMG()" aria-label="Close"></button>
+      <div class="mg-title-bar"><h2 class="mg-title">Sprint Stacker</h2></div>
       <div class="mg-hud">
         <div class="mg-hud-item"><div class="mg-hud-val good" id="ssScore">0</div><div class="mg-hud-label">Story Points</div></div>
         <div class="mg-hud-item"><div class="mg-hud-val" id="ssLines">0</div><div class="mg-hud-label">Sprints</div></div>
@@ -1011,11 +999,11 @@ function startSnake(){
       <div class="mg-canvas-wrap"><canvas id="ssCanvas" class="mg-canvas" width="${W}" height="${H}" role="img" aria-label="Sprint Stacker game — arrows to move, up to rotate, down to drop"></canvas></div>
       <div class="mg-msg" id="ssMsg">Pack features into sprints — clear rows to deliver!</div>
       <div class="mg-hint">← → move · ↑ rotate · ↓ drop · P pause</div>
-      <div class="mg-btns"><button class="mg-btn" onclick="window._ssRestart()">↻ New Sprint</button><button class="mg-btn" onclick="window._closeMG()">✕ Close</button></div>`;
+      <div class="mg-btns"><button class="mg-btn" onclick="window._ssRestart()">New Sprint</button><button class="mg-btn" onclick="window._closeMG();setTimeout(window._openArcade,300)">All games</button></div>`;
 
     const cv = document.getElementById('ssCanvas'), cx = cv.getContext('2d');
     const board = Array.from({length:ROWS}, () => Array(COLS).fill(0));
-    const COLORS = ['','#22c55e','#00e1ff','#6366f1','#a855f7','#f97316','#ef4444','#fbbf24'];
+    const COLORS = ['','#3fae8c','#8fe0cf','#f6ecd2','#5f97a3','#e08a4c','#dd6350','#edbd55'];
     const SHAPES = [
       [[1,1,1,1]],
       [[1,1],[1,1]],
@@ -1109,10 +1097,10 @@ function startSnake(){
     }
 
     function draw() {
-      cx.fillStyle = '#080c14'; cx.fillRect(0, 0, W, H);
+      cx.fillStyle = '#10292f'; cx.fillRect(0, 0, W, H);
 
       // Grid lines (board area only)
-      cx.strokeStyle = 'rgba(0,225,255,.03)'; cx.lineWidth = 0.3;
+      cx.strokeStyle = 'rgba(143,224,207,.03)'; cx.lineWidth = 0.3;
       for (let i = 0; i <= COLS; i++) { cx.beginPath(); cx.moveTo(i*SZ, 0); cx.lineTo(i*SZ, H); cx.stroke(); }
       for (let i = 0; i <= ROWS; i++) { cx.beginPath(); cx.moveTo(0, i*SZ); cx.lineTo(BW, i*SZ); cx.stroke(); }
 
@@ -1154,10 +1142,10 @@ function startSnake(){
       const npX = BW + 6, npY = 4;
       cx.fillStyle = 'rgba(255,255,255,.02)';
       cx.fillRect(npX, npY, 50, 52);
-      cx.strokeStyle = 'rgba(0,225,255,.08)';
+      cx.strokeStyle = 'rgba(143,224,207,.08)';
       cx.lineWidth = 1;
       cx.strokeRect(npX, npY, 50, 52);
-      cx.fillStyle = '#2d3748';
+      cx.fillStyle = '#8aa5a5';
       cx.font = '7px JetBrains Mono';
       cx.textAlign = 'center';
       cx.fillText('NEXT', npX + 25, npY + 10);
@@ -1177,12 +1165,12 @@ function startSnake(){
 
       // Game over
       if (gameOver) {
-        cx.fillStyle = 'rgba(8,12,20,.85)'; cx.fillRect(0, 0, W, H);
-        cx.fillStyle = '#ef4444'; cx.font = 'bold 14px JetBrains Mono'; cx.textAlign = 'center';
+        cx.fillStyle = 'rgba(16,41,47,.85)'; cx.fillRect(0, 0, W, H);
+        cx.fillStyle = '#dd6350'; cx.font = 'bold 14px JetBrains Mono'; cx.textAlign = 'center';
         cx.fillText('SPRINT FAILED', W/2, H/2 - 16);
-        cx.fillStyle = '#e2e8f0'; cx.font = '12px JetBrains Mono';
+        cx.fillStyle = '#f7f4eb'; cx.font = '12px JetBrains Mono';
         cx.fillText(score + ' story points', W/2, H/2 + 6);
-        cx.fillStyle = '#4a5568'; cx.font = '9px JetBrains Mono';
+        cx.fillStyle = '#8aa5a5'; cx.font = '9px JetBrains Mono';
         cx.fillText('Press R to retry', W/2, H/2 + 28);
       }
       if (!gameOver) rafId = requestAnimationFrame(draw);
@@ -1284,14 +1272,15 @@ function startSnake(){
     ];
 
     const DOMAINS = [
-      { name:'ANALYTICS', color:'#00e1ff', emoji:'📊' },
-      { name:'CUSTOMER',  color:'#22c55e', emoji:'👥' },
-      { name:'RISK',      color:'#f97316', emoji:'⚠️' },
-      { name:'PAYMENTS',  color:'#a855f7', emoji:'💳' },
+      { name:'ANALYTICS', color:'#8fe0cf', emoji:'📊' },
+      { name:'CUSTOMER',  color:'#3fae8c', emoji:'👥' },
+      { name:'RISK',      color:'#e08a4c', emoji:'⚠️' },
+      { name:'PAYMENTS',  color:'#5f97a3', emoji:'💳' },
     ];
 
     container.innerHTML = `
-      <div class="mg-title-bar"><div class="mg-title" style="color:${meta.color}">🔀 Data Mesh Router</div></div>
+      <button type="button" class="mg-close pop-close" onclick="window._closeMG()" aria-label="Close"></button>
+      <div class="mg-title-bar"><h2 class="mg-title">Data Mesh Router</h2></div>
       <div class="mg-hud">
         <div class="mg-hud-item"><div class="mg-hud-val good" id="drScore">0</div><div class="mg-hud-label">Routes</div></div>
         <div class="mg-hud-item"><div class="mg-hud-val" id="drTimer">45</div><div class="mg-hud-label">Seconds</div></div>
@@ -1300,7 +1289,7 @@ function startSnake(){
       <div class="mg-canvas-wrap"><canvas id="drCanvas" class="mg-canvas" width="${W}" height="${H}" role="img" aria-label="Data Mesh Router game — click pipes to rotate and connect routes"></canvas></div>
       <div class="mg-msg" id="drMsg">Click pipes to rotate them — connect source to domain!</div>
       <div class="mg-hint">Click/tap pipes to rotate · Connect the highlighted path</div>
-      <div class="mg-btns"><button class="mg-btn" onclick="window._drRestart()">↻ New Routes</button><button class="mg-btn" onclick="window._closeMG()">✕ Close</button></div>`;
+      <div class="mg-btns"><button class="mg-btn" onclick="window._drRestart()">New Routes</button><button class="mg-btn" onclick="window._closeMG();setTimeout(window._openArcade,300)">All games</button></div>`;
 
     const cv = document.getElementById('drCanvas'), cx = cv.getContext('2d');
     let grid = [], source = { r: 0, c: 3 }, target = { r: 6, c: 3 }, currentDomain = null;
@@ -1362,33 +1351,33 @@ function startSnake(){
     }
 
     function draw() {
-      cx.fillStyle = '#080c14'; cx.fillRect(0, 0, W, H);
+      cx.fillStyle = '#10292f'; cx.fillRect(0, 0, W, H);
       for (let r = 0; r < ROWS; r++)
         for (let c = 0; c < COLS; c++) {
           const p = grid[r][c];
           const x = c * SZ, y = r * SZ;
           const isSource = r === source.r && c === source.c;
           const isTarget = r === target.r && c === target.c;
-          cx.fillStyle = isSource ? 'rgba(0,225,255,.08)' : isTarget ? (currentDomain?.color || '#22c55e') + '12' : 'rgba(255,255,255,.01)';
+          cx.fillStyle = isSource ? 'rgba(143,224,207,.08)' : isTarget ? (currentDomain?.color || '#3fae8c') + '12' : 'rgba(255,255,255,.01)';
           cx.fillRect(x + 1, y + 1, SZ - 2, SZ - 2);
           cx.strokeStyle = 'rgba(255,255,255,.04)'; cx.strokeRect(x, y, SZ, SZ);
           const mx = x + SZ/2, my = y + SZ/2;
-          cx.strokeStyle = isSource || isTarget ? (currentDomain?.color || '#00e1ff') : 'rgba(0,225,255,.4)';
+          cx.strokeStyle = isSource || isTarget ? (currentDomain?.color || '#8fe0cf') : 'rgba(143,224,207,.4)';
           cx.lineWidth = 3; cx.lineCap = 'round';
           if (p.conn[0]) { cx.beginPath(); cx.moveTo(mx, my); cx.lineTo(mx, y); cx.stroke(); }
           if (p.conn[1]) { cx.beginPath(); cx.moveTo(mx, my); cx.lineTo(x + SZ, my); cx.stroke(); }
           if (p.conn[2]) { cx.beginPath(); cx.moveTo(mx, my); cx.lineTo(mx, y + SZ); cx.stroke(); }
           if (p.conn[3]) { cx.beginPath(); cx.moveTo(mx, my); cx.lineTo(x, my); cx.stroke(); }
-          cx.fillStyle = 'rgba(0,225,255,.2)';
+          cx.fillStyle = 'rgba(143,224,207,.2)';
           cx.beginPath(); cx.arc(mx, my, 2, 0, Math.PI*2); cx.fill();
-          if (isSource) { cx.fillStyle = '#00e1ff'; cx.font = 'bold 9px JetBrains Mono'; cx.textAlign = 'center'; cx.fillText('SRC', mx, my + 3); }
-          if (isTarget) { cx.fillStyle = currentDomain?.color || '#22c55e'; cx.font = '14px serif'; cx.textAlign = 'center'; cx.fillText(currentDomain?.emoji || '🎯', mx, my + 5); }
+          if (isSource) { cx.fillStyle = '#8fe0cf'; cx.font = 'bold 9px JetBrains Mono'; cx.textAlign = 'center'; cx.fillText('SRC', mx, my + 3); }
+          if (isTarget) { cx.fillStyle = currentDomain?.color || '#3fae8c'; cx.font = '14px serif'; cx.textAlign = 'center'; cx.fillText(currentDomain?.emoji || '🎯', mx, my + 5); }
         }
       if (gameOver) {
-        cx.fillStyle = 'rgba(8,12,20,.88)'; cx.fillRect(0, 0, W, H);
-        cx.fillStyle = '#ef4444'; cx.font = 'bold 14px JetBrains Mono'; cx.textAlign = 'center';
+        cx.fillStyle = 'rgba(16,41,47,.88)'; cx.fillRect(0, 0, W, H);
+        cx.fillStyle = '#dd6350'; cx.font = 'bold 14px JetBrains Mono'; cx.textAlign = 'center';
         cx.fillText('TIME\'S UP', W/2, H/2 - 12);
-        cx.fillStyle = '#e2e8f0'; cx.font = '12px JetBrains Mono';
+        cx.fillStyle = '#f7f4eb'; cx.font = '12px JetBrains Mono';
         cx.fillText(routesComplete + ' routes completed', W/2, H/2 + 10);
       }
       document.getElementById('drScore').textContent = routesComplete;
@@ -1473,7 +1462,8 @@ function startSnake(){
     const _sh=[...PAIRS];for(let i=_sh.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[_sh[i],_sh[j]]=[_sh[j],_sh[i]];}const shuffled=_sh.slice(0,total);
 
     container.innerHTML = `
-      <div class="mg-title-bar"><div class="mg-title" style="color:${meta.color}">🌐 Bilingual Swipe</div></div>
+      <button type="button" class="mg-close pop-close" onclick="window._closeMG()" aria-label="Close"></button>
+      <div class="mg-title-bar"><h2 class="mg-title">Bilingual Swipe</h2></div>
       <div class="mg-hud">
         <div class="mg-hud-item"><div class="mg-hud-val good" id="bsScore">0</div><div class="mg-hud-label">Correct</div></div>
         <div class="mg-hud-item"><div class="mg-hud-val" id="bsStreak">0</div><div class="mg-hud-label">Streak</div></div>
@@ -1484,7 +1474,7 @@ function startSnake(){
       <div class="swipe-progress" id="bsPips">${shuffled.map((_,i)=>`<div class="swipe-pip${i===0?' current':''}"></div>`).join('')}</div>
       <div class="swipe-area" id="bsArea"></div>
       <div class="mg-msg" id="bsMsg">Match the tech term to its business translation</div>
-      <div class="mg-btns"><button class="mg-btn" onclick="window._bsRestart()">↻ New Round</button><button class="mg-btn" onclick="window._closeMG()">✕ Close</button></div>`;
+      <div class="mg-btns"><button class="mg-btn" onclick="window._bsRestart()">New Round</button><button class="mg-btn" onclick="window._closeMG();setTimeout(window._openArcade,300)">All games</button></div>`;
 
     function getOptionCount() {
       // After 3 streak: 4 options instead of 3
@@ -1644,7 +1634,7 @@ function startSnake(){
           <div class="swipe-tech">RESULTS</div>
           <div class="swipe-term">${grade}</div>
           <div style="font-size:32px;margin:8px 0">${pct >= 90 ? '🏆' : pct >= 70 ? '⭐' : '📚'}</div>
-          <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#8b949e">${score}/${total} correct · ${pct}%</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#b9cccb">${score}/${total} correct · ${pct}%</div>
         </div>`;
       recordScore('bilingual', totalPtsAccum);
       document.getElementById('bsMsg').innerHTML = `<span class="bonus">Final score: ${totalPtsAccum} pts — ${grade}</span>`;
@@ -1686,7 +1676,8 @@ function startSnake(){
     let activePU = { speed: 0, shield: 0, triple: 0 }; // timers in frames
 
     container.innerHTML = `
-      <div class="mg-title-bar"><div class="mg-title" style="color:${meta.color}">🛡️ Scope Defender — FINAL BOSS</div></div>
+      <button type="button" class="mg-close pop-close" onclick="window._closeMG()" aria-label="Close"></button>
+      <div class="mg-title-bar"><h2 class="mg-title">Scope Defender, the final boss</h2></div>
       <div class="mg-hud">
         <div class="mg-hud-item"><div class="mg-hud-val good" id="sdScore">0</div><div class="mg-hud-label">Bugs Fixed</div></div>
         <div class="mg-hud-item"><div class="mg-hud-val" id="sdWave">1</div><div class="mg-hud-label">Wave</div></div>
@@ -1696,7 +1687,7 @@ function startSnake(){
       <div class="mg-canvas-wrap"><canvas id="sdCanvas" class="mg-canvas" width="${W}" height="${H}" role="img" aria-label="Scope Defender game — arrows to move, space to shoot"></canvas></div>
       <div class="mg-msg" id="sdMsg">Defend the sprint! Shoot down scope creep & prod bugs</div>
       <div class="mg-hint">← → move · Space shoot · Catch power-ups!</div>
-      <div class="mg-btns"><button class="mg-btn" onclick="window._sdRestart()">↻ New Wave</button><button class="mg-btn" onclick="window._closeMG()">✕ Close</button></div>`;
+      <div class="mg-btns"><button class="mg-btn" onclick="window._sdRestart()">New Wave</button><button class="mg-btn" onclick="window._closeMG();setTimeout(window._openArcade,300)">All games</button></div>`;
 
     const cv = document.getElementById('sdCanvas'), cx = cv.getContext('2d');
 
@@ -1714,9 +1705,9 @@ function startSnake(){
     ];
 
     const PU_TYPES = [
-      { emoji:'☕', name:'Speed Boost', color:'#fbbf24', key:'speed', duration: 300 },
-      { emoji:'🛡️', name:'Shield',      color:'#3b82f6', key:'shield', duration: 1 }, // 1 = absorbs 1 hit
-      { emoji:'📦', name:'Triple Shot', color:'#a855f7', key:'triple', duration: 300 },
+      { emoji:'☕', name:'Speed Boost', color:'#edbd55', key:'speed', duration: 300 },
+      { emoji:'🛡️', name:'Shield',      color:'#6fb3c0', key:'shield', duration: 1 }, // 1 = absorbs 1 hit
+      { emoji:'📦', name:'Triple Shot', color:'#5f97a3', key:'triple', duration: 300 },
     ];
 
     function spawnWave() {
@@ -1800,7 +1791,7 @@ function startSnake(){
           activePU.shield = 0;
           enemies.forEach(e => e.y -= 30);
           document.getElementById('sdMsg').innerHTML = '<span class="good">🛡️ Shield absorbed the hit!</span>';
-          spawnParticles(W / 2, H - 30, '#3b82f6', 10);
+          spawnParticles(W / 2, H - 30, '#6fb3c0', 10);
         } else {
           lives--;
           if (window._sono) window._sono.defenderLifeLost(lives);
@@ -1820,13 +1811,13 @@ function startSnake(){
             bullets.splice(bi, 1);
             if (e.hp <= 0) {
               score += e.points;
-              spawnParticles(e.x, e.y, '#22c55e', 6);
+              spawnParticles(e.x, e.y, '#3fae8c', 6);
               spawnPowerUp(e.x, e.y);
               if (window._sono) window._sono.defenderHit(e.emoji);
               enemies.splice(ei, 1);
               document.getElementById('sdMsg').innerHTML = `<span class="good">${e.emoji} ${e.name} squashed! +${e.points}</span>`;
             } else {
-              spawnParticles(e.x, e.y, '#f97316', 3);
+              spawnParticles(e.x, e.y, '#e08a4c', 3);
               if (window._sono) window._sono.defenderHit(null);
             }
             break;
@@ -1877,15 +1868,15 @@ function startSnake(){
     }
 
     function draw() {
-      cx.fillStyle = '#060910'; cx.fillRect(0, 0, W, H);
+      cx.fillStyle = '#0e252b'; cx.fillRect(0, 0, W, H);
 
       // Grid lines
-      cx.strokeStyle = 'rgba(239,68,68,.02)'; cx.lineWidth = 0.5;
+      cx.strokeStyle = 'rgba(221,99,80,.02)'; cx.lineWidth = 0.5;
       for (let i = 0; i < W; i += 20) { cx.beginPath(); cx.moveTo(i, 0); cx.lineTo(i, H); cx.stroke(); }
       for (let i = 0; i < H; i += 20) { cx.beginPath(); cx.moveTo(0, i); cx.lineTo(W, i); cx.stroke(); }
 
       // Player (shield shape)
-      const playerColor = activePU.shield > 0 ? '#3b82f6' : activePU.speed > 0 ? '#fbbf24' : '#00e1ff';
+      const playerColor = activePU.shield > 0 ? '#6fb3c0' : activePU.speed > 0 ? '#edbd55' : '#8fe0cf';
       cx.fillStyle = playerColor;
       cx.beginPath();
       cx.moveTo(player.x, H - 20);
@@ -1897,7 +1888,7 @@ function startSnake(){
 
       // Shield visual
       if (activePU.shield > 0) {
-        cx.strokeStyle = 'rgba(59,130,246,.3)';
+        cx.strokeStyle = 'rgba(111,179,192,.3)';
         cx.lineWidth = 2;
         cx.beginPath();
         cx.arc(player.x, H - 13, 20, 0, Math.PI * 2);
@@ -1905,7 +1896,7 @@ function startSnake(){
       }
 
       // Bullets
-      const bulletColor = activePU.triple > 0 ? '#a855f7' : '#22c55e';
+      const bulletColor = activePU.triple > 0 ? '#5f97a3' : '#3fae8c';
       bullets.forEach(b => {
         cx.fillStyle = bulletColor;
         cx.fillRect(b.x - 1, b.y, 2, 8);
@@ -1932,7 +1923,7 @@ function startSnake(){
         cx.fillText(e.emoji, e.x, e.y);
         const _et = ENEMY_TYPES.find(t => t.emoji === e.emoji);
         if (_et && _et.hp > 1) {
-          cx.fillStyle = e.hp > 1 ? 'rgba(239,68,68,.6)' : 'rgba(239,68,68,.3)';
+          cx.fillStyle = e.hp > 1 ? 'rgba(221,99,80,.6)' : 'rgba(221,99,80,.3)';
           cx.fillRect(e.x - 8, e.y + 12, 16 * (e.hp / _et.hp), 2);
         }
       });
@@ -1946,28 +1937,28 @@ function startSnake(){
       cx.globalAlpha = 1;
 
       // Defense line
-      cx.strokeStyle = 'rgba(0,225,255,.1)'; cx.lineWidth = 1; cx.setLineDash([4, 4]);
+      cx.strokeStyle = 'rgba(143,224,207,.1)'; cx.lineWidth = 1; cx.setLineDash([4, 4]);
       cx.beginPath(); cx.moveTo(0, H - 26); cx.lineTo(W, H - 26); cx.stroke();
       cx.setLineDash([]);
 
       // Game over
       if (gameOver) {
-        cx.fillStyle = 'rgba(6,9,16,.9)'; cx.fillRect(0, 0, W, H);
-        cx.fillStyle = '#fbbf24'; cx.font = 'bold 16px JetBrains Mono'; cx.textAlign = 'center';
+        cx.fillStyle = 'rgba(14,37,43,.9)'; cx.fillRect(0, 0, W, H);
+        cx.fillStyle = '#edbd55'; cx.font = 'bold 16px JetBrains Mono'; cx.textAlign = 'center';
         const s = getArcadeState();
         if (score >= 300 && !s.bossBeaten) {
           cx.fillText('🏆 BOSS DEFEATED!', W/2, H/2 - 20);
-          cx.fillStyle = '#22c55e'; cx.font = '11px JetBrains Mono';
+          cx.fillStyle = '#3fae8c'; cx.font = '11px JetBrains Mono';
           cx.fillText('You are the Delivery Lead', W/2, H/2 + 8);
           s.bossBeaten = true; saveArcadeState(s);
           triggerConfetti();
         } else {
-          cx.fillStyle = '#ef4444';
+          cx.fillStyle = '#dd6350';
           cx.fillText('SPRINT COLLAPSED', W/2, H/2 - 20);
-          cx.fillStyle = '#e2e8f0'; cx.font = '12px JetBrains Mono';
+          cx.fillStyle = '#f7f4eb'; cx.font = '12px JetBrains Mono';
           cx.fillText(score + ' bugs fixed · Wave ' + wave, W/2, H/2 + 8);
         }
-        cx.fillStyle = '#4a5568'; cx.font = '9px JetBrains Mono';
+        cx.fillStyle = '#8aa5a5'; cx.font = '9px JetBrains Mono';
         cx.fillText('Press R to retry', W/2, H/2 + 32);
       }
 
@@ -2132,8 +2123,8 @@ function startSnake(){
         if (bugsSquashed === 1) {
           const toast = document.createElement('div');
           toast.className = 'toast';
-          toast.style.cssText = 'border-color:#ef4444;box-shadow:0 8px 32px rgba(239,68,68,.25)';
-          toast.innerHTML = `<div class="toast-shimmer"></div><div class="toast-emoji">🐞</div><div class="toast-body"><div class="toast-title" style="color:#ef4444">Bug Bash!</div><div class="toast-desc">QA Tester — squashed a rage-click bug</div><div class="toast-xp">+50 XP</div></div>`;
+          toast.style.cssText = 'border-color:#dd6350;box-shadow:0 8px 32px rgba(221,99,80,.25)';
+          toast.innerHTML = `<div class="toast-shimmer"></div><div class="toast-emoji">🐞</div><div class="toast-body"><div class="toast-title" style="color:#dd6350">Bug Bash!</div><div class="toast-desc">QA Tester — squashed a rage-click bug</div><div class="toast-xp">+50 XP</div></div>`;
           const tc = document.getElementById('toastContainer');
           if (tc) { tc.appendChild(toast); setTimeout(() => toast.classList.add('show'), 50); setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 500); }, 4200); }
         }
@@ -2181,8 +2172,8 @@ function startSnake(){
 
     console.log(
       '%c🕹️ Phase 3 Loaded %c Amr Arcade · 5 Games · Power-Ups · Share Cards',
-      'background:#a855f7;color:#fff;padding:4px 8px;border-radius:4px 0 0 4px;font-weight:bold;',
-      'background:#1a2332;color:#a855f7;padding:4px 8px;border-radius:0 4px 4px 0;'
+      'background:#5f97a3;color:#fff;padding:4px 8px;border-radius:4px 0 0 4px;font-weight:bold;',
+      'background:#24505a;color:#5f97a3;padding:4px 8px;border-radius:0 4px 4px 0;'
     );
   }
 

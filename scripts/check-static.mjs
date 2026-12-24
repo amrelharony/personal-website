@@ -16,7 +16,9 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import './check-navigation.mjs';
+import './check-review-plan.mjs';
 import { canSkip } from './deployment.mjs';
+import { BOOKS } from '../Js/book-pages.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const problems = [];
@@ -35,7 +37,7 @@ if (!canSkip(['README.md', 'Assets/mascot-hq/material.mtl', 'Assets/mascot.glb',
   fail('Documentation and authoring-only changes should skip deployment');
 }
 if (canSkip([])) fail('Explicit redeploys must build');
-for (const path of ['_index.html', 'Assets/amr/amr-character.webp', 'Js/amr-sprite.js', 'Assets/new.svg', 'Js/site.js',
+for (const path of ['_index.html', 'Assets/amr-natural/core.webp', 'Js/amr-sprite.js', 'Assets/new.svg', 'Js/site.js',
                     'api/chat.js', 'vercel.json', 'scripts/stage-public.mjs', 'unknown']) {
   if (canSkip(['README.md', path])) fail('Cannot skip deployments touching ' + path);
 }
@@ -72,8 +74,11 @@ const html = read('_index.html');
   const formats = { all: cards.length, panel: 0, talk: 0, conversation: 0 };
   let previous = '9999';
   for (const [, kind, card] of cards) {
-    const photo = card.match(/<img src="\/([^"]+)"/)?.[1];
-    if (!remaining.delete(photo) || !card.includes('href="/' + photo + '"')) fail('Incorrect session photo ' + photo);
+    // The card links to the full photo and may show a smaller copy with the same name.
+    const photo = card.match(/class="session-photo" href="\/([^"]+)"/)?.[1];
+    const shown = card.match(/<img src="\/([^"]+)"/)?.[1];
+    const copy = photo?.replace(/Confs\/(.+)\.\w+$/, 'Confs/small/$1.webp');
+    if (!remaining.delete(photo) || ![photo, copy].includes(shown) || !existsSync(join(ROOT, shown))) fail('Incorrect session photo ' + photo);
     const date = card.match(/<time datetime="(\d{4}-(?:0[1-9]|1[012]))"/)?.[1];
     const title = card.match(/<h3 itemprop="name">([^<]+)<\/h3>/)?.[1];
     if (!date || date > previous || !title || !html.includes(title)) fail('Missing or unordered session metadata ' + photo);
@@ -160,6 +165,17 @@ try {
   }
 } catch { /* JSON error already reported above */ }
 
+
+// The 3D books. Every leaf that turns has two pages, and the last page lies on the block.
+for (const [id, book] of Object.entries(BOOKS)) {
+  for (const file of [book.front, book.small, book.spine, book.back, book.peek, ...book.pages.map(page => page.image)]) {
+    if (file && !existsSync(join(ROOT, 'Assets', file))) fail('3D book ' + id + ' is missing Assets/' + file);
+  }
+  if (book.pages.length % 2 === 0) fail('3D book ' + id + ' needs an odd number of pages');
+  book.pages.forEach((page, i) => {
+    if (page.image && (!page.about || page.number % 2 === i % 2)) fail('3D book ' + id + ': sample page ' + page.number + ' has no description or lies on the wrong side');
+  });
+}
 
 // Author, books and primary destinations are available without script execution.
 const site = 'https://amrelharony.com/';
@@ -283,9 +299,12 @@ for (const path of pages) {
         fail(file+' missing or mismatched Amazon edition for '+title);
       }
     }
-    if (!source.includes('src="/Js/comic-preview.js"') ||
-        !cards.some(card=>card.includes('data-comic-preview') &&
-            card.includes('href="https://agile.amrelharony.com/book"'))) fail(file+' missing Volume 1 viewer');
+    if (!source.includes('src="/Js/book-shelf.js"')) fail(file+' missing the 3D books');
+    for (const [id, href] of [['bilingual', library+'the-bilingual-executive/'], ['human-ai', library+'human-ai/'],
+      ['agile-1', 'https://agile.amrelharony.com/book'], ['agile-2', '#team-exercise']]) {
+      if (!cards.some(card=>card.includes('data-book-art="'+id+'"') && card.includes('data-book-open="'+id+'"') &&
+          card.includes(href+'"'))) fail(file+' missing or mismatched 3D book '+id);
+    }
     for (const id of ['https://agile.amrelharony.com/book#book',site+'books#agile-volume-2']) {
       const work = graph.find(g=>g['@id']===id);
       if (work?.author?.['@id']!==personId || work?.isPartOf?.['@id']!==agile) fail(file+' missing Agile at Work author or series');

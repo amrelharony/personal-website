@@ -1,355 +1,153 @@
-/* Full-body Amr for the portfolio and Fintech Bilinguals.
- * Same measured WebP frames, skeletal renderer and phone gestures as the book.
- * A host owns one figure. Launcher clicks belong to the site's chat controller. */
+/* Ask Amr in the corner of the page.
+ *
+ * He starts as one small picture. When the page has loaded, his parts follow and he moves, see Js/amr-parts.js, and he begins to
+ * notice what the visitor does on the page, see Js/amr-mind.js. This file wakes him and puts him to sleep, and it holds what a
+ * press on him does, what the questions in the chat mean to him, and how he keeps his balance when the phone is tilted.
+ * In the chat the same Amr only does what the chat asks for, see Js/mascot-assistant.js.
+ *
+ *   AmrSprite.mount(launcher)                   the figure in the corner
+ *   AmrSprite.portrait(host, { fine: true })    only the figure, large and sharp: wake, play, say, look and so on
+ *   AmrSprite.replyPose('Tell me a joke')       { pose: 'joke', said: true }, or null
+ *   AmrSprite.keepStill(true)                   he stands still, here and in the chat, until the visitor wants him to move again */
 (() => {
   'use strict';
   if (window.AmrSprite) return;
   const mounted = new WeakMap();
-  // The launcher and chat have separate playback clocks, but use identical
-  // art. Share decoded sheets, including a download already in progress.
-  const libraries = new Map();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const quiet = () => reduced.matches || navigator.connection?.saveData;
-  const motionKey = 'amr-tilt-v1';
+  const saving = () => !!navigator.connection?.saveData;
+  const page = document.documentElement, still = () => page.classList.contains('amr-still');
+  const quiet = () => reduced.matches || saving() || still();
+  const slow = () => /2g/.test(navigator.connection?.effectiveType || '');
   const saved = (store, key) => { try { return window[store].getItem(key); } catch { return null; } };
-  const remember = (store, key, value) => {
-    try { if (value) window[store].setItem(key,value); else window[store].removeItem(key); } catch {}
-  };
+  const remember = (store, key, value) => { try { if (value) window[store].setItem(key, value); else window[store].removeItem(key); } catch {} };
+
+  // The visitor can keep him still. The class tells the engine.
+  const stillKey = 'amr-still-v1';
+  if (saved('localStorage', stillKey)) page.classList.add('amr-still');
+  function keepStill(on) {
+    page.classList.toggle('amr-still', on);
+    remember('localStorage', stillKey, on && '1');
+    announceMotion();
+    window.dispatchEvent(new Event('amr:still'));
+  }
+
+  // ---------------------------------------------------------------- may he feel how the phone is held?
+
+  const motionKey = 'amr-tilt-v1';
   // Keep a working decision even in a private tab without persistent storage.
-  let decision = saved('localStorage',motionKey);
-  let offered = !!saved('sessionStorage','amr-tilt-offered');
+  let decision = saved('localStorage', motionKey);
+  let offered = !!saved('sessionStorage', 'amr-tilt-offered');
   let permissionRequest = 0;
   const motionAvailable = () => !!(window.isSecureContext &&
     (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints && !matchMedia('(hover: hover)').matches)) &&
     (window.DeviceOrientationEvent || window.DeviceMotionEvent) && !quiet());
   function motionStatus() {
     const available = motionAvailable();
-    return { available, enabled: decision==='on', offer: available && !decision && !offered };
+    return { available, enabled: decision === 'on', offer: available && !decision && !offered };
   }
   function markOffered() {
     offered = true;
-    remember('sessionStorage','amr-tilt-offered','1');
+    remember('sessionStorage', 'amr-tilt-offered', '1');
   }
   function announceMotion() {
     window.dispatchEvent(new CustomEvent('amr:tilt', { detail: motionStatus() }));
   }
   function decide(value) {
     decision = value;
-    remember('localStorage',motionKey,value);
+    remember('localStorage', motionKey, value);
     announceMotion();
   }
-  window.addEventListener('storage',e=>{
-    if (e.key!==motionKey && e.key!==null) return;
+  async function enableMotion() {
+    if (!motionAvailable()) return false;
+    const request = ++permissionRequest;
+    markOffered();
+    try {
+      // Both permissions must be requested within the originating tap on iOS.
+      const grants = await Promise.all([window.DeviceOrientationEvent, window.DeviceMotionEvent].filter(Boolean).map(type => type.requestPermission?.() ?? 'granted'));
+      if (request !== permissionRequest) return false;
+      const allow = grants.every(v => v === 'granted');
+      decide(allow ? 'on' : 'off');
+      return allow;
+    } catch {
+      if (request === permissionRequest) decide('off');
+      return false;
+    }
+  }
+  function disableMotion() {
     ++permissionRequest;
-    decision=saved('localStorage',motionKey);
+    markOffered();
+    decide('off');
+  }
+  window.addEventListener('storage', e => {
+    if (e.key !== motionKey && e.key !== null) return;
+    ++permissionRequest;
+    decision = saved('localStorage', motionKey);
     announceMotion();
   });
-  // Network Information also emits 'change' for throughput and latency.
-  // Loading a new gesture sheet must never cancel the active press.
-  let savingData=!!navigator.connection?.saveData;
-  reduced.addEventListener?.('change',announceMotion);
-  navigator.connection?.addEventListener?.('change',()=>{
-    const value=!!navigator.connection.saveData;
-    if (value===savingData) return;
-    savingData=value;
+  reduced.addEventListener?.('change', announceMotion);
+  // This event also comes when only the speed of the network changes, so look whether the setting did.
+  let wasSaving = saving();
+  navigator.connection?.addEventListener?.('change', () => {
+    if (saving() === wasSaving) return;
+    wasSaving = saving();
     announceMotion();
     window.dispatchEvent(new Event('amr:data-mode'));
   });
 
-  // Sheet, frame order, hold times and preferred frame for reduced motion.
-  const clips = {
-    rest: ['amr-gaze', '4', [], 4],
-    blink: ['amr-character','10',[105,280],0],
-    wink: ['amr-character','10',[185,260],0],
-    wave: ['amr-motion-wave','0123434567',[85,95,145,210,175,170,180,245,115,195],4],
-    listen: ['amr-motion-curious','01234567',[100,115,175,295,745,200,180,175],4],
-    think: ['amr-motion-think','01234567',[185,175,205,290,300,210,280,390],3],
-    write: ['amr-motion-write','12345467',[210,205,295,245,220,230,270,360],3],
-    talk: ['executive/dialogue','012101354',[140,165,135,180,130,155,210,525,730],5],
-    approve: ['amr-motion-delight','0167',[220,240,1200,280],6],
-    caution: ['executive/expression','123',[230,680,1000],3],
-    read: ['life/reading','1231',[260,300,650,420],1],
-    highlight: ['life/reading','4567',[180,240,385,530],6],
-    pat: ['amr-motion-pat','01234567',[85,105,140,290,455,305,255,260],4],
-    // Use the planted hand contact, skipping the airborne frame.
-    'high-five': ['amr-motion-high-five','123567',[100,140,430,160,180,195],3],
-    attentive: ['amr-motion-curious','1234547',[100,130,150,780,260,170,170],4],
-    balance: ['amr-motion-idle','1234567',[140,215,320,165,150,240,170],3],
-    play: ['amr-motion-poke','1234567',[125,155,245,355,170,215,175],4],
-    thanks: ['amr-motion-cheer','1217',[170,740,260,200],2],
-    bashful: ['amr-motion-bashful','1234567',[135,175,240,370,185,150,160],4],
-    glance: ['amr-motion-eyes-down','12360',[95,245,310,260,155],3],
-    nod: ['amr-motion-eyes-down','1210',[110,235,125,330],2],
-    'pickup-book': ['life/coach','45676',[250,180,250,1120,290],7],
-    shake: ['life/physical','012103',[125,170,300,200,140,430],1],
-    spin: ['amr-motion-attention','45676501210',[95,100,130,175,105,95,105,130,175,115,190],6],
-    'look-around': ['amr-motion-attention','01214564',[75,105,200,100,85,100,210,150],2],
-    // Hold the same illustrated face through all seven articulated motions.
-    'gyro-turn-left': ['life/physical','3',[1040],3],
-    'gyro-turn-right': ['life/physical','3',[1040],3],
-    'gyro-sweep-left': ['life/physical','3',[1065],3],
-    'gyro-sweep-right': ['life/physical','3',[1065],3],
-    'gyro-pitch-forward': ['life/physical','3',[1145],3],
-    'gyro-pitch-back': ['life/physical','3',[1100],3],
-    'gyro-twist': ['life/physical','3',[1305],3],
-    coffee: ['amr-motion-coffee','01234567',[140,175,210,390,280,200,140,240],3],
-    lapels: ['life/suit','0123',[230,345,290,740],2],
-    hair: ['life/suit','4567',[245,205,480,510],6],
-    bird: ['life/play','01223',[315,310,420,310,510],2],
-    pen: ['life/play','4567',[285,210,435,655],6],
-    gift: ['life/surprise','0123',[280,245,495,865],2],
-    compare: ['life/surprise','45467',[305,350,240,270,590],6],
-    watch: ['life/errands','0123',[190,250,545,520],2],
-    catch: ['life/errands','4567',[220,365,440,530],6],
-    calculate: ['life/desk','01223',[180,395,205,155,580],2],
-    memo: ['life/desk','454675',[200,295,165,235,260,490],6],
-    search: ['executive/curiosity10','0123',[235,290,575,525],2],
-    mini: ['executive/curiosity10','4567',[240,365,380,840],6],
-    sign: ['executive/keepsakes','01223',[235,230,260,245,710],2],
-    birthday: ['executive/keepsakes','454',[520,595,420],5],
-    selfie: ['executive/keepsakes','67',[650,800],6],
-    call: ['executive/overtime','0123',[270,245,545,510],2],
-    papers: ['executive/overtime','4567',[200,340,415,600],6]
-  };
-  for (const [i,name] of ['sun','rain','wind','cold','night','celebrate','lantern','book'].entries()) {
-    clips[name] = ['amr-character',[8+i],[2100],8+i];
-  }
-  clips.pickup = clips.wave;
-  // These winter drawings have level shoes and a separate rig for the
-  // scarf, neck and sleeves. Hold the stance while the reader moves.
-  clips.cold = ['scenes/weather-cold','3',[3300],3];
-  clips.wind = ['scenes/weather-wind','0',[3300],0];
-  clips.peek = clips.listen;
-  clips.offline = clips.caution;
-  clips.online = clips.approve;
+  // ---------------------------------------------------------------- his answers
 
-  // Each row starts with a familiar response. Repeating a deliberate press
-  // on the same part continues its story, without changing short taps.
-  const sequences = {
-    pat: ['pat','bashful','hair'],
-    attentive: ['attentive','call','mini'],
-    'high-five': ['high-five','play','bird','gift'],
-    jacket: ['lapels','watch','selfie'],
-    balance: ['balance','pen','catch','papers'],
-    label: ['bird','gift','mini','sign']
+  // What a press on him does, and what comes when the same place is pressed again.
+  const TOUCHES = {
+    hair: ['pat', 'shades', 'shy', 'salute', 'joke'],
+    face: ['boop', 'wink', 'peekaboo', 'sneeze', 'joke'],
+    hand: ['high-five', 'fist-bump', 'guns', 'snap', 'clap'],
+    jacket: ['jacket', 'hips', 'strong', 'love', 'thanks'],
+    shoes: ['shoes', 'jump', 'dance', 'tiptoe', 'slip', 'run'],
+    label: ['bird', 'celebrate', 'headphones', 'ta-da', 'coffee', 'sit-read', 'stretch'],
   };
 
-  // Only consider the submitted question after a successful answer. Nothing
-  // is stored. A neutral response is preferable when the tone is ambiguous.
+  // What a question says to him, or is about. Used once its answer has come, and nothing of it is kept.
+  const SAID = {
+    thanks: /^(?:thanks?|thank you|شكرا|شكرًا)(?:[.!، ,؟]*| so much[.! ]*)$/iu,
+    celebrate: /^(?:happy birthday(?: amr)?|it['’]s my birthday|today is my birthday|عيد ميلادي اليوم)[ .!🎂]*$/iu,
+    hello: /^(?:hi|hello|hey|good morning|good evening|مرحبا|أهلا)(?:[ ,،]+(?:يا )?(?:amr|عمرو))?[.! ]*$/iu,
+    goodbye: /^(?:bye|good ?bye|see you|good night|مع السلامة)(?:[ ,،]+(?:يا )?(?:amr|عمرو))?[.! ]*$/iu,
+    comfort: /\b(?:sorry|upset|struggling|worried|lost|failed|hurt|sad|stuck|scared|trouble|stress(?:ed)?|unhappy)\b|حزين|قلقان|مشكلة/iu,
+    joke: /\b(?:jokes?|make me laugh|tell me something funny)\b|نكتة|نكته|ضحكني/iu,
+    me: /^(?:who (?:are you|is amr(?: elharony)?)|مين عمرو|إنت مين|من أنت)[?.!؟ ]*$/iu,
+    love: /^(?:love (?:you|this)|you(?:'re| are) (?:great|amazing)|بحبك)[!. ]*$/iu,
+    dance: /^(?:can you |please |let['’]s )?dance\b|ارقص/iu,
+    clap: /\bI (?:just )?(?:passed|won|got (?:promoted|the job))\b|نجحت/iu,
+    thumbs: /^(?:ok(?:ay)?|got it|perfect|great|nice|cool|تمام|ماشي)[!. ]*$/iu,
+    guns: /^(?:wow|awesome|amazing|brilliant|excellent|let['’]s go|جامد|رائع)[!. ]*$/iu,
+    doubt: /^(?:really|are you sure|is that true|seriously|متأكد|بجد)[?.!؟ ]*$/iu,
+    'good-luck': /\bwish me luck\b|\bmy (?:interview|exam|first day)\b|ادعيلي/iu,
+  };
+  const ABOUT = {
+    count: /\b(?:compare|versus|vs|difference between|mentoring|mentor|coaching|prepare|checklist|steps)\b|قارن|الفرق بين|خطوات|توجيه/iu,
+    headphones: /\b(?:podcasts?|spotify|listen|audio|music)\b|بودكاست/iu,
+    watch: /\b(?:book a|schedule|appointment|date and time)\b|موعد/iu,
+    hips: /\b(?:achievements?|proud(?:est)?|awards?|success(?:es)?|strengths?)\b|إنجاز/iu,
+    impressed: /\b(?:how many|results?|numbers|impact|growth)\b|كام|نتائج/iu,
+    medal: /\b(?:certificates?|certifications?|certified|credentials?|qualifications?)\b|شهادات|شهادة/iu,
+    sticky: /\b(?:agile at work|toolkit|scrum|kanban|sprints?|retrospectives?)\b|أجايل|سكرم/iu,
+    books: /\b(?:books?|ebooks?|epub|author|comics?|chapters?)\b|كتاب|الكتب|مؤلف/iu,
+    microphone: /\b(?:talks?|keynotes?|conferences?|speaking|speaker|panels?)\b|محاضرات|مؤتمر/iu,
+    mail: /\b(?:e-?mail|newsletters?)\b|إيميل|النشرة/iu,
+    call: /\b(?:contact|phone|reach you)\b|تواصل|رقم/iu,
+    small: /\b(?:calculat\w*|estimate|how much|pricing|budget)\b|احسب|التكلفة/iu,
+    search: /\b(?:find|look up|research|search)\b|ابحث/iu,
+    type: /\b(?:code|coding|python|sql|software|tech stack|programming)\b|برمجة/iu,
+    lantern: /\b(?:ramadan|eid)\b|رمضان/iu,
+    coffee: /\bcoffee\b|قهوة/iu,
+  };
   function replyPose(question) {
-    const q=question.trim();
-    if (/^(?:thanks?|thank you|شكرا|شكرًا)(?:[.!، ,؟]*| so much[.! ]*)$/iu.test(q)) return 'thanks';
-    if (/^(?:happy birthday(?: amr)?|it['’]s my birthday|today is my birthday|عيد ميلادي اليوم)[ .!🎂]*$/iu.test(q)) return 'birthday';
-    if (/^(?:hi|hello|hey|good morning|good evening|مرحبا|أهلا)(?:[ ,،]+(?:يا )?(?:amr|عمرو))?[.! ]*$/iu.test(q)) return 'wave';
-    if (/\b(?:sorry|upset|struggling|worried|lost|failed|hurt|sad|stuck|scared|trouble|stress(?:ed)?|unhappy)\b|حزين|قلقان|مشكلة/iu.test(q)) return 'listen';
-    if (/\b(?:compare|versus|vs|difference between)\b|قارن|الفرق بين/iu.test(q)) return 'compare';
-    if (/\b(?:podcasts?|spotify|listen|audio)\b|بودكاست/iu.test(q)) return 'listen';
-    if (/\b(?:mentoring|mentor|coaching|prepare|checklist|steps)\b|خطوات|توجيه/iu.test(q)) return 'memo';
-    if (/\b(?:book a|schedule|appointment|date and time)\b|موعد/iu.test(q)) return 'watch';
-    if (/\b(?:books?|ebooks?|epub|author|comics?|chapters?)\b|كتاب|الكتب|مؤلف/iu.test(q)) return 'sign';
-    if (/\b(?:mascot|avatar|ask amr)\b/iu.test(q)) return 'mini';
-    if (/\b(?:calculat\w*|estimate|how much|pricing|budget)\b|احسب|التكلفة/iu.test(q)) return 'calculate';
-    if (/\b(?:find|look up|research|search)\b|ابحث/iu.test(q)) return 'search';
+    const text = question.trim();
+    for (const [group, said] of [[SAID, true], [ABOUT, false]]) for (const [pose, words] of Object.entries(group)) if (words.test(text)) return { pose, said };
     return null;
   }
 
-  // Illustrations share the registered 192 × 256 stage with the pose art.
-  // Each is a single beat, including when the visitor holds a pose for longer.
-  // No animation loop or external SVG request is needed.
-  function drawDetail(figure, name, slot, beat, duration) {
-    const ns='http://www.w3.org/2000/svg';
-    let layer;
-    function add(parent,tag,props) {
-      const node=document.createElementNS(ns,tag);
-      for (const [key,value] of Object.entries(props)) node.setAttribute(key,value);
-      parent.append(node);
-      return node;
-    }
-    function group(x,y,angle=0) {
-      if (!layer) {
-        layer=add(figure,'svg',{'aria-hidden':'true',focusable:'false',viewBox:'0 0 192 256','data-amr-detail':name});
-        layer.style.cssText='position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:auto;height:100%;max-width:none;aspect-ratio:3/4;overflow:visible;pointer-events:none;stroke-linecap:round;stroke-linejoin:round';
-      }
-      const fixed=add(layer,'g',{transform:'translate('+x+' '+y+') rotate('+angle+')'});
-      return add(fixed,'g',{});
-    }
-    function ink(g,d,fill,stroke='#183f42',width=2.4) {
-      return add(g,'path',{d,fill,stroke,'stroke-width':width});
-    }
-    function playOnce(node,keys,ms=duration) {
-      node.animate?.(keys,{duration:ms,easing:'ease-in-out',fill:'forwards'});
-    }
-    function lift(g,dx=0,dy=-7) {
-      playOnce(g,[{opacity:0,transform:'scale(.55)'},{offset:.32,opacity:1,transform:'scale(1.08)'},
-        {offset:.7,opacity:1,transform:'scale(1)'},{opacity:0,transform:'translate('+dx+'px,'+dy+'px) scale(.82)'}]);
-    }
-    function gleam(x,y,size=1) {
-      const g=group(x,y);
-      const rays=add(g,'g',{transform:'scale('+size+')'});
-      ink(rays,'M0 -17 Q2 -3 14 0 Q2 3 0 17 Q-3 3 -14 0 Q-2 -3 0 -17Z','#ffc450');
-      ink(rays,'M0 -9 L2 0 L0 7 L-2 0Z','#fff9dc','none');
-      lift(g);
-    }
-    function strokes(x,y,angle,curves=false) {
-      const g=group(x,y,angle);
-      const d=curves?'M-2 -9 Q-9 0 -2 9 M-11 -17 Q-24 0 -11 17':'M-5 0 L-20 0 M-3 -10 L-13 -17 M-3 10 L-13 17';
-      ink(g,d,'none','#1c4542',7);
-      ink(g,d,'none',curves?'#82ead6':'#ffcb55',3.8);
-      lift(g,-6,0);
-    }
-    function heart(x,y) {
-      const g=group(x,y,-14);
-      ink(g,'M0 15 C-5 11 -24 -2 -13 -12 Q-6 -18 0 -10 Q7 -18 14 -11 C23 -1 6 11 0 15Z','#f4775e');
-      ink(g,'M-11 -5 Q-10 -10 -6 -9','none','#ffead1',3);
-      lift(g,2,-12);
-    }
-    function bird() {
-      // The wings hinge at the shoulder. Turn the beak toward Amr as
-      // the bird comes down on the index finger, folding its wings to wait.
-      const g=group(0,0);
-      const key=(x,y,r,facing=1,s=1)=>({transform:'translate('+x+'px,'+y+'px) rotate('+r+'deg) scale('+(s*facing)+','+s+')'});
-      const route=[
-        [key(172,59,8,-1,.35),key(159,36,8,-1),key(142,-9,35,-1,.8),key(104,-14,8,-1,.74)],
-        [key(104,-14,8,-1,.74),key(44,-9,-18,-1,.9),key(35,24,-15),key(51,57,-4)],
-        [key(51,57,-4),key(52,46,1),key(53,46,0)],
-        [key(53,46,0),key(50,38,-12),key(39,20,-35,-1)],
-        [key(39,20,-35,-1),key(21,6,17,-1),key(10,-9,21,-1,.15)]
-      ][beat];
-      if (!beat) route[0].opacity=0;
-      if (beat===4) route[2].opacity=0;
-      playOnce(g,route);
-      if (beat>0 && beat<4) {
-        const toes=ink(g,'M0 10 L1 16 L5 16 M7 9 L8 15 L12 15','none','#825323',2.3);
-        if (beat===1) playOnce(toes,[{opacity:0,offset:.7},{opacity:1}]);
-        if (beat===3) playOnce(toes,[{opacity:1},{opacity:0,offset:.26}]);
-      }
-      const back=ink(g,'M2 3 Q-13 -15 -7 -26 Q4 -18 6 -4Z','#e6a236');
-      ink(g,'M-9 1 L-24 5 L-16 9 L-21 15 L-3 9Z','#238a86');
-      ink(g,'M-7 4 Q-4 -13 6 -13 Q15 -13 15 -4 Q16 13 3 13 Q-8 13 -12 6Z','#58d2b7');
-      ink(g,'M-6 8 Q4 9 11 -3 L14 -3 Q14 10 5 11 Q-1 12 -6 8Z','#ffdb76','none');
-      ink(g,'M14 -6 L23 -2 L14 0Z','#ffc055','#193d40',1.8);
-      add(g,'circle',{cx:9,cy:-7,r:2.4,fill:'#142b2c'});
-      const wing=ink(g,'M1 3 Q-12 9 -17 -1 Q-25 -8 -22 -18 Q-8 -16 1 3Z','#078780');
-      const feathers=ink(g,'M-17 -10 Q-13 -4 -8 -3','none','#a1f0d6',2);
-      for (const part of [back,wing,feathers]) {
-        const spread={transform:'rotate(6deg)'},fold={transform:'rotate(-46deg) scale(.88,.61)'};
-        playOnce(part,beat===2?[spread,fold,spread,fold,fold]:[fold,spread,fold,spread,fold]);
-      }
-    }
-    // The full sheet may be arriving over a slow connection. Use a small
-    // drawn response beside the existing portrait until the first real frame.
-    function sketch() {
-      const g=group(157,43);
-      if (name==='sign') {
-        ink(g,'M-20 -14 Q-10 -17 0 -11 Q10 -17 20 -14 V14 Q9 11 0 17 Q-9 11 -20 14Z','#fff3cf');
-        ink(g,'M0 -10 V15','none','#295f56');
-        ink(g,'M6 -15 L14 -17 V3 L10 0 L6 4Z','#ed9952');
-      } else if (name==='memo' || name==='write') {
-        ink(g,'M-16 17 L-14 4 L8 -18 Q11 -21 18 -14 L-4 10Z','#ffbd54');
-        ink(g,'M-14 4 L-4 10 L-16 17Z','#fff1d4');
-        ink(g,'M4 -13 L13 -8','none','#1b665e',4);
-      } else if (name==='compare' || name==='calculate') {
-        ink(g,'M-18 14 V1 H-9 V14Z M-5 14 V-9 H4 V14Z','#64d3bc');
-        ink(g,'M8 14 V-18 H17 V14Z','#ffc858');
-      } else if (name==='search') {
-        ink(g,'M-5 4 L-17 17','none','#164c4a',8);
-        ink(g,'M-5 4 L-17 17','none','#ffc858',4);
-        add(g,'circle',{cx:5,cy:-5,r:13,stroke:'#164c4a','stroke-width':3,fill:'#7cdbc9'});
-        ink(g,'M-1 -6 Q0 -12 5 -12','none','#fff6d9',3);
-      } else if (name==='listen') {
-        ink(g,'M-12 -6 V6 M-3 -14 V14 M6 -10 V10 M15 -4 V4','none','#143e40',8);
-        ink(g,'M-12 -6 V6 M-3 -14 V14 M6 -10 V10 M15 -4 V4','none','#7de3ce',4);
-      } else if (name==='thanks') {
-        ink(g,'M0 15 C-5 11 -24 -2 -13 -12 Q-6 -18 0 -10 Q7 -18 14 -11 C23 -1 6 11 0 15Z','#f4775e');
-      } else {
-        ink(g,'M-13 -14 H13 Q22 -14 22 -5 V4 Q22 12 14 12 H-5 L-16 20 L-14 12 Q-22 11 -22 3 V-5 Q-22 -14 -13 -14Z','#ffedc6');
-        for (const cx of [-10,0,10]) add(g,'circle',{cx,cy:-1,r:3.1,fill:'#12564a'});
-      }
-      playOnce(g,[{opacity:.15,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0px)'}],160);
-    }
-    // Original gyro sprites. Anchor to the same 192 x 256 stage as the
-    // skeleton, but let the prop follow its own arc across pose boundaries.
-    function rotationSprite() {
-      const right=name.endsWith('-right');
-      const to=(x,y,angle,opacity=1,scale=1)=>({
-        transform:'translate('+x+'px,'+y+'px) rotate('+angle+'deg) scale('+scale+')',opacity
-      });
-      if (name.startsWith('gyro-turn')) {
-        // A brass compass with an independently damped enamel needle.
-        const g=group(right?169:21,24);
-        ink(g,'M-5 -18 V-22 H5 V-18Z','#ffbf56');
-        add(g,'circle',{r:18,fill:'#f8bd57',stroke:'#123837','stroke-width':2.4});
-        add(g,'circle',{r:14,fill:'#124948',stroke:'#fff2cc','stroke-width':1.5});
-        ink(g,'M0 -13 V-10 M0 10 V13 M-13 0 H-10 M10 0 H13','none','#ffefba',1.8);
-        const needle=add(g,'g',{});
-        ink(needle,'M0 -13 L5 0 L0 3 L-5 0Z','#ff9465','none');
-        ink(needle,'M-5 0 L0 -2 L5 0 L0 13Z','#7df4cf','none');
-        add(needle,'circle',{r:2.8,fill:'#fff8d6'});
-        const direction=right?1:-1;
-        playOnce(needle,[0,12,95,74,78,58].map(v=>({transform:'rotate('+v*direction+'deg)'})));
-        playOnce(g,[to(0,8,0,0,.55),to(0,1,-7,1,.86),to(0,0,0,1,.86),to(0,1,0,1,.86),to(0,5,0,0,.6)]);
-      } else if (name.startsWith('gyro-sweep')) {
-        // Two tapered wind ribbons brush past the outstretched arm, then
-        // the weight lands on the leading shoe with a single heel mark.
-        const side=right?-1:1;
-        const winds=group(right?39:153,82);
-        const curl=add(winds,'g',{transform:'scale('+side+' 1)'});
-        const d='M-12 1 H14 C32 1 25 -19 17 -11 M-3 10 H10 Q22 10 16 19';
-        ink(curl,d,'none','#123a39',7);
-        ink(curl,d,'none','#74e1c7',3.8);
-        playOnce(winds,[to(8*side,3,-7,0,.6),to(4*side,0,0),to(-2*side,0,0),to(-7*side,-5,6,0)],duration*.74);
-        const patch=group(right?125:67,246);
-        ink(patch,'M-25 -5 Q-29 6 9 5 Q28 4 27 -3','none','#123a39',6);
-        ink(patch,'M-25 -5 Q-29 6 9 5 Q28 4 27 -3','none','#ffcb6a',3.4);
-        playOnce(patch,[to(0,0,0,0,.4),to(0,0,0,0,.4),to(0,0,0),to(0,-1,0,0,1.18)]);
-      } else if (name.startsWith('gyro-pitch')) {
-        // A folded note rises or dips along the illustrated line of sight.
-        const up=name.endsWith('back');
-        const g=group(0,0);
-        ink(g,'M-18 -11 L21 -4 L-12 13 L-9 2Z','#fff6d6');
-        ink(g,'M-9 2 L21 -4 L-2 6 L-12 13Z','#169987');
-        ink(g,'M-9 2 L-1 11 L21 -4Z','#ffd179');
-        playOnce(g,up?
-          [to(138,85,-38,0,.6),to(157,59,-45),to(161,20,-59),to(144,0,-82),to(118,-12,-97,0,.7)]:
-          [to(34,62,38,0,.62),to(22,102,64),to(33,151,57),to(36,186,100),to(20,217,136,0,.64)]);
-      } else {
-        // A spinning top appears to bounce off one palm, then spins out.
-        const top=group(0,0);
-        ink(top,'M-3 -17 H3 V-9 H-3Z M-3 9 H3 L0 18Z','#e99e44');
-        ink(top,'M-17 -4 Q0 -19 17 -4 Q15 11 0 13 Q-15 11 -17 -4Z','#1da090');
-        ink(top,'M-17 -4 Q0 1 17 -4 L15 3 Q0 8 -15 3Z','#ffc651');
-        ink(top,'M-9 -6 L-5 -7','none','#fff0c6',3);
-        const trail=ink(top,'M-20 4 Q-26 -4 -12 -7 M21 -4 Q28 3 15 7','none','#78e1d6',3);
-        playOnce(trail,[{opacity:0},{opacity:1},{opacity:.25},{opacity:1},{opacity:0}]);
-        playOnce(top,[to(13,99,5,0,.65),to(25,76,-18),to(25,57,18),to(23,49,-8),to(23,75,13),to(10,98,-8,0,.65)]);
-      }
-    }
-    if (name.startsWith('gyro-')) rotationSprite();
-    else if (slot==='waiting') sketch();
-    else if (name==='bird') bird();
-    else if (name==='high-five' && slot===3) strokes(18,32,28);
-    else if ((name==='attentive'||name==='listen') && slot===4 && beat<5) strokes(35,76,5,true);
-    else if (name==='balance' && slot===3) strokes(43,229,-22);
-    else if ((name==='pat' && slot===4) || (name==='thanks' && slot===2)) heart(158,44);
-    else if (name==='bashful' && slot===4) heart(154,39);
-    else if (name==='play' && slot===4) strokes(166,92,162);
-    else if (name==='wave' && slot===3 && beat===3) strokes(27,79,16,true);
-    else if (name==='lapels' && slot===3) {gleam(49,115,.75);gleam(155,106,.92);}
-    else if (name==='hair' && slot===6) gleam(39,30);
-    else if (name==='pen' && slot===5) strokes(76,197,55);
-    else if (name==='pen' && slot===7) gleam(39,63);
-    else if (name==='gift' && slot===3) {gleam(25,63,.85);gleam(48,43,.6);}
-    else if (name==='watch' && slot===2) gleam(151,95);
-    else if (name==='catch' && slot===6) strokes(31,72,37);
-    else if (name==='search' && slot===2) gleam(52,56,.72);
-    else if (name==='mini' && slot===6) strokes(161,89,140,true);
-    else if (name==='sign' && slot===3) gleam(129,99);
-    else if (name==='selfie' && slot===6) gleam(30,27);
-    else if (name==='call' && slot===2) strokes(46,70,14,true);
-    else if (name==='calculate' && slot===3) gleam(161,77);
-    else if (name==='approve' && slot===6) gleam(151,80);
-    return layer;
-  }
+  // ---------------------------------------------------------------- how the phone moves
 
   // Keep the full three-axis pose independent of the occasional long gesture.
   // Integrate short turns between orientation updates. The screen's gravity
@@ -454,831 +252,539 @@
       (now - previous < 180 && Math.max(Math.abs(pose.x),Math.abs(pose.y),Math.abs(pose.z))>.035) };
   }
 
-  function followDevice(figure, gesture, playful = false, canRespond = () => false) {
-    const rad = Math.PI / 180
-    let baseline, upright, gravitySign, lastLean, orientation
-    let flat = false, lastGesture = -Infinity, lastPickup = -Infinity
-    let heading, invertedSince, faceDownSince
-    const peaks = new Map()
-    const gyro = createGyro()
-    const anticipation = { yaw: 0, pitch: 0, roll: 0, at: 0 }
-    let anchor, calibrateUntil = 0
-    let motionBlockedUntil = 0
+  // How the phone is held and turned. feel(x, y) gets it all the time, both from -1 to 1, and gesture() the bigger movements.
+  function followDevice(feel, gesture, canRespond) {
+    const rad = Math.PI / 180;
+    let baseline, upright, gravitySign, orientation;
+    let flat = false, lastGesture = -Infinity, lastPickup = -Infinity;
+    let heading, invertedSince, faceDownSince;
+    const peaks = new Map();
+    const gyro = createGyro();
+    let tilt = null, turning = false, felt = '';
+    let anchor, calibrateUntil = 0;
+    let motionBlockedUntil = 0;
+    // The gyro knows the tilt as well, and follows a quick turn. Without one the tilt has to do.
+    function balance() {
+      const { x, y, z } = gyro.pose, lean = turning ? Math.min(1, Math.max(-1, x + .55 * z)) : tilt?.roll || 0, nod = turning ? y : tilt?.pitch || 0;
+      const now = lean.toFixed(2) + ' ' + nod.toFixed(2);
+      if (now !== felt) { felt = now; feel(lean, nod); }
+    }
+    // Upright again while the visitor scrolls or touches him.
+    function settle() {
+      tilt = null;
+      turning = false;
+      balance();
+    }
     function cue(pose) {
-      const now = performance.now()
-      if (now - lastGesture < (pose === 'pickup' ? 2600 : 4500)) return
+      const now = performance.now();
+      if (now - lastGesture < (pose === 'pickup' ? 2600 : 4500)) return;
       if (pose === 'pickup') {
-        if (now - lastPickup < 30000) pose = 'pickup-book'
-        lastPickup = now
+        if (now - lastPickup < 30000) pose = 'pickup-again';
+        lastPickup = now;
       }
-      lastGesture = now
-      gesture(pose)
+      lastGesture = now;
+      gesture(pose);
     }
     function screenAngle() {
       // Some phone WebKit builds report a landscape-native screen even in
       // portrait. Use the phone's own rotation when the two axes disagree.
-      const angle = screen.orientation?.angle
-      const phone = window.orientation
+      const angle = screen.orientation?.angle;
+      const phone = window.orientation;
       if (Number.isFinite(phone) && (angle == null ||
-          (Math.abs(angle - phone) % 180 === 90 && Math.min(screen.width,screen.height)<600))) return phone * rad
-      return (angle ?? 0) * rad
+          (Math.abs(angle - phone) % 180 === 90 && Math.min(screen.width, screen.height) < 600))) return phone * rad;
+      return (angle ?? 0) * rad;
     }
     function playTurn(angles, up, z) {
-      const now = performance.now()
+      const now = performance.now();
       // A brief pass through landscape isn't a flip. Wait for the reader to
       // return to a position where they can see the gesture.
-      if (up < -.75) invertedSince ??= now
+      if (up < -.75) invertedSince ??= now;
       else if (invertedSince != null) {
-        if (now - invertedSince >= 500) cue('peek')
-        invertedSince = undefined
+        if (now - invertedSince >= 500) cue('peek');
+        invertedSince = undefined;
       }
-      if (z < -.75) faceDownSince ??= now
+      if (z < -.75) faceDownSince ??= now;
       else if (faceDownSince != null) {
-        if (now - faceDownSince >= 500) cue('peek')
-        faceDownSince = undefined
+        if (now - faceDownSince >= 500) cue('peek');
+        faceDownSince = undefined;
       }
-      // Match Book 1's screen-up steering gesture. Single compass jumps and
-      // ordinary portrait/landscape turns must not trigger it.
-      if (!angles || z < .83 || gyro.active(now)) { heading = null; return }
-      const angle = angles.alpha / rad
-      const step = heading && ((angle - heading.angle + 540) % 360) - 180
+      // A turn of a phone that lies face up. Single compass jumps and ordinary
+      // turns between portrait and landscape must not count.
+      if (!angles || z < .83 || gyro.active(now)) { heading = null; return; }
+      const angle = angles.alpha / rad;
+      const step = heading && ((angle - heading.angle + 540) % 360) - 180;
       if (!heading || now - heading.last > 140 || now - heading.start > 640 ||
           Math.abs(step) > 35 || step * Math.sign(heading.arc) < -3) {
-        heading = { angle, start: now, last: now, arc: 0 }
-        return
+        heading = { angle, start: now, last: now, arc: 0 };
+        return;
       }
-      heading.angle = angle
-      heading.last = now
-      heading.arc += step
+      heading.angle = angle;
+      heading.last = now;
+      heading.arc += step;
       if (now - heading.start >= 100 && Math.abs(heading.arc) >= 46) {
-        heading = null
-        cue('spin')
+        heading = null;
+        cue('spin');
       }
     }
     function leanFromGravity(x, y, z, angles) {
-      const angle = screenAngle()
-      const side = x * Math.cos(angle) + y * Math.sin(angle)
-      const up = y * Math.cos(angle) - x * Math.sin(angle)
-      const pitch = Math.atan2(up,z) / rad
-      const now = performance.now()
+      const angle = screenAngle();
+      const side = x * Math.cos(angle) + y * Math.sin(angle);
+      const up = y * Math.cos(angle) - x * Math.sin(angle);
+      const pitch = Math.atan2(up, z) / rad;
+      const now = performance.now();
       if (baseline?.angle !== angle || now < calibrateUntil) {
         if (baseline && baseline.angle !== angle) {
-          gyro.reset()
-          motionBlockedUntil = calibrateUntil = now+720
-          if (playful) cue('look-around')
+          gyro.reset();
+          motionBlockedUntil = calibrateUntil = now + 720;
+          cue('look-around');
         }
-        baseline = { angle, side, pitch }
-        heading = null
-        upright = undefined
-        flat = false
+        baseline = { angle, side, pitch };
+        heading = null;
+        upright = undefined;
+        flat = false;
       }
-      let offset = side - baseline.side
+      let offset = side - baseline.side;
       // At a steep reading angle even a large turn can leave gravity unchanged.
-      // As in Book 1, compare screen normals in the original device frame. Paired
+      // Compare screen normals in the original device frame instead. Paired
       // alpha/gamma jumps cancel out when the phone passes through vertical.
-      if (!angles || Math.abs(z) >= .72) upright = undefined
+      if (!angles || Math.abs(z) >= .72) upright = undefined;
       else {
-        upright ??= angles
-        const turn = angles.alpha - upright.alpha
-        const nx = Math.sin(angles.g), ny = -Math.sin(angles.b) * Math.cos(angles.g)
-        const rx = nx * Math.cos(turn) - ny * Math.sin(turn)
-        const ry = nx * Math.sin(turn) + ny * Math.cos(turn)
-        const rz = z * Math.cos(upright.b) - ry * Math.sin(upright.b)
-        const right = rx * Math.cos(upright.g) - rz * Math.sin(upright.g)
-        const down = -ry * Math.cos(upright.b) - z * Math.sin(upright.b)
-        const across = right * Math.cos(angle) + down * Math.sin(angle)
+        upright ??= angles;
+        const turn = angles.alpha - upright.alpha;
+        const nx = Math.sin(angles.g), ny = -Math.sin(angles.b) * Math.cos(angles.g);
+        const rx = nx * Math.cos(turn) - ny * Math.sin(turn);
+        const ry = nx * Math.sin(turn) + ny * Math.cos(turn);
+        const rz = z * Math.cos(upright.b) - ry * Math.sin(upright.b);
+        const right = rx * Math.cos(upright.g) - rz * Math.sin(upright.g);
+        const down = -ry * Math.cos(upright.b) - z * Math.sin(upright.b);
+        const across = right * Math.cos(angle) + down * Math.sin(angle);
         if (Math.abs(across) > Math.abs(offset) && (Math.abs(offset) < .05 || across * offset > 0)) {
-          offset += (across - offset) * Math.min(1, (.72 - Math.abs(z)) / .42)
+          offset += (across - offset) * Math.min(1, (.72 - Math.abs(z)) / .42);
         }
       }
-      if (playful) {
-        // On an upright phone the side reading is wheel roll, and while
-        // screen-up it is lateral tilt. The gyro supplies the missing axis.
-        const lateral = Math.asin(Math.max(-1, Math.min(1, offset))) / rad
-        const uprightWeight = Math.min(1, Math.max(0,(Math.abs(up)-.35)/.50))
-        const relativePitch = ((pitch - baseline.pitch + 540) % 360)-180
-        anchor = {x:lateral*(1-.55*uprightWeight), y:relativePitch, z:lateral*uprightWeight}
-      }
-      // Feed the joints directly on orientation-only phones too. Never
-      // rotate the launcher, the contact shadow or the shoes as a unit.
-      const lean = Math.sign(offset) * Math.min(10, Math.max(0, Math.abs(offset) - .05) * 52)
-      if (playful && canRespond() && now>=motionBlockedUntil && up>-.75 && z>-.75) {
-        const unit = v=>Math.sign(v)*Math.min(1, Math.max(0,Math.abs(v)-2)/28)
-        figure.amrTilt={roll:unit(anchor.x),pitch:unit(anchor.y),yaw:unit(anchor.z),at:now}
-      } else figure.amrTilt=null
-      const value = Math.round(lean)
-      if (figure.dataset && value !== lastLean) {
-        if (Math.abs(lean) >= 5) figure.dataset.lean = lean < 0 ? 'left' : 'right'
-        else if (Math.abs(lean) < 3) delete figure.dataset.lean
-      }
-      lastLean = value
-      if (playful) playTurn(angles, Math.min(y, up), z)
-      if (up < -.75 || z < -.75) flat = false
-      else if (z > .94) flat = true
+      // On an upright phone the side reading is wheel roll, and while
+      // screen-up it is lateral tilt. The gyro supplies the missing axis.
+      const lateral = Math.asin(Math.max(-1, Math.min(1, offset))) / rad;
+      const uprightWeight = Math.min(1, Math.max(0, (Math.abs(up) - .35) / .50));
+      const relativePitch = ((pitch - baseline.pitch + 540) % 360) - 180;
+      anchor = { x: lateral * (1 - .55 * uprightWeight), y: relativePitch, z: lateral * uprightWeight };
+      const unit = v => Math.sign(v) * Math.min(1, Math.max(0, Math.abs(v) - 2) / 20);
+      tilt = canRespond() && now >= motionBlockedUntil && up > -.75 && z > -.75 ? { roll: unit(lateral), pitch: unit(anchor.y) } : null;
+      balance();
+      playTurn(angles, Math.min(y, up), z);
+      if (up < -.75 || z < -.75) flat = false;
+      else if (z > .94) flat = true;
       if (flat && up > .68) {
-        flat = false
-        calibrateUntil = motionBlockedUntil = now+580
-        gyro.reset()
-        figure.amrGyro=null
-        cue('pickup')
+        flat = false;
+        calibrateUntil = motionBlockedUntil = now + 580;
+        gyro.reset();
+        settle();
+        cue('pickup');
       }
     }
-    function tilt({alpha, beta, gamma}) {
-      if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return
-      const b = beta * rad, g = gamma * rad
-      const x = Math.sin(g) * Math.cos(b), y = Math.sin(b), z = Math.cos(g) * Math.cos(b)
-      orientation = {time:performance.now(), x, y, z, angle:screenAngle()}
-      leanFromGravity(x, y, z, Number.isFinite(alpha) ? {alpha:alpha * rad, b, g} : undefined)
+    function orient({ alpha, beta, gamma }) {
+      if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return;
+      const b = beta * rad, g = gamma * rad;
+      const x = Math.sin(g) * Math.cos(b), y = Math.sin(b), z = Math.cos(g) * Math.cos(b);
+      orientation = { time: performance.now(), x, y, z, angle: screenAngle() };
+      leanFromGravity(x, y, z, Number.isFinite(alpha) ? { alpha: alpha * rad, b, g } : undefined);
     }
     function move(event) {
       // Setup has already checked both permissions. A browser can advertise
       // orientation but send just one sample. Use valid gravity if updates stall.
-      const now = performance.now()
-      const gravity = event.accelerationIncludingGravity
+      const now = performance.now();
+      const gravity = event.accelerationIncludingGravity;
       if (gravity && (!orientation || now - orientation.time >= 600)) {
-        const {x, y, z} = gravity
-        const length = Math.hypot(x, y, z)
+        const { x, y, z } = gravity;
+        const length = Math.hypot(x, y, z);
         if (length > 8 && length < 11.5 && [x, y, z].every(Number.isFinite)) {
-          const angle = screenAngle()
-          const up = y * Math.cos(angle) + x * Math.sin(angle)
-          gravitySign ??= Math.sign(Math.abs(z) > 3 ? z : up) || 1
-          const scale = gravitySign / length
-          const gx = -x * scale, gy = y * scale, gz = z * scale
+          const angle = screenAngle();
+          const up = y * Math.cos(angle) + x * Math.sin(angle);
+          gravitySign ??= Math.sign(Math.abs(z) > 3 ? z : up) || 1;
+          const scale = gravitySign / length;
+          const gx = -x * scale, gy = y * scale, gz = z * scale;
           // A steady held turn can also stop orientation events. Preserve it
           // until a genuine change, then let gravity carry the same calibration.
           if (!orientation || orientation.angle !== angle ||
               Math.hypot(gx - orientation.x, gy - orientation.y, gz - orientation.z) > .05) {
-            orientation = undefined
-            leanFromGravity(gx, gy, gz)
+            orientation = undefined;
+            leanFromGravity(gx, gy, gz);
           }
         }
       }
-      // Rotation speed is independent of the gravity-based lean. A quiet
-      // glance anticipates a larger gesture. Never compete with a pickup,
-      // shake, face-down phone, orientation change or active interaction.
-      if (playful && event.rotationRate && (Number.isFinite(event.rotationRate.alpha) ||
-          Number.isFinite(event.rotationRate.beta) || Number.isFinite(event.rotationRate.gamma))) {
-        if (now < motionBlockedUntil || !canRespond() || invertedSince!=null || faceDownSince!=null) {
-          figure.amrGyro = null
-          gyro.reset()
+      // Rotation speed is independent of the lean from gravity. It never competes
+      // with a pickup, a shake, a phone that lies on its face or a finger on him.
+      const rate = event.rotationRate;
+      if (rate && [rate.alpha, rate.beta, rate.gamma].some(Number.isFinite)) {
+        if (now < motionBlockedUntil || !canRespond() || invertedSince != null || faceDownSince != null) {
+          turning = false;
+          gyro.reset();
         } else {
-          const next = gyro.sample(event.rotationRate,now,screenAngle()/rad,anchor)
-          const {x,y,z} = gyro.pose
-          if (gyro.active(now)) {
-            const begin = figure.amrGyro!==anticipation
-            anticipation.yaw=z
-            anticipation.pitch=y
-            anticipation.roll=x
-            anticipation.at=now
-            figure.amrGyro=anticipation
-            if (begin) gesture('balance-start')
-          } else figure.amrGyro=null
-          if (next && !(flat && next.startsWith('pitch')) && now-lastGesture>=2300 &&
-              !Array.from(peaks.values()).some(p=>now-p.time<240)) {
-            gesture('gyro-'+next)
-          }
+          const next = gyro.sample(rate, now, screenAngle() / rad, anchor);
+          turning = gyro.active(now);
+          if (next && !(flat && next.startsWith('pitch')) && now - lastGesture >= 2300 &&
+              !Array.from(peaks.values()).some(p => now - p.time < 240)) gesture(next);
         }
+        balance();
       }
       // Two quick reversals on one axis distinguish a shake from a single bump.
       for (const axis of ['x', 'y', 'z']) {
-        const value = event.acceleration?.[axis] ?? event.accelerationIncludingGravity?.[axis]
-        if (!Number.isFinite(value) || Math.abs(value) < 12) continue
-        const peak = peaks.get(axis)
-        if (!peak || now - peak.time > 360) peaks.set(axis, { value, time: now, count: 1 })
+        const value = event.acceleration?.[axis] ?? event.accelerationIncludingGravity?.[axis];
+        if (!Number.isFinite(value) || Math.abs(value) < 12) continue;
+        const peak = peaks.get(axis);
+        if (!peak || now - peak.time > 360) peaks.set(axis, { value, time: now, count: 1 });
         else if (value * peak.value < 0 && now - peak.time > 45) {
-          peaks.set(axis, { value, time: now, count: peak.count + 1 })
+          peaks.set(axis, { value, time: now, count: peak.count + 1 });
           if (peak.count >= 2) {
-            peaks.clear()
-            cue('shake')
-            return
+            peaks.clear();
+            cue('shake');
+            return;
           }
         }
       }
     }
-    window.addEventListener('deviceorientation', tilt, { passive: true })
-    window.addEventListener('devicemotion', move, { passive: true })
-    return () => {
-      window.removeEventListener('deviceorientation', tilt)
-      window.removeEventListener('devicemotion', move)
-      figure.amrGyro = null
-      gyro.reset()
-      figure.amrTilt = null
-      if (figure.dataset) delete figure.dataset.lean
-    }
+    window.addEventListener('deviceorientation', orient, { passive: true });
+    window.addEventListener('devicemotion', move, { passive: true });
+    return {
+      settle,
+      stop() {
+        window.removeEventListener('deviceorientation', orient);
+        window.removeEventListener('devicemotion', move);
+        gyro.reset();
+        settle();
+      },
+    };
   }
 
-  function mount(host, {assets,site,inline=false}) {
-    mounted.get(host)?.destroy();
-    const folder = new URL(assets, document.baseURI);
-    const figure = document.createElement('span');
-    const sprite = document.createElement('span');
-    const shadow = document.createElement('span');
-    figure.setAttribute('aria-hidden','true');
+  // ---------------------------------------------------------------- the figure
+
+  // The engine, his joints and his first pictures are about 200 kB. About 600 kB more come when somebody moves on the page, and
+  // the rest when it is needed. The large ones for the chat are 800 kB, without the poses of his whole body, which only come when
+  // somebody touches him there or asks for a joke.
+  const scripts = {};
+  // Resolves to what the script brings, or to undefined if it doesn't come. Then the next call tries again.
+  function bring(name, src) {
+    return window[name] ? Promise.resolve(window[name]) : scripts[name] ||= new Promise((done, failed) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = done;
+      script.onerror = failed;
+      document.head.append(script);
+    }).then(() => window[name], () => { delete scripts[name]; });
+  }
+  // also: more reactions or sheets than those that come by themselves, see bring() in Js/amr-parts.js.
+  async function loadParts({ fine = false, all = true, also } = {}) {
+    if (saving()) return false;
+    const engine = await bring('AmrParts', '/Js/amr-parts.js'), large = fine && !slow(), ready = !!engine && await engine.load({ fine: large, all });
+    if (ready && also) engine.bring(also, large);
+    return ready;
+  }
+
+  // Amr as one small picture, who moves as soon as his parts are here. What he is asked for until then, he does afterwards.
+  // above: how much room he needs over his head, in the pixels of his pictures.
+  function portrait(host, { fine = false, above = 0 } = {}) {
+    const figure = document.createElement('span'), picture = document.createElement('img');
     figure.className = 'amr-figure';
-    sprite.className = 'amr-sprite';
-    figure.style.cssText = 'display:block;position:absolute;inset:0;pointer-events:none;user-select:none';
-    sprite.style.cssText = 'position:absolute;display:block;bottom:0;left:50%;height:100%;width:auto;aspect-ratio:3/4;transform:translateX(-50%);filter:drop-shadow(0 1px 1px #24191233)';
-    shadow.style.cssText = 'position:absolute;inset:auto 14% 0;height:6%;background:radial-gradient(ellipse,#25150448,transparent 72%)';
-    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-    figure.append(shadow,sprite);
+    figure.setAttribute('aria-hidden', 'true');
+    picture.alt = '';
+    picture.src = '/Assets/amr-natural/amr.webp';
+    figure.append(picture);
     host.append(figure);
-    const abort = new AbortController();
-    const opts = {signal: abort.signal, passive:true};
-    if (!libraries.has(folder.href)) libraries.set(folder.href,{cache:new Map(),users:0});
-    const library=libraries.get(folder.href);
-    library.users++;
-    const {cache}=library;
-    const cells = new Map();
-    let rig, rigPending, frame, pose, beatTimer, sleepTimer, scrollTimer, selectionTimer, gazeTimer;
-    let pendingReaction, gazeImage, detail, sketchTimer;
-    function clearDetail() {
-      clearTimeout(sketchTimer);
-      detail?.remove();
-      detail=undefined;
+    let amr = null, asked = null, waking = null, gone = false;
+    function forget() {
+      asked?.done(false);
+      asked = null;
     }
-    let sequence=0, visible=false, open=false, disposed=false, hold, releaseUntil=0, nextGaze=0;
-    let stopSensors, hoverTimer, hoverZone, trailingGaze, pendingPoint;
-    let lastContact = '', lastRelease = -Infinity, nextHover = 0, contactIndex = 0;
-    let nextAmbient=0, lastScroll=-Infinity, gazeSlot=4, offline=!navigator.onLine;
+    // Resolves to true when he can move. The large pictures do for a small figure as well.
+    function wake(parts) {
+      if (amr) return Promise.resolve(true);
+      return waking ||= loadParts(parts).then(ready => {
+        waking = null;
+        if (!ready || gone || saving()) return false;
+        amr = window.AmrParts.mount(figure, { fine, above });
+        amr.shown.then(() => picture.remove());
+        if (asked) amr.play(asked.name, asked.rounds).then(asked.done);
+        asked = null;
+        return true;
+      });
+    }
+    function play(name, rounds) {
+      forget();
+      if (amr) return amr.play(name, rounds);
+      return new Promise(done => { asked = { name, rounds, done }; });
+    }
+    function sleep() {
+      forget();
+      amr?.destroy();
+      amr = null;
+      figure.append(picture);
+    }
+    return {
+      wake, play, sleep,
+      rest() { forget(); amr?.rest(); },
+      hold: on => amr?.hold(on),
+      say: text => amr?.say(text),
+      hush: () => amr?.hush(),
+      look: (x, y) => amr?.look(x, y),
+      glanceAway: () => amr?.glanceAway(),
+      lean: (x, y) => amr?.lean(x, y),
+      ride: speed => amr?.ride(speed),
+      walk: (far, move, how) => amr ? amr.walk(far, move, how) : Promise.resolve(false),
+      get walks() { return !!amr?.walks; },
+      point: (x, y) => amr?.point(x, y),
+      nudge: (what, much) => amr?.nudge(what, much),
+      enlarge: times => amr?.enlarge(times),
+      partAt: (x, y) => amr?.partAt(x, y) || '',
+      element: figure,
+      get awake() { return !!amr; },
+      get playing() { return amr?.playing || asked?.name || ''; },
+      destroy() { gone = true; sleep(); figure.remove(); },
+    };
+  }
+
+  // ---------------------------------------------------------------- in the corner of the page
+
+  // What he does when the phone moves. For everything else he keeps his balance.
+  const MOVED = { pickup: 'hello', 'pickup-again': 'read', peek: 'peek', spin: 'dizzy', twist: 'dizzy', 'look-around': 'look', shake: 'startle' };
+  const INVITES = ['hello', 'ask-me', 'come', 'wink', 'idea', 'ask-you'];
+  // What an invitation may interrupt.
+  const CALM = ['there', 'show', 'this-one', 'tiptoe', 'look-low', 'lean-in', 'turned-left', 'turned-right', 'aside-left', 'aside-right', 'folded', 'lean', 'joined', 'behind'];
+
+  function mount(host) {
+    mounted.get(host)?.destroy();
+    // Over his head there is room for his umbrella and his balloons.
+    const amr = portrait(host, { above: 640 });
+    const abort = new AbortController(), opts = { signal: abort.signal, passive: true };
+    let disposed = false, visible = false, open = false, hold = null, sensors = null, wish = null, mind = null;
+    let lastScroll = -Infinity, releaseUntil = 0, sweeps = 0;
+    const timers = {};
+    const later = (name, ms, action) => { clearTimeout(timers[name]); timers[name] = setTimeout(action, ms); };
+    const now = () => performance.now();
     const live = () => !disposed && !open && visible && !document.hidden && host.isConnected;
-    const reading = () => /\/(?:p\/|books(?:\.html)?\/?$)/.test(location.pathname);
-    const calm = (allowedField=null) => live() && !quiet() && !hold && !inline && performance.now()-lastScroll>480 &&
-      !Array.from(document.querySelectorAll('dialog[open], [aria-modal="true"]:not([hidden]):not([aria-hidden=true])'))
-        .some(el=>el.getClientRects().length && getComputedStyle(el).visibility==='visible') &&
-      (document.activeElement===allowedField || !document.activeElement?.matches('input,textarea,select,[contenteditable=true]'));
-    const available = () => !pose || pose==='rest' || pose==='gaze' || pose==='blink';
-    const balancing = () => !inline && !!stopSensors && !quiet();
-    const tracking = () => figure.amrGyro && performance.now()-figure.amrGyro.at<450;
-    // The greeting may still be downloading when the visitor looks around.
-    // Let a fresh glance replace that greeting, never an intentional gesture.
-    let greetingSequence = -1;
-    const canLook = () => available() || sequence===greetingSequence;
-    const url = file => new URL(file+'.webp',folder).href;
-    function load(file) {
-      if (!cache.has(file)) {
-        const image = new Image();
-        const pending = new Promise(resolve => {
-          image.onload = () => {
-            image.onload=image.onerror=null;
-            resolve(image);
-          };
-          image.onerror = () => {
-            image.onload=image.onerror=null;
-            cache.delete(file);
-            resolve(null);
-          };
-        });
-        image.src = url(file);
-        cache.set(file,pending);
-      }
-      return cache.get(file);
+    const free = () => live() && !quiet() && !hold && amr.awake;
+    const editing = () => document.activeElement?.matches('input,textarea,select,[contenteditable=true]');
+    // He leans when the phone is tilted, and when the visitor turns something on the page.
+    const leans = { phone: [0, 0], page: [0, 0] };
+    const lean = by => (x, y) => { leans[by] = [x, y]; amr.lean(leans.phone[0] + leans.page[0], leans.phone[1] + leans.page[1]); };
+    // On the first page of a visit he is outside and walks in when he can. When he left the last page on his skateboard, he is outside
+    // as well and comes in on it, and else he starts where he was. Js/amr-mind.js moves him from there.
+    let visit = null;
+    try { visit = JSON.parse(saved('sessionStorage', 'amr-visit-v1')); } catch {}
+    const appear = () => host.classList.remove('amr-outside');
+    if (!quiet() && !slow()) {
+      if (!visit || visit.rides) host.classList.add('amr-outside');
+      if (visit?.at) host.style.setProperty('--amr-shift', visit.at + 'px');
     }
-    function upgrade() {
-      if (rig || rigPending || quiet() || !live()) return;
-      rigPending = import(new URL('rig.js?v=gyro-5',folder).href).then(engine => {
-        if (disposed) return;
-        rig = engine;
-        if (live() && frame) render(frame);
-      }).catch(() => { rigPending = undefined; }); // the sheet is independently usable
-    }
-    // Reuse the decoded image while the motion engine is loading or disabled.
-    // A CSS background can start another transfer on a cold or uncached page.
-    let stillCanvas;
-    function drawStill(image,slot,cols,rows) {
-      const width=image.naturalWidth/cols, height=image.naturalHeight/rows;
-      if (!width || !height) return false;
-      stillCanvas ||= document.createElement('canvas');
-      stillCanvas.width=192; stillCanvas.height=256;
-      const context=stillCanvas.getContext('2d');
-      if (!context) return false;
-      context.drawImage(image,slot%cols*width,Math.floor(slot/cols)*height,width,height,0,0,192,256);
-      if (stillCanvas.parentElement!==sprite) {
-        stillCanvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none';
-        sprite.append(stillCanvas);
-      }
+
+    // His body comes first, and then his mind. Resolves to true when he can move.
+    async function rise(parts) {
+      const thoughts = quiet() ? null : bring('AmrMind', '/Js/amr-mind.js'), mindful = await amr.wake(parts) && await thoughts;
+      if (disposed || !amr.awake) return false;
+      if (!quiet()) mind ||= mindful?.watch(host, amr, { free, load: () => loadParts(), lean: lean('page') });
       return true;
     }
-    function render(state) {
-      const {file,slot,name,image,beat,timing}=state;
-      const cols = file==='amr-gaze' ? 3 : file.startsWith('scenes/') ? 2 : 4;
-      const rows = file==='amr-gaze' ? 3 : file==='amr-character' ? 4 : 2;
-      const position = (slot%cols*100/(cols-1))+'% '+(Math.floor(slot/cols)*100/(rows-1))+'%';
-      const key = file+':'+slot;
-      if (!cells.has(key)) cells.set(key,{file,index:slot,cols,position});
-      const cell = cells.get(key);
-      sprite.dataset.frame = key;
-      sprite.dataset.pose = figure.dataset.pose = name;
-      let surface;
-      if (rig) {
-        const {AmrProportions,AmrSkeleton} = rig;
-        try {
-          surface = AmrProportions.draw(sprite,cell,image,beat,true);
-          if (surface) surface.canvas.style.cssText='display:block;width:100%;height:100%;pointer-events:none';
-          const skeleton = AmrSkeleton.bind(cell,quiet());
-          AmrSkeleton.draw(sprite,skeleton,surface,name,{timing,phase:name==='caution'?'invalid':undefined},beat,false);
-        } catch {
-          AmrSkeleton.clear(sprite);
-          AmrProportions.clear(sprite);
-          surface = null;
-        }
-      }
-      if (surface && stillCanvas) {stillCanvas.remove();stillCanvas=undefined;}
-      sprite.style.background = surface || drawStill(image,slot,cols,rows) ? '' :
-        'url("'+image.src+'") '+position+' / '+cols*100+'% '+rows*100+'% no-repeat';
+    // He wakes when the page itself is done, and gets the rest of his pictures a little later, or as soon as the visitor does something.
+    function wake() {
+      if (amr.awake || quiet() || slow() || !live()) return;
+      later('appear', visit ? 2500 : 9000, () => { if (!amr.awake) appear(); });         // nobody waits longer than that for him
+      // On the second page of a visit his pictures are already here, so he gets all of them at once.
+      const start = () => {
+        if (live()) rise({ all: !!visit }).then(ready => {
+          if (!ready) appear();
+          if (!ready || !live()) return;
+          begin(visit && !visit.rides ? 200 : 60);
+          later('more', 9000, () => { if (live()) loadParts(); });
+        });
+      };
+      if (document.readyState !== 'complete') window.addEventListener('load', () => later('wake', 60, start), { once: true, signal: abort.signal });
+      else if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 1200 });
+      else later('wake', 300, start);
     }
-    function idle() {
-      clearTimeout(sleepTimer);
-      if (quiet() || !live()) return;
-      sleepTimer=setTimeout(() => {
-        if (!live()) return;
-        if (available() && (inline || calm())) react('blink');
-        else idle();
-      }, 5100+Math.random()*4400);
+    // Somebody wants something from him: wake him if he sleeps, and get all his pictures.
+    function call() {
+      rise();
+      loadParts();
     }
-    // Settle back on the neutral face before borrowing one painted eyelid
-    // for a wink. A new press, look, scroll or dialog takes priority.
-    async function finishBird(id) {
-      await play('rest');
-      if (sequence!==id+1 || !calm() || !rig || sprite.dataset.skeleton!=='active' ||
-          sprite.querySelector('canvas')?.width!==192) return;
-      beatTimer=setTimeout(()=>{
-        if (sequence===id+1 && calm() && cache.has('amr-character')) react('wink');
-      },180);
-    }
-    async function play(name,slotOverride) {
-      if (!live()) return;
-      if (name==='wink' && (quiet() || !(frame?.file==='amr-gaze' && frame.slot===4 ||
-          frame?.file==='life/physical' && frame.slot===3))) return;
-      const balance = name==='rest' && balancing();
-      let [file,order,timing,still] = balance ? ['life/physical','3',[],3] :
-        name==='gaze' ? clips.rest : clips[name];
-      const id = ++sequence;
-      clearDetail();
-      pose = name;
-      clearTimeout(beatTimer);
-      clearTimeout(sleepTimer);
-      const contact = hold?.active && hold.name===name ? hold : null;
-      if (name.startsWith('gyro-') && !cache.has(file) && gazeImage) {
-        const slot=name.endsWith('left')?3:name.endsWith('right')?5:
-          name.endsWith('forward')?7:name.endsWith('back')?1:4;
-        frame={file:'amr-gaze',slot,name:'gaze',image:gazeImage,beat:0,timing:[]};
-        render(frame);
-        // A late response must not surprise someone who's stopped moving.
-        beatTimer=setTimeout(()=>{ if (id===sequence && live()) react('rest'); },1450);
-      }
-      // While a new chat gesture downloads, already loaded eyes acknowledge
-      // typing or thinking. A newer action owns the next frame immediately.
-      if (inline && !quiet() && gazeImage && !available()) {
-        if (!cache.has(file)) {
-          const slot=name==='write'?7:name==='think'?0:4;
-          frame={file:'amr-gaze',slot,name:'gaze',image:gazeImage,beat:0,timing:[]};
-          render(frame);
-        }
-        // A preloaded sheet can still be pending. Clear the timer at the
-        // first paint, cancellation, unmount or change of question.
-        sketchTimer=setTimeout(()=>{
-          if (sequence!==id || !live() || quiet()) return;
-          frame={file:'amr-gaze',slot:2,name:'gaze',image:gazeImage,beat:0,timing:[]};
-          render(frame);
-          detail=drawDetail(figure,name,'waiting');
-        },320);
-      }
-      // A slow first download should still acknowledge the finger immediately.
-      // Use a glance from the resting atlas until the hand gesture is ready.
-      if (contact && gazeImage) {
-        contact.glance = setTimeout(() => {
-          if (hold!==contact || id!==sequence || !live()) return;
-          frame={file:'amr-gaze',slot:contact.slot,name:'gaze',image:gazeImage,beat:0,timing:[]};
-          render(frame);
-        },45);
-      }
-      let image = await load(file);
-      if (!image && balance && id===sequence) {
-        [file,order,timing,still] = clips.rest;
-        image = await load(file);
-      }
-      if (id===sequence && name.startsWith('gyro-')) clearTimeout(beatTimer);
-      if (contact) clearTimeout(contact.glance);
-      if (!live()) return;
-      if (id!==sequence) {
-        // A greeting or fast first message may overtake the initial loading
-        // frame. Show the neutral pose while its replacement is in flight.
-        if (!frame && image && file==='amr-gaze') {
-          gazeImage=image;
-          sprite.textContent='';
-          frame={file,slot:pose==='write'?7:4,name:'rest',image,beat:0,timing:[]};
-          render(frame);
-          upgrade();
-        }
-        return;
-      }
-      if (!image) {
-        if (name!=='rest') return play('rest');
-        // An offline first load must still leave a keyboard/touch chat control.
-        if (!frame) {
-          sprite.textContent='Amr';
-          sprite.style.font='bold 14px/1.5 system-ui';
-          sprite.style.textAlign='center';
-        }
-        return;
-      }
-      if (file==='amr-gaze') gazeImage=image;
-      if (name==='bird' && rig && !quiet()) load('amr-character');
-      if (contact) contact.painted=true;
-      if (!frame) sprite.textContent='';
-      function paint(beat) {
-        if (!live() || sequence!==id) return;
-        const slot = slotOverride ?? (quiet() ? still : Number(order[beat]));
-        frame={file,slot,name,image,beat,timing};
-        render(frame);
-        const rotation=name.startsWith('gyro-');
-        if (!rotation || !beat) {
-          clearDetail();
-          if (!quiet() && !figure.hasAttribute('data-scrolling')) {
-            detail=drawDetail(figure,name,slot,beat,rotation?timing.reduce((a,b)=>a+b,0):timing[beat]);
-          }
-        }
-        upgrade();
-        if (name==='rest' || name==='gaze') {idle();return;}
-        if (hold?.active && hold.name===name && slot===hold.freeze && beat+1<order.length) {
-          hold.resume=()=>paint(beat+1);
-          return;
-        }
-        beatTimer=setTimeout(() => {
-          if (id!==sequence || !live()) return;
-          if (!quiet() && beat+1<order.length) paint(beat+1);
-          else if (name==='bird' && !quiet()) finishBird(id);
-          else play('rest');
-        }, quiet()?1600:timing[beat]);
-      }
-      paint(0);
+    // First what the chat asked for while he was not there yet, or else a greeting.
+    let greeted = false;
+    function begin(wait) {
+      const next = wish;
+      wish = null;
+      if (next) { appear(); amr.play(next, 1); }
+      else if (!greeted) later('greet', wait, () => { greeted = true; mind?.welcome(); });
     }
     function react(name) {
-      if (!Object.hasOwn(clips,name) || disposed) return;
-      // Chat can update before the first intersection callback. Do not let
-      // a scheduled greeting interrupt a reply or a listening gesture.
-      if (inline && !visible && !open && !document.hidden) {
-        pendingReaction=name;
-        return;
-      }
-      if (live() && (name!==pose || name==='rest')) {
-        if (inline) { clearTimeout(greetTimer); greeted=true; }
-        clearTimeout(gazeTimer); clearTimeout(trailingGaze); trailingGaze=undefined;
-        gazeSlot=4;
-        play(name);
+      if (disposed) return;
+      if (name === 'rest') { wish = null; amr.rest(); }
+      else if (!live() || !amr.awake) wish = name;
+      else { appear(); amr.play(name, 1); }
+    }
+
+    // ---- a finger on him
+    function targetAt(event) {
+      if (event.target.closest?.('.amr-caption')) return 'label';
+      const part = amr.partAt(event.clientX, event.clientY);
+      if (part) return part;
+      const box = host.getBoundingClientRect(), y = (event.clientY - box.top) / box.height;
+      return y < .2 ? 'hair' : y < .4 ? 'face' : y < .68 ? 'jacket' : y < 1 ? 'shoes' : 'label';
+    }
+    let lastZone = '', lastRelease = -Infinity, times = 0;
+    function endHold(cancel = false) {
+      if (!hold) return;
+      const { active, listeners, since } = hold;
+      hold = null;
+      clearTimeout(timers.hold);
+      listeners.abort();
+      amr.hold(false);
+      // He answers to a finger before a long press begins. Somebody who only presses slowly wants the chat, and gets it.
+      if (active && now() - since > 450 || cancel) releaseUntil = now() + 580;
+      if (active) lastRelease = now();
+      if (cancel && active) amr.rest();
+    }
+    function onDown(event) {
+      if (!event.isPrimary || event.button !== 0) return;
+      endHold(true);
+      releaseUntil = 0;
+      if (!live() || quiet()) return;
+      clearTimeout(timers.hover);
+      clearTimeout(timers.greet);
+      sensors?.settle();
+      appear();
+      const zone = targetAt(event), listeners = new AbortController();
+      const options = { signal: listeners.signal, passive: true, capture: true };
+      amr.look(event.clientX, event.clientY);
+      amr.nudge('dip', 1);
+      hold = { listeners, active: false, since: now() };
+      later('parts', 120, () => { if (hold) call(); });         // a short tap opens the chat, which brings the large pictures
+      later('hold', 220, () => {
+        if (!hold || !live()) return;
+        times = zone === lastZone && now() - lastRelease < 5200 ? times + 1 : 0;
+        lastZone = zone;
+        hold.active = true;
+        amr.play(TOUCHES[zone][times % TOUCHES[zone].length], 1);
+        amr.hold(true);
+      });
+      window.addEventListener('pointermove', e => {
+        if (e.pointerId === event.pointerId && Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) > 12) endHold(true);
+      }, options);
+      for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, e => {
+        if (e.pointerId === event.pointerId) endHold(type === 'pointercancel');
+      }, options);
+      // Focus changes inside the window are normal during a press.
+      window.addEventListener('blur', e => { if (e.target === window) endHold(true); }, options);
+    }
+    // He perks up at once, and once in a while he invites them, when he is done with what he does.
+    let nextInvite = 0;
+    function onHover(event) {
+      if (event.pointerType !== 'mouse' || event.buttons || quiet()) return;
+      amr.nudge('notice', 1);
+      call();
+      loadParts({ fine: true, all: false });      // the chat may be next
+      later('hover', 110, invite);
+    }
+    function invite() {
+      if (!host.matches(':hover') || now() < nextInvite) return;
+      if (amr.playing && !CALM.includes(amr.playing)) later('hover', 300, invite);
+      else if (mind?.answer(INVITES)) nextInvite = now() + 7000;
+    }
+
+    // ---- how the phone is held
+    function syncMotion() {
+      if (decision === 'on' && live() && motionAvailable()) {
+        sensors ||= followDevice(lean('phone'), name => {
+          if (now() - lastScroll < 480 || amr.playing && !['pickup', 'pickup-again', 'shake'].includes(name)) return;
+          mind?.answer([MOVED[name] || (++sweeps % 4 ? 'balance' : 'slip')]);
+        }, () => !hold && now() - lastScroll > 500 && !editing());
+      } else {
+        sensors?.stop();
+        sensors = null;
       }
     }
 
-    // A trailing sample catches a quick flick without a render on every pointer event.
-    function look() {
-      trailingGaze=undefined;
-      if (!canLook() || !calm()) return;
-      nextGaze=performance.now()+60;
-      const r=host.getBoundingClientRect();
-      const x=pendingPoint.x-r.left-r.width/2, y=pendingPoint.y-r.top-r.height*.19;
-      const axis=(v,was)=>Math.abs(v)>(was ? 14 : 24)?Math.sign(v):0;
-      const slot=4+axis(x,gazeSlot%3!==1)+3*axis(y,gazeSlot<3||gazeSlot>5);
-      if (slot!==gazeSlot || pose==='rest') { gazeSlot=slot;play('gaze',slot); }
-      clearTimeout(gazeTimer);
-      gazeTimer=setTimeout(()=>{if (pose==='gaze') react('rest');},1550);
-    }
-    function gaze(event) {
-      if (!canLook() || hold || quiet() || !live() ||
-        (event.type==='pointermove' && (event.pointerType==='touch' || event.buttons))) return;
-      pendingPoint={x:event.clientX,y:event.clientY};
-      if (trailingGaze==null) trailingGaze=setTimeout(look,Math.max(0,nextGaze-performance.now()));
-    }
-    function targetAt(event) {
-      const r=host.getBoundingClientRect();
-      const x=(event.clientX-r.left)/r.width-.5, y=(event.clientY-r.top)/r.height;
-      if (y<.34) return Math.abs(x)>.15 && y>.11 ? 'attentive' : 'pat';
-      if (y>=1 || event.target.closest?.('.amr-label,.amr-caption')) return 'label';
-      if (y>.72) return 'balance';
-      if (y>.57) return 'jacket';
-      return 'high-five';
-    }
-    function clearHover() { clearTimeout(hoverTimer); hoverZone=undefined; }
-    function hover(event) {
-      if (event.pointerType!=='mouse' || event.buttons || quiet() || hold) return;
-      const zone=targetAt(event);
-      if (zone===hoverZone) return;
-      clearHover();
-      hoverZone=zone;
-      hoverTimer=setTimeout(()=>{
-        if (host.matches(':hover') && available() && calm() && performance.now()>=nextHover) {
-          nextHover=performance.now()+3500;
-          cue(zone==='balance'?'glance':zone==='pat'?'bashful':'attentive',6500,true);
-        }
-      },390);
-    }
-    function endHold(cancel=false) {
-      if (!hold) return;
-      const contact=hold; hold=null;
-      clearTimeout(contact.timer);
-      clearTimeout(contact.preload);
-      clearTimeout(contact.glance);
-      contact.listeners.abort();
-      if (contact.active || cancel) releaseUntil=performance.now()+580;
-      if (!contact.active) {
-        if (pose==='gaze') react('rest');
-        return;
-      }
-      if (!cancel && contact.painted) {
-        lastContact=contact.zone; contactIndex=contact.index; lastRelease=performance.now();
-      }
-      // Invalidate the pending play on release, while keeping the image cached.
-      if (cancel || !contact.painted) react('rest');
-      else contact.resume?.();
-    }
-    function onDown(event) {
-      if (!event.isPrimary || event.button!==0) return;
-      endHold(true);
-      releaseUntil=0;
-      if (!live() || quiet() || inline) return;
-      clearHover();
-      const zone=targetAt(event);
-      const repeat=zone===lastContact && performance.now()-lastRelease<5200;
-      const index=repeat?(contactIndex+1)%sequences[zone].length:0;
-      const name=sequences[zone][index];
-      figure.amrGyro=null;
-      figure.amrTilt=null;
-      delete figure.dataset.lean;
-      const slot=zone==='pat'?1:zone==='balance'||zone==='label'?7:event.clientX<host.getBoundingClientRect().left+host.offsetWidth/2?3:5;
-      clearTimeout(greetTimer);greeted=true;
-      clearTimeout(gazeTimer);clearTimeout(trailingGaze);trailingGaze=undefined;
-      if (gazeImage) play('gaze',slot);
-      const listeners=new AbortController();
-      const options={signal:listeners.signal,passive:true,capture:true};
-      hold={
-        listeners,name,zone,slot,index,freeze:clips[name][3],
-        preload:setTimeout(()=>load(clips[name][0]),240),
-        timer:setTimeout(()=>{
-          if (!hold || !live()) return;
-          hold.active=true;
-          clearTimeout(gazeTimer);
-          gazeSlot=4;
-          play(name);
-        },400)
-      };
-      window.addEventListener('pointermove',e=>{
-        if (e.pointerId===event.pointerId && Math.hypot(e.clientX-event.clientX,e.clientY-event.clientY)>12) endHold(true);
-      },options);
-      for (const type of ['pointerup','pointercancel']) window.addEventListener(type,e=>{
-        if (e.pointerId===event.pointerId) endHold(type==='pointercancel');
-      },options);
-      // Focus changes inside the window are normal during a press.
-      window.addEventListener('blur',e=>{if(e.target===window)endHold(true);},options);
-    }
-    function cue(name,delay=12500,direct=false) {
-      if (calm() && available() && (direct || performance.now()>=nextAmbient)) {
-        nextAmbient=performance.now()+delay;react(name);
-      }
-    }
-    function noteSelection() {
-      clearTimeout(selectionTimer);
-      if (!reading() || !live() || document.getSelection()?.isCollapsed) return;
-      selectionTimer=setTimeout(()=>{
-        if (!document.getSelection()?.isCollapsed) cue('highlight',15000);
-      },700);
-    }
-    let searchTimer, nextSearch=0;
-    function noteSearch(event) {
-      clearTimeout(searchTimer);
-      const field=event.target;
-      if (!field.matches?.('input[type=search],input.lb-search-bar,input.blog-search') || event.isComposing) return;
-      if (!field.value.trim()) {
-        if (pose==='search') react('rest');
-        return;
-      }
-      if (!live() || quiet() || performance.now()<nextSearch) return;
-      searchTimer=setTimeout(()=>{
-        if (field===document.activeElement && field.value.trim().length>1 && calm(field) && canLook()) {
-          nextSearch=performance.now()+9000;
-          react('search');
-        }
-      },620);
-    }
-    function welcome() {
-      if (quiet() || !live() || !available() || pose==='gaze' || tracking()) return;
-      if (inline) {
-        if (!saved('sessionStorage','amr-chat-hello')) {
-          remember('sessionStorage','amr-chat-hello','1');
-          react('wave');
-        }
-        return;
-      }
-      const now=new Date(),hour=now.getHours(),today=(now.getMonth()+1)+'-'+now.getDate();
-      const mark='amr-greeting-v1';
-      if (!saved('sessionStorage',mark)) {
-        remember('sessionStorage',mark,'1');
-        const holiday=window._holidayEngine?.detect?.()?.name || '';
-        const islamic=/ramadan|eid/i.test(holiday);
-        const festive=['1-1','12-31'].includes(today)||/new-year|christmas/i.test(holiday);
-        cue(islamic?'lantern':festive?'celebrate':'wave',5500);
-      } else if (reading()) cue('read');
-      else if (location.pathname.includes('speaking')) cue('talk');
-      else if (location.pathname.includes('mentoring')) cue('listen');
-      else if (hour<6||hour>=21) cue('night');
-      else if (hour<10) cue('coffee');
-    }
-    function weather() {
-      // The portfolio already supplies public local conditions. No extra requests.
-      const data=site==='portfolio' && window._weatherData;
-      if (!data || !Number.isFinite(data.code) || !calm() || tracking()) return;
-      const k='amr-sky-v1';
-      if (saved('sessionStorage',k)) return;
-      const scene = data.code>=51?'rain':data.temp<12?'cold':data.wind>=30?'wind':
-        data.code<=1 && data.isDay && data.temp>=28?'sun':null;
-      if (scene && available() && performance.now()>=nextAmbient) {
-        remember('sessionStorage',k,'1');cue(scene);
-      }
-    }
-    function syncMotion() {
-      const wasOn = !!stopSensors;
-      if (decision==='on' && live() && motionAvailable()) {
-        stopSensors ||= followDevice(figure,name=>{
-          if (inline || !calm()) return;
-          if (name==='balance-start') {
-            if (sequence===greetingSequence) react('rest');
-          } else if (name.startsWith('gyro-')) {
-            if (!canLook()) return;
-            clearTimeout(greetTimer); greeted=true;
-            react(name);
-          } else if (available() || name==='pickup' || name==='pickup-book' || pose?.startsWith('gyro-')) react(name);
-        },!inline,()=>!hold && performance.now()-lastScroll>500 &&
-          !document.activeElement?.matches('input,textarea,select,[contenteditable=true]'));
-        if (!wasOn && !inline) {
-          if (!gazeImage) load('amr-gaze').then(image=>{ if (image && !disposed) gazeImage=image; });
-          if (pose && available()) react('rest');
-        }
-      } else {
-        stopSensors?.();
-        stopSensors=undefined;
-        if (live() && (pose?.startsWith('gyro-') || wasOn && !inline && pose && available())) react('rest');
-      }
-    }
-    async function enableMotion() {
-      if (disposed || inline || !motionAvailable()) return false;
-      const request=++permissionRequest;
-      markOffered();
-      const types=[window.DeviceOrientationEvent,window.DeviceMotionEvent].filter(Boolean);
-      if (!types.length) return false;
-      try {
-        // Both permissions must be requested within the originating tap on iOS.
-        const grants=await Promise.all(types.map(type=>type.requestPermission?.() ?? 'granted'));
-        if (disposed || request!==permissionRequest) return false;
-        const allow=grants.every(v=>v==='granted');
-        decide(allow?'on':'off');
-        if (allow && !quiet()) {
-          load('life/physical');
-        }
-        return allow;
-      } catch {
-        if (!disposed && request===permissionRequest) decide('off');
-        return false;
-      }
-    }
-    function disableMotion() {
-      ++permissionRequest;
-      markOffered();
-      decide('off');
-    }
-    let greeted=false, greetTimer, weatherTimer;
+    // ---- comes and goes
     function reset() {
-      ++sequence;
-      clearDetail();
-      if (!inline) {
-        if (quiet()) host.removeAttribute('aria-keyshortcuts');
-        else host.setAttribute('aria-keyshortcuts','Shift+Enter');
-      }
-      clearHover();clearTimeout(trailingGaze);trailingGaze=undefined;
-      clearTimeout(beatTimer);clearTimeout(gazeTimer);clearTimeout(selectionTimer);
-      clearTimeout(searchTimer);
-      clearTimeout(scrollTimer);delete figure.dataset.scrolling;
-      clearTimeout(sleepTimer);clearTimeout(greetTimer);clearTimeout(weatherTimer);
+      for (const timer of Object.values(timers)) clearTimeout(timer);
       endHold(true);
-      pose=undefined;
-      rig?.AmrSkeleton.clear(sprite);
+      if (quiet()) host.removeAttribute('aria-keyshortcuts');
+      else host.setAttribute('aria-keyshortcuts', 'Shift+Enter');
       syncMotion();
-      if (!live()) return;
-      if (pendingReaction) {
-        const next=pendingReaction;
-        pendingReaction=undefined;
-        react(next);
-      } else play('rest');
-      if (!greeted && !quiet()) {
-        greetTimer=setTimeout(()=>{
-          greeted=true;
-          const before=sequence;
-          welcome();
-          if (!inline && sequence!==before) greetingSequence=sequence;
-        },inline?160:950);
+      if (quiet()) {
+        mind?.stop();
+        mind = null;
+        amr.sleep();
+        appear();
       }
-      if (!inline && !quiet() && site==='portfolio') weatherTimer=setTimeout(weather,14000);
+      if (!live()) return;
+      if (amr.awake) begin(900);
+      else wake();
     }
     function setOpen(isOpen) {
-      if (disposed || open===!!isOpen) return;
-      open=!!isOpen;
-      host.style.visibility=open?'hidden':'';
-      host.style.pointerEvents=open?'none':'';
-      if (open) host.setAttribute('aria-hidden','true');
+      if (disposed || open === !!isOpen) return;
+      open = !!isOpen;
+      wish = null;
+      host.style.visibility = open ? 'hidden' : '';
+      host.style.pointerEvents = open ? 'none' : '';
+      if (open) host.setAttribute('aria-hidden', 'true');
       else host.removeAttribute('aria-hidden');
+      if (open) amr.rest();
       reset();
     }
     function destroy() {
       if (disposed) return;
-      disposed=true;
-      abort.abort(); observer?.disconnect();reset();
-      rig?.AmrProportions.clear(sprite);
-      if (--library.users===0) libraries.delete(folder.href);
-      figure.remove();cells.clear();mounted.delete(host);
-      if (!inline) host.removeAttribute('aria-keyshortcuts');
-      if (open) {
-        host.style.visibility='';host.style.pointerEvents='';host.removeAttribute('aria-hidden');
-      }
+      disposed = true;
+      reset();
+      abort.abort();
+      observer?.disconnect();
+      mind?.stop();
+      amr.destroy();
+      mounted.delete(host);
+      host.removeAttribute('aria-keyshortcuts');
+      appear();
+      if (open) { host.style.visibility = host.style.pointerEvents = ''; host.removeAttribute('aria-hidden'); }
     }
-    const observer=typeof IntersectionObserver!=='undefined'?new IntersectionObserver(entries=>{
-      const inside=entries[entries.length-1].isIntersecting;
-      if (inside!==visible) {visible=inside;reset();}
-    }):null;
-    if (!inline) {
-      host.addEventListener('keydown',event=>{
-        if (event.key!=='Enter' || !event.shiftKey || quiet() || !live()) return;
-        event.preventDefault();
-        if (event.repeat || hold) return;
-        clearTimeout(greetTimer); greeted=true;
-        const index=lastContact==='label' && performance.now()-lastRelease<5200
-          ? (contactIndex+1)%sequences.label.length : 0;
-        lastContact='label'; lastRelease=performance.now(); contactIndex=index;
-        react(sequences.label[index]);
-      },{signal:abort.signal});
-      host.addEventListener('pointerdown',onDown,opts);
-      host.addEventListener('click',e=>{
-        if(e.detail && performance.now()<releaseUntil){e.preventDefault();e.stopImmediatePropagation();}
-      },{capture:true,signal:abort.signal});
-      host.addEventListener('contextmenu',e=>{if(hold)e.preventDefault();},{signal:abort.signal});
-      host.addEventListener('pointerenter',hover,opts);
-      host.addEventListener('pointermove',hover,opts);
-      host.addEventListener('pointerleave',clearHover,opts);
-      host.addEventListener('focus',()=>{if(host.matches(':focus-visible'))cue('listen');},opts);
-      document.addEventListener('focusin',e=>{
-        if (e.target!==host && e.target.matches?.('button:focus-visible,a[href]:focus-visible')) {
-          const rect=e.target.getBoundingClientRect();
-          gaze({clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2});
-        }
-      },opts);
-      document.addEventListener('pointermove',gaze,opts);
-      // Wait for a completed tap so a swipe never triggers a head turn.
-      document.addEventListener('pointerup',e=>{
-        if (e.isPrimary && !host.contains(e.target)) gaze(e);
-      },opts);
-      document.addEventListener('selectionchange',noteSelection,opts);
-      document.addEventListener('input',noteSearch,opts);
-      document.addEventListener('click',e=>{
-        const target=e.target.closest?.('button,a[href]');
-        if (!target || host.contains(target)) return;
-        const label=target.getAttribute('aria-label') || target.getAttribute('title') || target.textContent || '';
-        if (/remove|unsave|unbookmark/i.test(label)) return;
-        if (/bookmark|save article|save for later/i.test(label)) cue('sign',4500,true);
-        else if (/copy link|save contact/i.test(label)) cue('nod',4500,true);
-        else if (/review|testimonials|recommendations/i.test(label)) cue('bashful');
-        else if (/view photo|open gallery|next photo/i.test(label)) cue('selfie');
-        else if (/mentor|schedule|appointment/i.test(label)) cue('watch');
-        else if (/search|find article/i.test(label)) cue('search');
-        else if (/spotify|youtube|podcast/i.test(label)) cue('listen');
-        else if (/books?|next article|read more/i.test(label)) cue('read');
-      },opts);
-      window.addEventListener('scroll',()=>{
-        if (!live()) return;
-        lastScroll=performance.now();
-        figure.amrGyro=null;
-        figure.amrTilt=null;
-        if (pose?.startsWith('gyro-')) react('rest');
-        clearDetail();
-        clearHover();
-        if (hold) endHold(true);
-        if (!figure.hasAttribute('data-scrolling')) figure.dataset.scrolling='';
-        clearTimeout(scrollTimer);
-        scrollTimer=setTimeout(()=>delete figure.dataset.scrolling,480);
-      },opts);
-      window.addEventListener('offline',()=>{offline=true;cue('offline',3500);},opts);
-      window.addEventListener('online',()=>{if(offline){offline=false;if(!frame)reset();else cue('online');}},opts);
-    }
-    document.addEventListener('visibilitychange',reset,opts);
-    window.addEventListener('amr:tilt',syncMotion,opts);
-    reduced.addEventListener?.('change',reset,opts);
-    window.addEventListener('amr:data-mode',reset,opts);
-    function prepareReply(question) {
-      if (!inline || !live() || quiet()) return;
-      const name=replyPose(question);
-      if (name) load(clips[name][0]);
-    }
-    const controller={react,prepareReply,setOpen,enableMotion,disableMotion,motionStatus,markOffered,destroy};
-    mounted.set(host,controller);
-    if (!inline) announceMotion();
-    if(observer) observer.observe(host);
-    else {visible=true;reset();}
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(entries => {
+      const inside = entries.at(-1).isIntersecting;
+      if (inside !== visible) { visible = inside; reset(); }
+    });
+
+    host.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' || !event.shiftKey || quiet() || !live()) return;
+      event.preventDefault();
+      if (event.repeat || hold) return;
+      clearTimeout(timers.greet);
+      call();
+      times = lastZone === 'label' && now() - lastRelease < 9000 ? times + 1 : 0;
+      lastZone = 'label';
+      lastRelease = now();
+      appear();
+      amr.play(TOUCHES.label[times % TOUCHES.label.length], 1);
+    }, { signal: abort.signal });
+    host.addEventListener('pointerdown', onDown, opts);
+    host.addEventListener('click', e => {
+      if (e.detail && now() < releaseUntil) { e.preventDefault(); e.stopImmediatePropagation(); }
+    }, { capture: true, signal: abort.signal });
+    host.addEventListener('contextmenu', e => { if (hold) e.preventDefault(); }, { signal: abort.signal });
+    host.addEventListener('pointerenter', onHover, opts);
+    host.addEventListener('pointerleave', () => clearTimeout(timers.hover), opts);
+    host.addEventListener('focus', () => { if (host.matches(':focus-visible')) mind?.answer(['hello']); }, opts);
+    window.addEventListener('scroll', () => {
+      lastScroll = now();
+      sensors?.settle();
+      clearTimeout(timers.hover);
+      if (hold) endHold(true);
+    }, opts);
+    window.addEventListener('online', wake, opts);
+    document.addEventListener('visibilitychange', reset, opts);
+    window.addEventListener('amr:tilt', syncMotion, opts);
+    reduced.addEventListener?.('change', reset, opts);
+    for (const type of ['amr:data-mode', 'amr:still']) window.addEventListener(type, reset, opts);
+
+    const controller = { react, setOpen, interest: () => mind?.interest() || '', enableMotion, disableMotion, motionStatus, markOffered, destroy };
+    mounted.set(host, controller);
+    announceMotion();
+    if (observer) observer.observe(host);
+    else { visible = true; reset(); }
     return controller;
   }
-  window.AmrSprite=Object.freeze({mount,replyPose});
+  window.AmrSprite = Object.freeze({ mount, portrait, replyPose, loadParts, keepStill, TOUCHES, get still() { return still(); } });
 })();

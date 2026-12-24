@@ -6,6 +6,8 @@
   const rate = form.elements.namedItem('exceptions');
   const rates = Array.from(form.querySelectorAll('[data-rate]'));
   function update() {
+    // Js/review-desk.js draws the same numbers.
+    form.dispatchEvent(new Event('review'));
     for (const button of rates) {
       button.setAttribute('aria-pressed', String(rate.valueAsNumber === Number(button.dataset.rate)));
     }
@@ -29,6 +31,8 @@
     headline.textContent = quantity(required) + ' of review per day';
     output.replaceChildren(headline, balance + '. Estimated capacity at this mix is ' +
       format.format(count) + (count === 1 ? ' case' : ' cases') + ' a day.');
+    // Ask Amr is glad when it fits, see Js/amr-mind.js.
+    form.dispatchEvent(new CustomEvent('amr:review', { bubbles: true, detail: delta }));
   }
 
   form.addEventListener('submit', event => event.preventDefault());

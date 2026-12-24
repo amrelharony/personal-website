@@ -33,6 +33,41 @@
 .session-filters span { font-variant-numeric: tabular-nums }
 .session-filters button:enabled:hover, .session-controls button:hover { border-color: var(--accent) }
 .session-filters [aria-pressed=true] { color: var(--bg); background: var(--accent); border-color: var(--accent) }
+/* The 3D stage above the archive. */
+.talk-stage { margin: 0 0 44px }
+.talk-stage[hidden] { display: none }
+.stage-view {
+  aspect-ratio: 2.1;
+  border-radius: 18px;
+  overflow: hidden;
+  background: linear-gradient(#f3f6ef, #dfeae4);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-amr-theme=dark] .stage-view { background: linear-gradient(#17343a, #0e2329) }
+.stage-view canvas { width: 100%; height: 100%; display: block }
+.stage-controls { display: flex; align-items: center; gap: 14px; margin-top: 14px }
+.stage-controls button, .stage-photo {
+  min-width: 48px;
+  min-height: 44px;
+  font: 600 20px/1 var(--ui);
+  color: var(--text);
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.stage-photo { font-size: 15px; padding-inline: 16px }
+:is(.stage-controls button, .stage-photo):enabled:hover { border-color: var(--accent) }
+.stage-controls button:disabled { opacity: .45; cursor: default }
+.stage-controls input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: var(--accent); cursor: pointer; touch-action: pan-y }
+.talk-stage figcaption { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: center; margin-top: 6px; font-size: 1rem; color: var(--text) }
+.talk-stage figcaption > p { grid-column: 1 }
+#sessions .talk-stage .session-date { margin-top: 8px }
+#sessions .stage-title { font: 400 clamp(1.38rem, 2.3vw, 1.8rem)/1.2 "Source Serif 4", Georgia, serif; color: var(--text); letter-spacing: -.022em; margin-top: 4px; text-wrap: pretty }
+.talk-stage .actions { grid-column: 2; grid-row: 1 / 4; margin: 0 }
 .session-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -86,6 +121,10 @@
 }
 @media (max-width: 54rem) { .session-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
 @media (max-width: 36rem) {
+  .stage-view { aspect-ratio: .98; border-radius: 14px }
+  /* Room for a three-line title, so browsing rarely moves the page. */
+  .talk-stage figcaption { display: flex; flex-direction: column; align-items: start; min-height: 204px }
+  .talk-stage .actions { margin-top: auto; padding-top: 12px }
   .session-grid { grid-template-columns: minmax(0, 1fr); gap: 28px }
   /* Reserve the launcher's width for text while keeping photos full width. */
   #sessions article :is(h3, .session-date, .session-event) { padding-inline-end: 60px }
@@ -136,3 +175,4 @@ html:has(#session-viewer[open]) { overflow: hidden }
 #sessions [data-kind]:target { outline: 2px solid var(--accent); outline-offset: 7px; border-radius: 10px }
 #sessions .session-date a { color: inherit; text-decoration-style: dotted; text-underline-offset: 4px }
 #sessions .session-resource { display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem }
+@media print { .talk-stage { display: none } }

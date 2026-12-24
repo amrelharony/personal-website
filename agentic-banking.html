@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>:where(main img) { max-width: 100%; height: auto }</style>
+    <style>:where(main img) { max-width: 100%; height: auto } @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto } }</style>
     <title>Agentic AI in Banking — A Pilot Checklist | Amr Elharony</title>
     <meta name="description" content="Use Amr Elharony’s banking example and free review time calculator to decide what an AI agent can do, when to stop and who checks its work.">
     <meta name="author" content="Amr Elharony">
@@ -11,7 +11,7 @@
     <meta name="theme-color" content="#faf9f5">
     <script src="/Js/portfolio-theme.js"></script>
     <link rel="stylesheet" href="/Css/amr-network.css">
-    <link rel="preload" href="/Assets/amr/amr-gaze.webp" as="image" type="image/webp" fetchpriority="low">
+    <link rel="preload" href="/Assets/amr-natural/amr.webp" as="image" type="image/webp" fetchpriority="low">
     <script src="/Js/amr-network.js" defer></script>
     <link rel="icon" type="image/svg+xml" href="/Assets/ae.svg">
     <link rel="canonical" href="https://amrelharony.com/agentic-banking">
@@ -135,6 +135,7 @@
     <link rel="stylesheet" href="/Css/editorial.css">
     <link rel="stylesheet" href="/Css/field-guide.css">
     <script src="/Js/agentic-banking.js" defer></script>
+    <script type="module" src="/Js/review-desk.js"></script>
     <script src="/Js/portfolio-context.js" defer></script>
     <script src="/Js/auth-manager.js" defer></script>
     <script src="/Js/amr-sprite.js" defer></script>
@@ -227,6 +228,10 @@
                         <button type="reset">Reset example</button>
                     </div>
                     <output aria-live="polite" aria-atomic="true"></output>
+                    <figure id="review-desk" hidden>
+                        <div class="desk-view" aria-hidden="true"></div>
+                        <figcaption></figcaption>
+                    </figure>
                 </form>
                 <p>To calculate by hand, multiply daily cases by minutes per check. Add the extra minutes for the expected exceptions, then divide by 60. This estimates average workload. It leaves out queue spikes, rework and interruptions.</p>
                 <p>At 50%, the same 60 cases would take seven hours to review. Compare the two workloads in <a href="https://fintechbilinguals.amrelharony.com/review-capacity">the worked example</a> or <a href="https://fintechbilinguals.amrelharony.com/ar/review-capacity" lang="ar" dir="rtl" hreflang="ar">اقرأ الشرح بالعربية</a>.</p>

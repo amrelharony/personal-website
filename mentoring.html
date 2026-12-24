@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>:where(main img) { max-width: 100%; height: auto }</style>
+    <style>:where(main img) { max-width: 100%; height: auto } @media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto } }</style>
     <title>Fintech Career Mentoring in Egypt | Amr Elharony</title>
     <meta name="description" content="Prepare for a fintech interview or an AI pilot with Amr Elharony. Try a practical career exercise and check availability for mentoring on ADPList.">
     <meta name="author" content="Amr Elharony">
@@ -11,7 +11,7 @@
     <meta name="theme-color" content="#faf9f5">
     <script src="/Js/portfolio-theme.js"></script>
     <link rel="stylesheet" href="/Css/amr-network.css">
-    <link rel="preload" href="/Assets/amr/amr-gaze.webp" as="image" type="image/webp" fetchpriority="low">
+    <link rel="preload" href="/Assets/amr-natural/amr.webp" as="image" type="image/webp" fetchpriority="low">
     <script src="/Js/amr-network.js" defer></script>
     <link rel="icon" type="image/svg+xml" href="/Assets/ae.svg">
     <link rel="canonical" href="https://amrelharony.com/mentoring">
@@ -104,6 +104,8 @@
     <link rel="stylesheet" href="/Css/pages.css">
     <link rel="stylesheet" href="/Css/ask-amr.css">
     <link rel="stylesheet" href="/Css/editorial.css">
+    <script type="module" src="/Js/hero-scene.js"></script>
+    <script type="module" src="/Js/finishers.js"></script>
     <script src="/Js/portfolio-context.js" defer></script>
     <script src="/Js/auth-manager.js" defer></script>
     <script src="/Js/amr-sprite.js" defer></script>
@@ -154,7 +156,7 @@
             <p class="lead">Bring one decision you’re finding difficult. It could be choosing a first role in fintech, changing the way a data team works or deciding what your team should delegate to AI.</p>
             <div class="actions"><a class="cta" href="https://adplist.org/mentors/amr-elharony" rel="me">See sessions on ADPList ↗</a><a href="#prepare">Prepare for a session ↓</a></div>
         </header>
-        <figure><img src="/Assets/profile.jpg" alt="Amr Elharony" width="400" height="400"></figure>
+        <figure><div class="arch"><img src="/Assets/profile.jpg" alt="Amr Elharony" width="400" height="400"><div class="hero-scene" data-kind="mentoring" aria-hidden="true"></div></div></figure>
         </div>
         <section class="split">
             <div><p class="label">Experience</p><h2>Why these questions?</h2></div>
@@ -177,6 +179,14 @@
             <div>
                 <p>Imagine a hiring manager asks why more customers are dropping out of a banking app. Use this fictional example to practise explaining your reasoning in two minutes.</p>
                 <p>Last week, 100 people started an application and 80 finished. This week, 120 started and 90 finished. More people finished, yet the completion rate fell from 80% to 75%. Which number would you show a product manager?</p>
+                <figure class="finishers" id="finishers" hidden>
+                    <div class="finishers-choice" role="group" aria-label="Compare the two weeks by">
+                        <button type="button">People who finished</button>
+                        <button type="button">Completion rate</button>
+                    </div>
+                    <div class="finishers-view" aria-hidden="true"></div>
+                    <figcaption><span class="finishers-say" aria-live="polite"></span><span class="finishers-key"><i></i>Finished <i></i>Stopped before the end</span></figcaption>
+                </figure>
                 <p>Show both. Then sketch the steps from opening the app to receiving confirmation. Mark one place where someone might get stuck and name the evidence you’d need before changing it. For example, check whether document uploads started failing after a release.</p>
                 <p>Bring your sketch and the job description. We can work on how you explain the same decision to an engineer and a banker. See my <a href="/speaking#fintech-hiring">ITIDA talk on fintech hiring</a> and the <a href="/speaking#fintech-tech-stack">Cairo University panel for new graduates</a>.</p>
                 <p>Teaching a group? Share the <a href="/speaker-kit#itida">ITIDA practice prompt</a> or the <a href="/speaker-kit#cairo-university">Cairo University pair exercise</a>.</p>

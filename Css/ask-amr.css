@@ -9,6 +9,7 @@
   --amr-inverse: #102329;
   --amr-border: #344d50;
   --amr-warning: #ff9e96;
+  --amr-glow: #80d7c642;
   --amr-font: Inter, 'Segoe UI', system-ui, sans-serif;
   box-sizing: border-box;
   color: var(--amr-text);
@@ -25,6 +26,7 @@
   --amr-inverse: #fff;
   --amr-border: #d8e0da;
   --amr-warning: #bc251a;
+  --amr-glow: transparent;
 }
 .amr-launcher {
   position: fixed;
@@ -42,7 +44,58 @@
   user-select: none;
   touch-action: manipulation;
   -webkit-touch-callout: none;
+  /* He comes closer when the pointer does, and steps aside when he hides a button. Js/amr-mind.js sets both. When he walks, it
+     moves him for every picture. When he hops, the page does it. */
+  translate: var(--amr-shift, 0) 0;
+  scale: calc(1 + .28 * var(--amr-near, 0));
+  transform-origin: 100% 100%;
+  transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), scale .18s ease-out;
 }
+.amr-hops { --amr-hop: .36s }
+/* On the way to another page he stays where he is instead of fading with the rest, see the end of Css/editorial.css.
+   The next page brings him a moment later, so the picture of the last page stays until then. On his skateboard he rolls out of it
+   instead, while his name stays, and on the next page Js/amr-mind.js lets him roll in. */
+@media screen {
+  .amr-launcher { view-transition-name: ask-amr }
+  .amr-rides .amr-figure { view-transition-name: ask-amr-rides }
+  ::view-transition-group(ask-amr), ::view-transition-group(ask-amr-rides) { z-index: 2 }
+  ::view-transition-old(ask-amr) { animation: none; mix-blend-mode: normal }
+  ::view-transition-old(ask-amr-rides) { animation: amr-rides .38s cubic-bezier(.4, .2, .8, .8) both; mix-blend-mode: normal }
+  ::view-transition-new(ask-amr) { display: none }
+}
+@keyframes amr-rides { 60% { opacity: 1 } to { opacity: 0; translate: -46vw } }
+/* What a visitor downloads or copies flies into his hand. It looks like the sheet of paper he holds then. */
+.amr-gift {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 97;
+  box-sizing: border-box;
+  width: 24px;
+  height: 32px;
+  border: 1px solid #72a088;
+  background:
+    linear-gradient(#1f5c48 0 0) 2px 2px / 12px 2px no-repeat,
+    repeating-linear-gradient(#78a08c 0 1.3px, #0000 1.3px 3.1px) 2px 7px / 18px 10.6px no-repeat,
+    linear-gradient(#ffc450 0 0) 2px 20px / 9px 3.4px no-repeat #fdf3df;
+  box-shadow: 0 5px 12px #0003;
+  pointer-events: none;
+}
+/* Amr himself, in the corner and in the chat. The picture is wider than his place, so that he can spread his arms.
+   On a dark page a soft light behind him keeps his black hair visible. */
+.amr-figure {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  aspect-ratio: 1206/1446;
+  translate: calc(-50% + var(--amr-walk, 0px));
+  transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), opacity .25s;
+  pointer-events: none;
+}
+/* On the first page of a visit he is still outside, and walks in. */
+.amr-outside .amr-figure { opacity: 0 }
+.amr-figure::before { content: ''; position: absolute; inset: -12% 10% 40%; background: radial-gradient(closest-side, var(--amr-glow), transparent) }
+.amr-figure > * { position: absolute; inset: 0; width: 100%; height: 100% }
 .amr-caption {
   position: absolute;
   top: calc(100% + 2px);
@@ -56,7 +109,10 @@
   box-shadow: 0 3px 12px #0002;
   font: 650 12px/16px var(--amr-font);
   white-space: nowrap;
+  transition: opacity .2s;
 }
+/* His name goes where it would lie over a button of the page. */
+.amr-nameless.amr-launcher:not(:focus-visible) .amr-caption { opacity: 0; pointer-events: none }
 .amr-launcher:is(:hover, :focus-visible) .amr-caption {
   color: var(--amr-inverse);
   background: var(--amr-accent);
@@ -142,6 +198,7 @@
 #amr-chat .amr-confirm span { display: block }
 #amr-chat .amr-erase { color: var(--amr-warning); margin-left: 16px }
 #amr-options small { display: block; font-size: 12px; padding: 8px 10px 6px; color: var(--amr-muted) }
+.amr-still #amr-options .amr-gestures { display: none }
 @media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
   #amr-options .amr-gestures { display: none }
 }
@@ -229,6 +286,7 @@
 #amr-chat .amr-waiting, #amr-chat .amr-status { color: var(--amr-muted); display: block; font-size: 14px }
 #amr-chat .amr-tools { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--amr-muted) }
 #amr-chat .amr-tools svg { width: 16px }
+#amr-chat .amr-unhelpful { padding: 0 10px; margin-left: -6px; font-size: 13px }
 #amr-chat .amr-related { display: flex; gap: 7px; flex-wrap: wrap }
 #amr-chat .amr-related button { border: 1px solid var(--amr-border); padding: 6px 14px; border-radius: 30px; font-size: 13px; color: var(--amr-accent) }
 #amr-chat .amr-compose { margin: 0; padding: 8px 16px 12px }
@@ -273,8 +331,13 @@
     right: max(13px, env(safe-area-inset-right));
     bottom: calc(40px + env(safe-area-inset-bottom));
   }
-  .amr-caption { padding: 4px 9px; font-size: 11.5px }
+  .amr-caption { padding: 4px 9px; font-size: 12px }
+  /* Once the visitor is reading, he steps back into the corner so he covers less of the page. */
+  .amr-launcher { transition: transform .35s cubic-bezier(.2, .8, .3, 1), translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1) }
+  .amr-aside.amr-launcher:not(:focus-visible) { transform: translateY(28px) scale(.74) }
+  .amr-aside.amr-launcher:not(:focus-visible) .amr-caption { opacity: 0; pointer-events: none }
 }
+@media (prefers-reduced-motion: reduce) { .amr-launcher, .amr-figure, .amr-caption { transition: none } }
 @media (max-width: 560px), (max-height: 500px) and (pointer: coarse) {
   #amr-chat {
     width: 100%;
@@ -304,9 +367,55 @@
   #amr-chat .amr-note span { display: none }
   #amr-chat .amr-note:has(output[hidden]) { margin: 0 }
 }
-@media print { .amr-launcher, #amr-chat { display: none !important } }
+@media print { .amr-launcher, .amr-gift, #amr-chat { display: none !important } }
 
 #amr-chat .amr-top .amr-host { width: 34px; height: 50px; margin: -4px 12px -4px -6px }
+
+/* The large Amr in the chat, always from hair to shoes. He stands beside the window where there is room,
+   and in its top part on phones. In a low window, such as above a phone keyboard, the small figure takes over. */
+#amr-chat .amr-stage {
+  display: none;
+  position: absolute;
+  bottom: 0;
+  aspect-ratio: 1206/1446;
+  pointer-events: none;
+  transform-origin: 50% 100%;
+  animation: amr-arrive .38s cubic-bezier(.2, .9, .3, 1.15);
+}
+@keyframes amr-arrive { from { opacity: 0; scale: .5 } }
+@media (prefers-reduced-motion: reduce) { #amr-chat .amr-stage { animation: none } }
+@media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (min-height: 320px) and (pointer: fine) {
+  #amr-chat.amr-full { overflow: visible }
+  #amr-chat.amr-full .amr-host { display: none }
+  #amr-chat.amr-full .amr-stage { display: block; right: calc(100% - 66px); height: min(500px, 100cqh - 24px, (100vw - 382px)*1.19) }
+  #amr-chat.amr-full .amr-stage::before {
+    content: '';
+    position: absolute;
+    inset: auto 27% -5px;
+    height: 24px;
+    background: radial-gradient(closest-side, #02081073, #02081000);
+  }
+}
+@media (max-width: 760px) {
+  @container (min-height: 521px) {
+    #amr-chat.amr-full .amr-host { display: none }
+    #amr-chat.amr-full .amr-stage { display: block; left: 55%; height: calc(100% - 6px - env(safe-area-inset-top)); translate: -50% }
+    #amr-chat.amr-full .amr-top {
+      position: relative;
+      height: calc(clamp(170px, 31cqh, 260px) + env(safe-area-inset-top));
+      align-items: flex-end;
+      background: linear-gradient(var(--amr-hover), var(--amr-surface));
+    }
+    #amr-chat.amr-full .amr-top > :not(.amr-stage) { position: relative; z-index: 1 }
+    #amr-chat.amr-full .amr-top button { align-self: flex-start }
+    #amr-chat.amr-full .amr-title { padding-bottom: 4px }
+  }
+}
+@container (min-width: 600px) and (min-height: 280px) and (max-height: 520px) {
+  #amr-chat.amr-full .amr-host { display: none }
+  #amr-chat.amr-full .amr-stage { display: block; left: 19cqw; height: min(100cqh - 14px, 45cqw); translate: -50% }
+  #amr-chat.amr-full :is(.amr-top, .amr-feed, .amr-compose) { margin-left: 38cqw }
+}
 
 /* Reserve a separate lane for the daily challenge and achievement toasts. */
 body:has(.amr-launcher) :is(.challenge-hud, .trophy-toast) {

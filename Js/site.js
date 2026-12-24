@@ -140,28 +140,7 @@ function autoDismiss(id, closeFn) {
     };
 }
 function cancelAutoDismiss(id) { clearTimeout(_autoDismissTimers[id]); if (_autoDismissCleanup[id]) { _autoDismissCleanup[id](); delete _autoDismissCleanup[id]; } }
-function autoDismiss3D(id, closeFn) {
-    clearTimeout(_autoDismissTimers[id]);
-    if (_autoDismissCleanup[id]) _autoDismissCleanup[id]();
-    const el = document.getElementById(id);
-    if (!el) return;
-    const V3D_MS = AUTO_DISMISS_MS * 3;
-    function reset() { clearTimeout(_autoDismissTimers[id]); _autoDismissTimers[id] = setTimeout(() => closeFn(), V3D_MS); }
-    reset();
-    const overlayEvents = ['mousemove','touchstart','click','scroll'];
-    const docEvents = ['mousemove','touchstart'];
-    const docKeyEvents = ['keydown'];
-    overlayEvents.forEach(evt => el.addEventListener(evt, reset, {passive:true}));
-    docEvents.forEach(evt => document.addEventListener(evt, reset, {passive:true}));
-    docKeyEvents.forEach(evt => document.addEventListener(evt, reset));
-    _autoDismissCleanup[id] = () => {
-        overlayEvents.forEach(evt => el.removeEventListener(evt, reset));
-        docEvents.forEach(evt => document.removeEventListener(evt, reset));
-        docKeyEvents.forEach(evt => document.removeEventListener(evt, reset));
-    };
-}
 window.autoDismiss = autoDismiss;
-window.autoDismiss3D = autoDismiss3D;
 window.cancelAutoDismiss = cancelAutoDismiss;
 
 // ═══ SOCIAL PROOF TICKER ═══
@@ -539,80 +518,41 @@ loadPresenceEngine().catch(()=>{ console.warn('[Presence] Failed to load presenc
 /* OLD MULTIPLAYER IIFE REMOVED — now in presence-engine.js */
 
 // ═══ SHARE CARD ═══
+// The picture people save or copy: the opening scene of the homepage with the name beside it.
+async function drawShareCard(c){
+    const W=c.width=1200,H=c.height=675,ctx=c.getContext('2d');
+    const serif='Georgia,"Source Serif 4","Times New Roman",serif',sans='Inter,Arial,sans-serif';
+    const say=(text,x,y,font,color)=>{ctx.font=font;ctx.fillStyle=color;ctx.fillText(text,x,y);return ctx.measureText(text).width;};
+    const words=()=>{
+        const paper=ctx.createLinearGradient(0,0,W,H);
+        paper.addColorStop(0,'#fdfcf8');paper.addColorStop(1,'#eef3ec');
+        ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+        const first=say('Amr ',70,186,`600 82px ${serif}`,'#102f35');
+        say('Elharony',70+first,186,`italic 600 82px ${serif}`,'#006b61');
+        say('Fintech author, speaker and mentor',74,240,`500 28px ${sans}`,'#506465');
+        [['12+','Years in banking'],['2,300+','Mentoring minutes'],['25','Speaking sessions']].forEach(([value,label],i)=>{
+            say(value,74+i*184,334,`600 42px ${serif}`,'#102f35');
+            say(label,74+i*184,364,`400 18px ${sans}`,'#506465');
+        });
+        ctx.fillStyle='#d8e0da';ctx.fillRect(74,400,520,1.5);
+        say('The Bilingual Executive',74,450,`600 24px ${sans}`,'#102f35');
+        say('Agile at Work',74,486,`600 24px ${sans}`,'#102f35');
+        ctx.fillStyle='#006b61';ctx.beginPath();ctx.roundRect(72,534,268,60,12);ctx.fill();
+        say('amrelharony.com',98,572,`600 24px ${sans}`,'#ffffff');
+    };
+    words();
+    const [still,face]=['/Assets/hero/still-light.webp','/Assets/profile.jpg'].map(src=>Object.assign(new Image(),{src}));
+    try{await Promise.all([still.decode(),face.decode()]);}catch(e){return;}
+    words();
+    // The portrait stands in the arch where it does on the page: 112, 66 and 364 wide in a scene of 540.
+    ctx.save();ctx.translate(W-606,H-586);ctx.scale(1.08,1.08);
+    ctx.save();ctx.beginPath();ctx.roundRect(112,66,364,364,[182,182,15,15]);ctx.clip();ctx.drawImage(face,112,66,364,364);ctx.restore();
+    ctx.drawImage(still,0,0,540,504);
+    ctx.restore();
+}
 window.openShare=function(){
     const c=document.getElementById('shareCanvas');if(!c)return;
-    const ctx=c.getContext('2d');
-    const l=document.body.classList.contains('light-mode');
-    const W=600,H=340;
-    c.width=W;c.height=H;
-
-    // Background with gradient mesh
-    ctx.fillStyle=l?'#f4f6fb':'#06080f';ctx.fillRect(0,0,W,H);
-    // Mesh blobs
-    const drawBlob=(x,y,r,color,alpha)=>{const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color.replace(')',`,${alpha})`).replace('rgb','rgba'));g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);};
-    drawBlob(80,60,180,l?'rgb(0,102,255)':'rgb(0,225,255)',l?0.06:0.08);
-    drawBlob(500,280,160,l?'rgb(79,70,229)':'rgb(99,102,241)',l?0.05:0.06);
-    drawBlob(350,100,120,l?'rgb(147,51,234)':'rgb(168,85,247)',l?0.03:0.04);
-
-    // Top accent bar gradient
-    const grd=ctx.createLinearGradient(0,0,W,0);
-    grd.addColorStop(0,l?'#0066ff':'#00e1ff');grd.addColorStop(0.5,l?'#4f46e5':'#6366f1');grd.addColorStop(1,l?'#9333ea':'#a855f7');
-    ctx.fillStyle=grd;ctx.fillRect(0,0,W,4);
-
-    // Name
-    ctx.font='bold 34px Inter,sans-serif';ctx.fillStyle=l?'#0a0f1a':'#f0f2f5';
-    ctx.fillText('Amr Elharony',40,72);
-
-    // Title with accent
-    ctx.font='13px JetBrains Mono,monospace';
-    const titleGrd=ctx.createLinearGradient(40,0,400,0);
-    titleGrd.addColorStop(0,l?'#0066ff':'#00e1ff');titleGrd.addColorStop(1,l?'#4f46e5':'#6366f1');
-    ctx.fillStyle=titleGrd;
-    ctx.fillText('Fintech Author, Speaker & Mentor',40,100);
-
-    // Divider line
-    ctx.strokeStyle=l?'rgba(0,0,0,0.06)':'rgba(255,255,255,0.06)';
-    ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(40,120);ctx.lineTo(W-40,120);ctx.stroke();
-
-    // Stats row
-    const stats=[
-        {val:'20+',label:'CERTIFICATIONS',icon:'🎓'},
-        {val:'80+',label:'RECOMMENDATIONS',icon:'⭐'},
-        {val:'2,300+',label:'MENTORING MINS',icon:'🗣️'},
-        {val:'12+',label:'YEARS IN BANKING',icon:'🏦'}
-    ];
-    const statW=130;
-    stats.forEach((s,i)=>{
-        const x=40+i*statW;
-        ctx.font='18px serif';ctx.fillText(s.icon,x,164);
-        ctx.font='bold 22px JetBrains Mono,monospace';
-        ctx.fillStyle=l?'#0066ff':'#00e1ff';ctx.fillText(s.val,x+24,166);
-        ctx.font='7px JetBrains Mono,monospace';
-        ctx.fillStyle=l?'#5a6578':'#4a5568';ctx.fillText(s.label,x,182);
-        ctx.fillStyle=l?'#0a0f1a':'#f0f2f5';
-    });
-
-    // Use the same book titles on the downloaded card and the live profile.
-    ctx.font='bold 13px Inter,sans-serif';
-    ctx.fillStyle=l?'#334155':'#dbe4f0';
-    ctx.fillText('The Bilingual Executive  ·  Leading Human–AI Teams',40,218,W-80);
-    ctx.font='11px Inter,sans-serif';
-    ctx.fillStyle=l?'#475569':'#b1bfd3';
-    ctx.fillText('Founder and host of Fintech Bilinguals',40,238,W-80);
-
-    // Footer
-    ctx.fillStyle=l?'rgba(0,0,0,0.03)':'rgba(255,255,255,0.02)';
-    ctx.fillRect(0,H-50,W,50);
-    ctx.strokeStyle=l?'rgba(0,0,0,0.06)':'rgba(255,255,255,0.04)';
-    ctx.beginPath();ctx.moveTo(0,H-50);ctx.lineTo(W,H-50);ctx.stroke();
-
-    ctx.font='11px JetBrains Mono,monospace';
-    ctx.fillStyle=l?'#0066ff':'#00e1ff';ctx.fillText('amrelharony.com',40,H-20);
-
-    ctx.font='9px JetBrains Mono,monospace';
-    ctx.fillStyle=l?'#475569':'#b1bfd3';
-    ctx.fillText('linkedin.com/in/amrelharony/',W-220,H-20);
-
+    drawShareCard(c);
     const _shareOv=document.getElementById('shareOverlay');if(_shareOv)_shareOv.classList.add('show');
     if(window._haptic)window._haptic.menuOpen();
     _trapFocus('shareOverlay');
@@ -1112,7 +1052,7 @@ window.closeShortcuts=function(){const el=document.getElementById('shortcutOverl
 // Remove old keydown handler first — we'll replace with unified
 (function(){
     const unifiedKeys=e=>{
-        if(e.key==='Escape'){const _escPairs=[['passkeyOverlay','_closePasskey'],['easterEgg','closeEgg'],['shareOverlay','closeShare'],['trophyOverlay','closeTrophy'],['termOverlay','closeTerm'],['gameOverlay','closeGame'],['shortcutOverlay','closeShortcuts'],['arcadeOverlay','_closeArcade'],['miniGameOverlay','_closeMG'],['guestbookOverlay','_closeGuestbook'],['gameCaseOverlay','_closeAdmin'],['ai3dOverlay','_close3D'],['ttsReaderOverlay','_closeTTSReader'],['cmdPaletteOverlay','_closePalette'],['nftMatOverlay','_closeNftModal']];let closed=false;for(const[id,fn]of _escPairs){const el=document.getElementById(id);if(el&&(el.classList.contains('show')||el.classList.contains('visible'))&&typeof window[fn]==='function'){window[fn]();closed=true;break;}}if(!closed)dismissSmartCta();document.activeElement.blur();return;}
+        if(e.key==='Escape'){const _escPairs=[['passkeyOverlay','_closePasskey'],['easterEgg','closeEgg'],['shareOverlay','closeShare'],['trophyOverlay','closeTrophy'],['termOverlay','closeTerm'],['gameOverlay','closeGame'],['shortcutOverlay','closeShortcuts'],['arcadeOverlay','_closeArcade'],['miniGameOverlay','_closeMG'],['guestbookOverlay','_closeGuestbook'],['gameCaseOverlay','_closeAdmin'],['ttsReaderOverlay','_closeTTSReader'],['cmdPaletteOverlay','_closePalette'],['nftMatOverlay','_closeNftModal']];let closed=false;for(const[id,fn]of _escPairs){const el=document.getElementById(id);if(el&&(el.classList.contains('show')||el.classList.contains('visible'))&&typeof window[fn]==='function'){window[fn]();closed=true;break;}}if(!closed)dismissSmartCta();document.activeElement.blur();return;}
         const tag=document.activeElement.tagName;
         if(tag==='INPUT'||tag==='TEXTAREA')return;
         const k=(e.key||'').toLowerCase();
@@ -1260,20 +1200,13 @@ window._launchGame = _stubLaunchGame;
 // _termAppend + arcade TermCmds stubs → moved to terminal-commands.js
 
 // === PHASE 4: AI + 3D (per-feature lazy-loading) ===
-var _ai3dCoreLoaded=false,_ai3dCorePromise=null;
 function _loadScript(src){return new Promise(function(resolve,reject){var s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=reject;document.head.appendChild(s);});}
-function loadAI3DCore(){
-  if(_ai3dCoreLoaded)return Promise.resolve();
-  if(_ai3dCorePromise)return _ai3dCorePromise;
-  _ai3dCorePromise=_loadScript('Js/ai3d-core.js').then(function(){_ai3dCoreLoaded=true;}).catch(function(){_ai3dCorePromise=null;throw new Error('ai3d-core load failed');});
-  return _ai3dCorePromise;
-}
 var _book3dLoaded=false,_book3dPromise=null;
 function loadBook3D(){
   if(window._prefetch)window._prefetch.recordHit('Js/book-ar-viewer.js');
   if(_book3dLoaded)return Promise.resolve();
   if(_book3dPromise)return _book3dPromise;
-  _book3dPromise=loadAI3DCore().then(function(){return _loadScript('Js/book-ar-viewer.js');}).then(function(){_book3dLoaded=true;}).catch(function(){_book3dPromise=null;if(window.UniToast)window.UniToast('Failed to load 3D viewer');});
+  _book3dPromise=_loadScript('Js/book-ar-viewer.js').then(function(){_book3dLoaded=true;}).catch(function(){_book3dPromise=null;if(window.UniToast)window.UniToast('Failed to load 3D viewer');});
   return _book3dPromise;
 }
 var _dataMeshLoaded=false,_dataMeshPromise=null;
@@ -1281,7 +1214,7 @@ function loadDataMesh(){
   if(window._prefetch)window._prefetch.recordHit('Js/visualizer-data-mesh.js');
   if(_dataMeshLoaded)return Promise.resolve();
   if(_dataMeshPromise)return _dataMeshPromise;
-  _dataMeshPromise=loadAI3DCore().then(function(){return _loadScript('Js/visualizer-data-mesh.js');}).then(function(){_dataMeshLoaded=true;}).catch(function(){_dataMeshPromise=null;if(window.UniToast)window.UniToast('Failed to load visualizer');});
+  _dataMeshPromise=_loadScript('Js/visualizer-data-mesh.js').then(function(){_dataMeshLoaded=true;}).catch(function(){_dataMeshPromise=null;if(window.UniToast)window.UniToast('The live trades could not be opened. Please try again.');});
   return _dataMeshPromise;
 }
 var _globeLoaded=false,_globePromise=null;
@@ -1289,11 +1222,9 @@ function loadGlobe(){
   if(window._prefetch)window._prefetch.recordHit('Js/visualizer-globe.js');
   if(_globeLoaded)return Promise.resolve();
   if(_globePromise)return _globePromise;
-  _globePromise=loadAI3DCore().then(function(){return _loadScript('Js/visualizer-globe.js');}).then(function(){_globeLoaded=true;}).catch(function(){_globePromise=null;if(window.UniToast)window.UniToast('Failed to load globe');});
+  _globePromise=_loadScript('Js/visualizer-globe.js').then(function(){_globeLoaded=true;}).catch(function(){_globePromise=null;if(window.UniToast)window.UniToast('The globe could not be opened. Please try again.');});
   return _globePromise;
 }
-function loadAI3D(){return Promise.all([loadBook3D(),loadDataMesh(),loadGlobe()]);}
-window._close3D=function(){};
 // AI/3D TermCmds stubs → moved to terminal-commands.js
 
 // === PHASE 5: SPATIAL VOIP (lazy-loaded from voip.js) ===

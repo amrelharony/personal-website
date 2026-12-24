@@ -23,6 +23,7 @@
       button.setAttribute('aria-pressed', String(button.dataset.filter === kind));
     }
     for (const card of cards) card.hidden = !visible.includes(card);
+    archive.dispatchEvent(new Event('sessions')); // The 3D stage plays the same list.
   }
   year.addEventListener('change', () => applyFilters(filters.querySelector('[aria-pressed=true]').dataset.filter));
   filters.addEventListener('click', event => {
@@ -50,7 +51,8 @@
     index = (next + visible.length) % visible.length;
     const card = visible[index];
     const photo = card.querySelector('img');
-    image.src = photo.src;
+    // The page shows a smaller copy. The link holds the full photo.
+    image.src = photo.closest('a').href;
     image.alt = photo.alt;
     viewer.querySelector('#session-index').textContent = (index + 1) + ' / ' + visible.length;
     viewer.querySelector('#session-title').textContent = card.querySelector('h3').textContent;
