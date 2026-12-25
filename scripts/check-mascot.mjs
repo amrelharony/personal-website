@@ -194,8 +194,10 @@ test("the visitor can keep him still", async () => {
 test("his pictures are complete, fit their sheets and stay light", () => {
   const { sheets, legs, bodies, arms, head, faces, eyes, mouths, speech } = parts, names = Object.keys(sheets);
   const weigh = (list) => list.reduce((sum, name) => sum + statSync(file("Assets/amr-natural/" + name)).size, 0);
-  const large = names.map(name => name + ".webp"), small = names.map(name => name + "-small.webp"), other = ["amr.webp", "paper.webp", "parts.json"];
-  assert.deepEqual(readdirSync(file("Assets/amr-natural/")).sort(), [...large, ...small, ...other].sort(), "A file is missing or not used");
+  // The visitor carries him in one size only, and it comes when somebody touches him.
+  const one = parts.one.map(name => name + ".webp"), two = names.filter(name => !parts.one.includes(name));
+  const large = two.map(name => name + ".webp"), small = two.map(name => name + "-small.webp"), other = ["amr.webp", "paper.webp", "parts.json"];
+  assert.deepEqual(readdirSync(file("Assets/amr-natural/")).sort(), [...large, ...small, ...one, ...other].sort(), "A file is missing or not used");
   const early = ["core", "walk", "heads"], visit = ["core", "ways", "more", "whole-1", "whole-2", "walk", "heads", "quick", "looks", "things", "calm"], chat = ["core", "ways", "more", "quick", "heads", "things"];
   assert(weigh(early.map(name => name + "-small.webp")) < 90000, "What he needs for his first steps exceeds 90 kB");
   assert(weigh(visit.map(name => name + "-small.webp")) < 670000, "What comes when somebody moves the pointer exceeds 670 kB");
@@ -203,6 +205,8 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   for (const name of small) assert(weigh([name]) < 112000, name + " exceeds 112 kB");
   assert(weigh(chat.map(name => name + ".webp")) < 810000, "The pictures for the chat on a phone exceed 810 kB");
   for (const name of large) assert(weigh([name]) < 280000, name + " exceeds 280 kB");
+  assert.deepEqual(one, ["carry.webp"]);
+  assert(weigh(one) < 390000, "The pictures for carrying him exceed 390 kB");
   assert(weigh(["amr.webp"]) < 12000, "The first picture on every page exceeds 12 kB");
 
   const pictures = { legs, head, ...faces, ...Object.fromEntries(Object.entries(arms).flatMap(([name, arm]) => [[name, arm], [name + ", upper arm", arm.upper || arm]])),
@@ -215,15 +219,18 @@ test("his pictures are complete, fit their sheets and stay light", () => {
     assert(sheets[sheet] && x >= 0 && y >= 0 && x + width <= sheets[sheet][0] && y + height <= sheets[sheet][1], name + " lies outside its sheet");
     // What carries him needs more room. It only comes in the corner of the page, where there is some over his head.
     const above = Number(script.match(/above: (\d+)/)[1]), right = left + width / scale, bottom = top + height / scale;
-    assert(["air", "wind"].includes(sheet) ? left > -80 && right < 1100 && top > -above && bottom < 1420 : place([left, top]) && place([right, bottom]), name + " would be cut off");
+    assert(["air", "wind"].includes(sheet) ? left > -80 && right < 1100 && top > -above && bottom < 1420 : sheet === "carry" ? left > -80 && right < 1100 && top > 0 && bottom < 1434 : place([left, top]) && place([right, bottom]), name + " would be cut off");
   }
   for (const [name, { joints }] of Object.entries(arms)) assert(joints.length === 4 && joints.every(place), name + " needs a shoulder, an elbow, a wrist and a fingertip");
-  for (const [name, { joints, whole }] of Object.entries(bodies)) {
-    const place = ([x, y]) => x > (whole?.sheet === "wind" ? -80 : 0) && x < (whole?.sheet === "wind" ? 1100 : 1026) && y > (whole?.sheet === "wind" ? -200 : 0) && y < 1420;
+  for (const [name, { joints, whole, air }] of Object.entries(bodies)) {
+    const wide = whole?.sheet === "wind" || air, place = ([x, y]) => x > (wide ? -80 : 0) && x < (wide ? 1100 : 1026) && y > (whole?.sheet === "wind" ? -200 : 0) && y < 1420;
     for (const [limb, count] of [["spine", 2], ["armL", 4], ["armR", 4], ["legL", 4], ["legR", 4]]) assert(joints[limb]?.length === count && joints[limb].every(place), `${name} needs ${count} joints for ${limb}`);
   }
   for (const [name, face] of Object.entries(eyes)) assert(faces[face], `The eyes "${name}" need the face ${face}`);
   for (const [name, [face, much]] of Object.entries(mouths)) assert(faces[face] && much > 0 && much <= 1, `The mouth "${name}" needs the face ${face}`);
+  for (const [name, row] of Object.entries(parts.reels)) {
+    assert(row.length > 5 && row.every(([body], i) => bodies[body].air && (!i || row[i][1] > row[i - 1][1])), `The pictures of ${name} are not in order`);
+  }
   for (const mouth of Object.keys(speech)) assert(mouths[mouth] || ["teeth", "pause"].includes(mouth), "He can't speak without the mouth " + mouth);
 });
 
@@ -254,7 +261,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
   await bring(Object.keys(parts.sheets));
   await new Promise(setImmediate);
 
-  assert.equal(Object.keys(parts.reactions).length, 138);
+  assert.equal(Object.keys(parts.reactions).length, 145);
   const used = new Set();
   for (const [name, { steps, still = 0, end, loop }] of Object.entries(parts.reactions)) {
     assert(ready(name), name + " waits for a picture that never comes");
@@ -286,8 +293,8 @@ test("every reaction is complete and runs from beginning to end", async () => {
     }
   }
   // How he points, looks, walks and rides depends on where to, so no reaction asks for these pictures.
-  const heading = ["up-half", "up-front", "up-right", "high", "left-low", "right-low", "low-right", "down-half", "down-right"], hands = ["lifts", "opens", "loose", "lifts-right", "opens-right", "loose-right", "leaves"];
-  const chosen = new Set(["free", "point-up", "point-down", "walk-left", "walk-right", "skate-left", "skate-right", ...heading, ...hands]);
+  const heading = ["high", "left-low", "right-low", "low-right", "down-half", "down-right"], hands = ["loose", "lifts-right", "opens-right", "loose-right", "leaves"];
+  const chosen = new Set(["free", "point-up", "point-down", "walk-left", "walk-right", "skate-left", "skate-right", ...heading, ...hands, ...Object.values(parts.reels).flat().map(([body]) => body).filter(body => !used.has(body))]);
   for (const name of Object.keys({ ...parts.arms, ...parts.bodies, ...parts.turns, ...parts.wear })) assert(used.has(name) !== chosen.has(name), `The picture "${name}" is never shown`);
 
   // He follows the pointer with twenty heads, and each of them comes when he looks there.
@@ -352,6 +359,40 @@ test("every reaction is complete and runs from beginning to end", async () => {
     assert(arrived && Math.abs(last - far) < 5, `He walks ${last} instead of ${far}`);
     assert(most < 40, "He never jumps on his way");
   }
+
+  // While he is carried his shoes swing to the side, and on the floor they stand where they stood before.
+  const hanging = figure(), shoes = () => [380, 480, 580, 680, 780].filter((x) => hanging.partAt(x, 1290) === "shoes").length;
+  hanging.aim(REST);
+  const wait = (ms) => { for (let time = 0; time < ms; time += 8) hanging.step(8); hanging.draw(context, VIEW, 120, 144, false); };
+  wait(400);
+  const stood = shoes();
+  assert(stood > 0);
+  hanging.swing(.42);
+  wait(600);
+  assert.notEqual(shoes(), stood);
+  hanging.swing();
+  wait(900);
+  assert.equal(shoes(), stood);
+
+  // He swings, flies and lands with the pictures that were drawn for it. Each of them comes, one after the other.
+  const seen = (amr) => { drawn.clear(); amr.draw(context, VIEW, 120, 144, false); return new Set(drawn); };
+  const posed = (body, ms = 600) => { const amr = figure(); amr.aim(next(REST, "pose:" + body)[0]); amr.swing(0); for (let time = 0; time < ms; time += 8) amr.step(8); return amr; };
+  const others = new Set(["lifted-7", "drop-1"].flatMap(body => [...seen(posed(body))])), own = (body) => [...seen(posed(body))].filter(net => !others.has(net));
+  for (const [move, rows] of [[(amr, time) => amr.swing(.44 * Math.sin(time / 1100 * 2 * Math.PI)), ["swing-out", "swing-back"]], ...["fly-left", "fly-right"].map(name => [(amr, time) => amr.fly(name, Math.min(1, time / 700)), [name]])]) {
+    const amr = posed("lifted-7"), nets = new Set();
+    for (let time = 0; time < (rows.length > 1 ? 9000 : 1000); time += 8) {
+      move(amr, time);
+      amr.step(8);
+      for (const net of seen(amr)) nets.add(net);
+    }
+    const missing = rows.flatMap(row => parts.reels[row]).map(([body]) => body).filter(body => !own(body).some(net => nets.has(net)));
+    assert.deepEqual(missing, [], rows + ": these pictures never come");
+  }
+  // On the way from one picture to the next no joint jumps.
+  const film = posed("drop-5"), at = () => film.partAt(500, 335);
+  assert.equal(at(), "face");
+  for (const body of ["touchdown-3", "touchdown-5", "drop-4", "thrown-4", "lifted-8"]) { film.aim(next(REST, "pose:" + body)[0]); for (let time = 0; time < 320; time += 16) { film.step(8); film.step(8); film.draw(context, VIEW, 120, 144, false); } }
+  assert.equal(at(), "face");
 });
 
 test("the site only asks for reactions he knows", () => {
@@ -368,8 +409,9 @@ test("the site only asks for reactions he knows", () => {
   const rest = mind.slice(mind.indexOf("function watch(host"));
   for (const [, names] of rest.matchAll(/\[((?:'[a-z][a-z-]*'(?:, )?)+)\]/g)) for (const [, name] of names.matchAll(/'([a-z-]+)'/g)) asked.add(name);
   for (const [, name] of rest.matchAll(/(?:\? |: |\d, )'([a-z][a-z-]*)'/g)) if (!["left", "right"].includes(name)) asked.add(name);
+  for (const [, words] of rest.matchAll(/\b(?:hangs|lands)\(([^()]*)\)/g)) for (const [, name] of words.matchAll(/'([a-z-]+)'/g)) asked.add(name);
   assert(asked.size > 110);
-  for (const name of asked) assert(parts.reactions[name] || parts.sheets[name], "The site asks for the unknown reaction " + name);
+  for (const name of asked) assert(parts.reactions[name] || parts.sheets[name] || parts.reels[name], "The site asks for the unknown reaction " + name);
   const silent = Object.keys(parts.reactions).filter(name => !asked.has(name) && !["rest", "beside"].includes(name));
   assert.deepEqual(silent, [], "Nobody ever sees these reactions");
 });
@@ -563,6 +605,129 @@ test("he walks into the page, steps aside, and comes along to the next page", as
   assert.equal(JSON.parse(store.session["amr-visit-v1"]).rides, false);
 });
 
+test("the visitor carries him, and he stays where he is put", async () => {
+  const { pass, played, control, world, host, amr, watching, store } = visitor();
+  const place = () => ["--amr-shift", "--amr-lift"].map((name) => Number.parseFloat(host.style.kept[name] || 0));
+  const resize = async () => { world.window.dispatchEvent(new Event("resize")); await pass(2500); };
+  // Where the pointer goes, 16 milliseconds from one place to the next.
+  const carry = async (...points) => {
+    world.free = false;                   // a hand is on him, see Js/amr-sprite.js
+    assert.equal(watching.carry({ clientX: 940, clientY: 600, pointerType: "mouse" }), true);
+    for (const [x, y, ms] of points) { watching.follow(x, y); await pass(ms); }
+  };
+  const drop = async () => { world.free = true; watching.drop(); await pass(3000); };
+  await pass(12000);
+  played();
+
+  await carry([900, 580, 16], [860, 565, 16], [820, 550, 16], [780, 535, 16], [740, 520, 16], [720, 508, 16], [700, 500, 50]);
+  assert(host.classList.contains("amr-carried"));
+  assert(amr.swings < -.2, "He goes to the left, so his legs stay behind on the right");
+  await pass(1200);
+  assert(Math.abs(amr.swings) < .01, "And hang down when the pointer rests");
+  assert.deepEqual(place(), [-240, -112], "A little above the place where he will stand");
+  assert.deepEqual(played(), ["lifted"], "He is surprised, and swings");
+  assert.equal(watching.answer(["hello"]), false, "And nothing else matters to him now");
+  await drop();
+  assert.deepEqual([place(), amr.swings, host.classList.contains("amr-carried")], [[-240, -100], undefined, false]);
+  assert.deepEqual(played(), ["set-down"]);
+  assert.equal(amr.flights.length, 0, "Whoever is put down gently doesn't fly");
+
+  // From there he steps aside for a button, and comes back.
+  const button = { ...control("Next session"), getBoundingClientRect: () => ({ left: 670, right: 714, top: 480, bottom: 524, width: 44, height: 44 }) };
+  Object.assign(button, { closest: () => button });
+  world.document.elementsFromPoint = (x, y) => x > 670 && x < 714 && y > 480 && y < 524 ? [host, button] : [host];
+  await resize();
+  assert.deepEqual(place(), [-336, -100]);
+  world.document.elementsFromPoint = () => [host];
+  await resize();
+  assert.deepEqual(place(), [-240, -100]);
+
+  // On the next page he stands there as well, and on a smaller screen as near to it as he can.
+  world.window.dispatchEvent(new Event("pagehide"));
+  assert.deepEqual(JSON.parse(store.session["amr-visit-v1"]).home, [-240, -100]);
+  watching.stop();
+  assert.deepEqual(place(), [-240, -100], "Also when he has to keep still");
+  const next = visitor({ path: "/books", store });
+  Object.assign(next.host.style.kept, { "--amr-shift": "-240px", "--amr-lift": "-100px" });
+  const there = () => ["--amr-shift", "--amr-lift"].map((name) => Number.parseFloat(next.host.style.kept[name]));
+  await next.pass(6000);
+  assert.deepEqual(there(), [-240, -100]);
+  Object.assign(next.world, { innerWidth: 300, innerHeight: 300 });
+  next.world.window.dispatchEvent(new Event("resize"));
+  await next.pass(2500);
+  assert.deepEqual(there(), [-192, -36]);
+
+  // With the keys he goes step by step, and back to his corner at once.
+  Object.assign(next.world, { innerWidth: 1000, innerHeight: 800 });
+  assert.equal(next.watching.step(-96, 0), true);
+  await next.pass(1000);
+  assert.deepEqual(there(), [-288, -100]);
+  next.watching.step(0, -96);
+  await next.pass(1000);
+  assert.deepEqual(there(), [-288, -196]);
+  next.watching.step();
+  await next.pass(1000);
+  assert.deepEqual(there(), [0, 0]);
+
+  // Nobody can lose him: he stays on the screen, and near his corner he goes all the way back.
+  const last = visitor(), at = () => ["--amr-shift", "--amr-lift"].map((name) => Number.parseFloat(last.host.style.kept[name]));
+  for (const [x, y, where] of [[-900, -900, [-892, -524]], [2000, 2000, [0, 0]], [-300, 600, [-892, 0]], [920, 590, [0, 0]]]) {
+    const [x0, y0] = last.host.style.kept["--amr-shift"] ? at() : [0, 0];
+    last.watching.carry({ clientX: 940 + x0, clientY: 600 + y0, pointerType: "mouse" });
+    last.watching.follow(x, y);
+    await last.pass(900);
+    last.watching.drop();
+    await last.pass(3000);
+    assert.deepEqual(at(), where);
+  }
+});
+
+test("he kicks when he goes up and down quickly, and flies when he is thrown", async () => {
+  const { pass, played, world, host, amr, watching } = visitor();
+  const place = () => ["--amr-shift", "--amr-lift"].map((name) => Number.parseFloat(host.style.kept[name] || 0));
+  await pass(12000);
+  played();
+  world.free = false;
+  watching.carry({ clientX: 940, clientY: 600, pointerType: "mouse" });
+  for (let y = 600; y > 200; y -= 22) { watching.follow(930, y); await pass(16); }
+  assert.deepEqual(played(), ["lifted", "whee"]);
+  await pass(900);
+  assert.deepEqual(played(), ["hangs"], "Then he hangs quietly again");
+  watching.follow(600, 400);
+  await pass(900);
+  played();
+  // Thrown to the left: he flies on in a bow, with every picture after the other, and lands on both feet.
+  for (let x = 600; x > 470; x -= 26) { watching.follow(x, 400); await pass(16); }
+  const [from] = place();
+  world.free = true;
+  watching.drop();
+  const way = [];
+  for (let time = 0; time < 900; time += 16) { await pass(16); way.push(place()); }
+  const highest = Math.min(...way.map(([, y]) => y)), [to, floor] = place();
+  assert(to < from - 90, `He only flies ${from - to} pixels`);
+  assert(highest < floor - 30, "He flies in a bow");
+  assert(way.every(([x], i) => !i || x <= way[i - 1][0] && way[i - 1][0] - x < 60), "He never jumps on his way");
+  assert(amr.flights.length > 20 && amr.flights.every(([name, at], i) => name === "fly-left" && at <= 1 && (!i || at >= amr.flights[i - 1][1])));
+  assert.deepEqual(played(), ["whee", "touchdown"]);
+  // Caught in the air he hangs again, and with a throw to the right his face is not mirrored: other pictures come.
+  amr.flights.length = 0;
+  world.free = false;
+  watching.carry({ clientX: 940 + to, clientY: 600 + floor, pointerType: "mouse" });
+  for (let x = 940 + to; x < 940 + to + 160; x += 26) { watching.follow(x, 400); await pass(16); }
+  watching.drop();
+  await pass(200);
+  assert.equal(amr.flights[0][0], "fly-right");
+  assert.equal(watching.carry({ clientX: 700, clientY: 400, pointerType: "mouse" }), true);
+  amr.flights.length = 0;
+  await pass(600);
+  assert.equal(amr.flights.length, 0);
+  assert(host.classList.contains("amr-carried"));
+  world.free = true;
+  watching.drop();
+  await pass(2000);
+  assert(!host.classList.contains("amr-carried"));
+});
+
 test("he pushes and pulls while something is dragged", async () => {
   const { pass, played, world, control } = visitor();
   await pass(12000);
@@ -665,7 +830,7 @@ function visitor({ path = "/", height = 9000, store = { session: {}, local: {} }
     return count;
   }
   const amr = {
-    playing: "", glanceAway() {}, look() {}, ride() {}, point() {}, hold() {}, enlarge() {},
+    playing: "", awake: true, swings: undefined, swing(angle) { amr.swings = angle; }, flights: [], fly(name, at) { if (name) amr.flights.push([name, at]); }, glanceAway() {}, look() {}, ride() {}, point() {}, hold() {}, enlarge() {},
     nudge: (what) => log.push("~" + what),
     play(name, rounds) {
       end?.(false);
@@ -682,11 +847,11 @@ function visitor({ path = "/", height = 9000, store = { session: {}, local: {} }
     matches: (selector) => tag === "input" && /^input/.test(selector), closest(selector) { return selector.startsWith("a[href]") ? this : null; },
   });
   const kept = {};
-  const place = () => Number.parseFloat(kept["--amr-shift"] || 0);
+  const place = () => Number.parseFloat(kept["--amr-shift"] || 0), lift = () => Number.parseFloat(kept["--amr-lift"] || 0);
   const host = Object.assign(new EventTarget(), {
-    contains: (el) => el === host, querySelector: () => null, classList: root().classList, offsetWidth: 78,
-    getBoundingClientRect: () => ({ ...box, left: box.left + place(), right: box.right + place() }),
-    style: { kept, setProperty(name, value) { kept[name] = value; }, removeProperty(name) { delete kept[name]; } },
+    contains: (el) => el === host, querySelector: () => null, classList: root().classList, offsetWidth: 78, offsetHeight: 132,
+    getBoundingClientRect: () => ({ ...box, left: box.left + place(), right: box.right + place(), top: box.top + lift(), bottom: box.bottom + lift() }),
+    style: { kept, getPropertyValue: (name) => kept[name] || "", setProperty(name, value) { kept[name] = value; }, removeProperty(name) { delete kept[name]; } },
   });
   const keeper = (kept) => ({ getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; } });
   const win = Object.assign(new EventTarget(), { AmrParts: { bring: async () => [], has: () => true, ready: () => true }, sessionStorage: keeper(store.session), localStorage: keeper(store.local) });
@@ -694,7 +859,7 @@ function visitor({ path = "/", height = 9000, store = { session: {}, local: {} }
     documentElement: Object.assign(root(), { scrollHeight: height }), body: { append() {} }, hidden: false, activeElement: null, elementFromPoint: () => host, elementsFromPoint: () => [host],
     querySelectorAll: () => [], getSelection: () => null, createElement: () => ({}),
   });
-  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, AbortController });
+  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame: (action) => setTimer(action, 16), getComputedStyle: () => ({ right: "22px", bottom: "108px" }), AbortController });
   Object.assign(world, { host, free: true });
   runInContext(mind, world);
   const watching = win.AmrMind.watch(host, amr, { free: () => world.free, load() {}, lean() {} });

@@ -17,8 +17,9 @@
  *   pose.webp                  he leans in, kneels down, stands on tiptoe, or stands turned to one side
  *   calm.webp                  how he waits: his weight on one leg, a small turn, his hands joined or behind his back, his cuff
  *   walk.webp, skate.webp      how he walks, and how he goes by skateboard
+ *   carry.webp                 the visitor carries him: picked up, swinging to both sides, falling, thrown, and back on his feet
  *   air.webp, wind.webp, drag.webp    how he flies and runs, how the page moves him, and how he pushes and pulls
- *   *-small.webp               the same in half the size, for the small figure
+ *   *-small.webp               the same in half the size, for the small figure. Only carry.webp has one size, see one in parts.json
  *   parts.json                 where everything is, the joints, the net of the head, and the reactions
  *
  *   await AmrParts.load({ fine: true })   true when he can move, false if the pictures or WebGL are missing.
@@ -39,6 +40,10 @@
  *                                         he is on it at once
  *   amr.lean(x, y)                        he keeps his balance when the phone is tilted, both from -1 to 1
  *   amr.ride(speed)                       the page moves past him, in screens per second: he is lifted, pressed down, and lands
+ *   amr.swing(.4)                         the visitor carries him: he hangs from his jacket, and how far his legs swing to the left, in
+ *                                         radians. Without a number his feet are on the floor again
+ *   amr.fly('fly-left', .5)               he flies as in this row of pictures, see reels in parts.json. .5 is half way. Without a name
+ *                                         he does what the reaction says again
  *   amr.point(x, y)                       his finger follows a place on the screen while he points. Without a place it stops
  *   amr.nudge('nod', 1)                   one short movement on top of whatever he is doing
  *   amr.enlarge(1.3)                      the page shows him this much larger, so he is drawn sharper
@@ -66,13 +71,14 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '13';                // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '15';                // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'ways', 'more', 'whole-1', 'whole-2'];          // in this order they come. The others come when they are needed, see bring()
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
   const AXIS = 513, FLOOR = 1406;
   const STAND = { tilt: 0, yaw: 0, pitch: 0, gx: 0, gy: 0, brow: 0, lean: 0, twist: 0, sway: 0, crouch: 0, rise: 0, shrug: 0, bow: 0, groove: 0, stride: 0, giggle: 0, shiver: 0, sleep: 0, float: 0 };
   const REST = { body: '', left: 'hang', right: 'pocket', eyes: '', mouth: '', head: '', wear: '', fx: '', ...STAND };
+  const HANGS = [8, .32];              // how he swings while the visitor carries him
   const SPRINGS = {                    // how fast each of them follows, and how much it swings
     tilt: [9, .72], yaw: [9, .85], pitch: [10, .8], gx: [30, 1], gy: [30, 1], brow: [17, .9], lean: [7, .78], twist: [7, .8], sway: [3.6, 1], crouch: [15, .6], rise: [9, .8],
     shrug: [13, .7], bow: [8, .9], groove: [6, 1], stride: [9, 1], giggle: [9, 1], shiver: [9, 1], sleep: [3, 1], float: [6, .68],
@@ -106,9 +112,11 @@
   const there = sheet => !!(images.small[sheet] || images.large[sheet]);
 
   function fetchSheet(size, name) {
+    const one = data?.one.includes(name);             // this sheet has only one size
+    if (one) size = 'small';
     return coming[size + name] ||= (async () => {
       const image = new Image();
-      image.src = file(name + (size === 'small' ? '-small' : '') + '.webp');
+      image.src = file(name + (size === 'small' && !one ? '-small' : '') + '.webp');
       await image.decode();
       images[size][name] = image;
       if (painter) painter.keep(size, name); else paint();
@@ -682,7 +690,7 @@
   const bodyOf = state => state.body || (state.right === 'pocket' ? 'pocket' : 'free');
   const inside = (body, side) => data.bodies[body].arms.includes(side);
   const AIMS = { point: -.25, 'point-up': 0, 'point-down': .03, across: -.27 };        // these arms can follow a place on the page. The finger is not on the line from wrist to fingertip
-  const POCKETS = Object.fromEntries(['pocket', 'pockets', 'weight-left', 'weight-right', 'quarter-left', 'quarter-right'].map(name => [name, 1])), SHUT = new Set(['doze', 'laugh', 'sneeze', 'stretch', 'dizzy']);
+  const POCKETS = Object.fromEntries(['pocket', 'pockets', 'weight-left', 'weight-right', 'quarter-left', 'quarter-right', 'touchdown-8'].map(name => [name, 1])), SHUT = new Set(['doze', 'laugh', 'sneeze', 'stretch', 'dizzy']);
   // The pose without the pictures that have not arrived yet. free: his hands may not stay in his pockets.
   function possible(state, free) {
     const next = { ...state };
@@ -716,6 +724,13 @@
     let speech = [], spokenFor = 0, talking = 0, flash = 0, still = false, lowers = false;
     // The page moves past him, in screens per second. He feels it as wind from below or from above. target: where his finger points.
     const wind = spring(0, [27, .92]), loft = spring(0, [18, .64]);
+    // The visitor carries him: he swings from his neck, and his legs a moment later. offFloor: how much of that there is, for his shadow.
+    const hangs = { all: spring(0, HANGS), legs: spring(0, HANGS) };
+    let swings = null, offFloor = 0;
+    // The pictures of him in the air follow each other as in a film, see film(). row: he is between the pictures a and b. leaves: what he
+    // comes from. posed: the state without it. turn: how far he is turned already in the pictures, so that he isn't turned twice.
+    let row = null, posed = null, flight = null, goesOut = true;
+    const turn = spring(0, [11, .9]);
     let pull = 0, pulledAt = -1e9, loose = false, calmSince = 0, target = null, jumped = 0, dangle = 1;      // dangle: his legs hang freely in the air
     // Where his head looks, see around(). among: the heads around that point. turned: the one that is shown. away: how little of the first one is left.
     // wish: where the visitor points, seen from his head. follows: whether he looks there. glimpse: where he looks by himself.
@@ -769,6 +784,7 @@
     // The pose that was asked for, as far as its pictures are here. He points up and down with other arms than to the side, and a walk goes first.
     function settle() {
       state = possible(asked, loose);
+      row = null;
       if (target && there('things')) for (const side of ['left', 'right']) if (state[side] === 'point') {
         state[side] = pointing(side);
         if (state.head) state.head = 'target';
@@ -776,6 +792,50 @@
       // Before his first step he turns a little to that side.
       const goes = stroll && (stroll.board || (stroll.on ? 'walk-' : 'quarter-') + stroll.way);
       if (stroll) state = { ...state, body: there((data.bodies[goes].top || data.bodies[goes].whole).sheet) ? goes : '', left: 'hang', right: stroll.on ? 'hang' : state.right, eyes: '', mouth: '', much: 0, head: stroll.way };
+      posed = state;
+    }
+    // While he is carried, flies or lands, one picture follows the other. He is always at a place between two of them, and his joints are in
+    // between as well, so no picture is bent farther than half the way to the next one. When he swings, the place is how far he swings, and
+    // he swings back with other pictures than he swings out with.
+    function film(passed) {
+      const { x: far, v } = hangs.all, { reels, bodies } = data, now = stance.now;
+      let list = null, at = 0, name = posed?.body;
+      if (flight) [name, at] = [flight.name, flight.at];
+      else if (swings !== null && bodies[name]?.air && (row?.name === 'swing' ? abs(far) > .07 || abs(v) > .25 : abs(far) > .12)) {
+        if (abs(v) > .25) goesOut = v * far > 0;
+        [name, at] = ['swing', far];
+      }
+      list = name === 'swing' ? reels[goesOut ? 'swing-out' : 'swing-back'] : reels[name] || [[name, 0]];
+      if (!bodies[list[0][0]]?.air || !there(bodies[list[0][0]].top.sheet)) { if (row) { row = null; state = posed; } return; }
+      const next = list.findIndex(([, place]) => place > at), k = next < 0 ? list.length - 1 : next, before = list[next < 0 ? k : Math.max(0, k - 1)], after = list[k];
+      const t = clamp((at - before[1]) / (after[1] - before[1] || 1)), leaves = row && (row.name === name || row.much < 1 && now === row.leaves.body) ? row.leaves : bodies[now].air && now !== name && snapshot(now);
+      if (leaves) leaves.age += passed;
+      row = { name, a: before[0], b: after[0], t, leaves, much: leaves ? ease(0, 120, leaves.age) : 1, turn: name === 'swing' ? mix(before[1], after[1], t) : 0 };
+      const { a, b, much } = row, edge = turns(a, b), to = t < edge + (state.body === a ? .08 : state.body === b ? -.08 : 0) ? a : b, body = leaves && much < turns(leaves.body, to) ? leaves.body : to;
+      if (state.body !== body) state = { ...posed, body };
+    }
+    // Where on the way from one picture to the next the picture changes: half way. near: arms that are drawn towards the visitor are short, so
+    // such a picture only bends that far, and the other one takes the rest of the way.
+    const turns = (from, to) => .5 + (data.bodies[from].near ?? .5) - (data.bodies[to].near ?? .5);
+    const LONG = ['upperLong', 'foreLong', 'handLong'];
+    function snapshot(body) {
+      const arm = ({ upper, fore, hand, along, across, ...a }) => ({ upper: upper.x, fore: fore.x, hand: hand.x, seat: [along.x, across.x], ...Object.fromEntries(LONG.map(name => [name, a[name].x])) });
+      return { body, age: 0, frame: carried.map(c => c.x), left: arm(arms.left), right: arm(arms.right) };
+    }
+    // Where the springs of his body and of an arm go.
+    function goal(i) {
+      if (!row) return frames[bodyOf(state)][i];
+      const to = mix(frames[row.a][i], frames[row.b][i], row.t);
+      return row.much < 1 ? mix(row.leaves.frame[i], to, row.much) : to;
+    }
+    function drawnAs(side) {
+      const p = poses[arms[side].pose];
+      if (!row) return p;
+      const { a, b, t, leaves, much } = row, from = poses[a + ':' + side], to = poses[b + ':' + side], old = leaves?.[side] || {}, whole = (x, y, z) => { const v = mix(x, y, t); return much < 1 ? mix(z, v, much) : v; };
+      const next = { ...p, seat: from.seat.map((v, i) => whole(v, to.seat[i], old.seat?.[i])) };
+      for (const name of ['upper', 'fore', ...LONG]) next[name] = whole(from[name], to[name], old[name]);
+      next.hand = whole(closest(from.hand, p.hand), closest(to.hand, p.hand), closest(old.hand ?? 0, p.hand));
+      return next;
     }
     function pointing(side) {
       const a = arms[side], x = side === 'left' ? target[0] : 2 * AXIS - target[0], high = atan2(a.shoulder[1] - target[1], a.shoulder[0] - x), now = a.pose, stays = .1;
@@ -815,6 +875,13 @@
       dangle += ((data.bodies[bodyOf(state)].firm ? 0 : 1) - dangle) * (1 - Math.exp(-ms / 110));
       upright.crouch += up * .5 + clamp(-wind.v / 17) * .42; upright.rise += clamp(wind.v / 17) * .9; upright.shrug += up * .4 + down * .25;
       follow(s.float, state.float, dt);
+      for (const part of [hangs.all, hangs.legs]) [part.speed, part.damping] = swings === null ? [21, .9] : HANGS;      // on the floor his feet stand still at once
+      follow(hangs.all, swings || 0, dt);
+      follow(hangs.legs, hangs.all.x, dt);
+      offFloor += ((swings === null ? 0 : 1) - offFloor) * (1 - Math.exp(-ms / 70));
+      film(passed);
+      const tight = row ? passed * .004 : dt;            // these pictures don't wait
+      follow(turn, row?.turn || 0, tight);
       for (const name in upright) follow(s[name], state[name] + upright[name], dt);
       for (const name of ['sway', 'lean', 'twist', 'crouch', 'rise', 'shrug', 'bow']) body[name] = s[name].x;
       body.shrug += giggle * (.18 + .3 * abs(wave(360))) + shiver * (.25 + .1 * wave(90));
@@ -857,9 +924,9 @@
       if (since > 200) blinks = 0;
       for (const layer of [eyes, mouth, stance, base, shown_]) layer.age += ms;
       // --- the body: springs first, then everything that comes on top
-      if (walking()?.on) march(dt); else carried.forEach((c, i) => follow(c, frames[bodyOf(state)][i], dt));
+      if (walking()?.on) march(dt); else carried.forEach((c, i) => follow(c, goal(i), tight));
       for (const { upper, fore } of [arms.left, arms.right]) { upper.speed = walking()?.on ? 19 : 11.5; fore.speed = walking()?.on ? 20 : 12.5; }
-      for (const side of ['left', 'right']) moveArm(side, ms, dt, run * (side === 'left' ? 1 : -1), dance);
+      for (const side of ['left', 'right']) moveArm(side, ms, tight, run * (side === 'left' ? 1 : -1), dance);
       stand(ms);
       carry(run);
       for (const side of ['left', 'right']) joints(side);
@@ -1052,11 +1119,11 @@
     function moveArm(side, ms, dt, run, dance) {
       const a = arms[side];
       send(a, wanted(side), side);
-      const p = poses[a.pose], aside = p.arm in AIMS && target ? toward(a, p, side) : 0, to = p.fore + a.over + aside;
+      const p = drawnAs(side), aside = p.arm in AIMS && target ? toward(a, p, side) : 0, to = p.fore + a.over + aside;
       a.since += ms;
       const rises = to > a.from + 1.2, sinks = to < a.from - 1.2 && poses[a.pose].fore > 0;      // elbow first on the way up, upper arm first on the way down
-      a.aimUpper += (p.upper + aside * .4 - a.aimUpper) * (1 - Math.exp(-ms / (rises ? 130 : 50)));
-      a.aimFore += (to - a.aimFore) * (1 - Math.exp(-ms / (rises ? 45 : sinks ? 120 : 75)));
+      a.aimUpper += (p.upper + aside * .4 - a.aimUpper) * (row ? 1 : 1 - Math.exp(-ms / (rises ? 130 : 50)));
+      a.aimFore += (to - a.aimFore) * (row ? 1 : 1 - Math.exp(-ms / (rises ? 45 : sinks ? 120 : 75)));
       const beat = beats[side], hanging = p.arm === 'hang', wave = (period, start = 0) => sin(time / period * 2 * PI + start + (side === 'left' ? 0 : 2));
       follow(beat, 0, dt);
       const [walks, bends] = walking()?.on ? swung(side) : [0, 0];
@@ -1113,20 +1180,21 @@
       base.wait = legs === base.now ? 0 : base.wait + ms;
       if ((base.wait > (legs ? 80 : 0) || walks) && base.age > base.ms * 1.6) change(base, legs, 90);
       unseated = !!data.bodies[now].leg || unseated && ['left', 'right'].some(side => hypot(arms[side].along.x - poses.hang.seat[0], arms[side].across.x - poses.hang.seat[1]) > 8);
-      const through = now !== 'free' && final !== 'free' && now !== final && !(POCKETS[now] && POCKETS[final]) && (first(now) || first(final) || RUNS[now] && RUNS[final]);
+      const flies = data.bodies[final].air, quickly = flies && data.bodies[now].air;            // these pictures follow each other as in a film
+      const through = !flies && now !== 'free' && final !== 'free' && now !== final && !(POCKETS[now] && POCKETS[final]) && (first(now) || first(final) || RUNS[now] && RUNS[final]);
       const want = through ? 'free' : final;
       if (want === now) { waiting = 0; return; }
       waiting += ms;
-      if (stance.age < stance.ms * 1.6) return;
+      if (stance.age < stance.ms * (quickly ? 1 : 1.6)) return;
       const settled = side => { const a = arms[side], p = poses[a.pose], near = POCKETS[want] ? POCKETS[now] ? .5 : .16 : data.bodies[want].front ? .2 : .3; return abs(a.fore.x - p.fore - a.over) < near && abs(a.upper.x - p.upper) < near && abs(a.fore.v) < near * 15; };
-      if (first(want) ? waiting < 620 && !(data.bodies[want].arms.every(settled) && close(want)) : !first(now) && !walks && !data.bodies[now].firm && waiting < 80) return;
+      if (first(want) ? waiting < 620 && !(data.bodies[want].arms.every(settled) && close(want)) : !first(now) && !walks && !flies && !data.bodies[now].firm && waiting < 80) return;
       // His arms come out of the picture with the hands they had in it, or already with the next ones if they are well on the way.
       for (const side of ['left', 'right']) if (inside(now, side) && !inside(want, side)) {
         const a = arms[side], p = poses[a.pose];
         a.drawing = like(p.arm && a.done > p.comes ? p : poses[now + ':' + side]); a.next = '';
       }
       if (!through) waiting = 0;
-      change(stance, want, through ? 60 : 90);
+      change(stance, want, through ? 60 : quickly ? 40 : 90);
     }
 
     // The joints of back, hips, legs and head: where the springs are, and then breath, sway, lean and the rest.
@@ -1134,22 +1202,27 @@
     const GATHERED = { left: [[74, 176], [-34, 268], [-96, 300]], right: [[34, 190], [14, 372], [66, 410]] }, RUNS = { run: 1, 'run-left': -1 };
     function carry(run) {
       const c = i => carried[i].x, set = (i, x, y) => { live[i * 2] = x; live[i * 2 + 1] = y; };
-      const dx = body.sway * 12, dy = body.crouch * 95 - body.bounce, px = c(0) + dx, py = c(1) + dy;
-      const long = c(3) * (1 - .13 * body.bow) + 3 * body.breath, low = c(2) + body.lean * .4, high = c(2) + body.lean;
+      const dx = body.sway * 12, dy = body.crouch * 95 - body.bounce, hung = hangs.all.x - turn.x, after = hangs.legs.x - turn.x, long = c(3) * (1 - .13 * body.bow) + 3 * body.breath;
+      const px = c(0) + dx - sin(hung) * long, py = c(1) + dy - (1 - cos(hung)) * long;           // his neck stays where the visitor holds him
+      const low = c(2) + body.lean * .4 + hung, high = c(2) + body.lean + hung;
       const wx = px + sin(low) * long * .42, wy = py - cos(low) * long * .42, nx = wx + sin(high) * long * .58, ny = wy - cos(high) * long * .58 + 14 * body.bow;
       set(PELVIS, px, py); set(WAIST, wx, wy); set(NECK, nx, ny);
       body.angle = atan2(nx - wx, wy - ny);
       for (const [side, start, hip, way, plant] of [['left', LEG.left, 4, -1, c(26)], ['right', LEG.right, 6, 1, c(27)]]) {
         const runs = RUNS[stance.now] || 0, pass = runs ? clamp(s.stride.x) * (.5 - .5 * cos(time / 200 * PI)) : 0, together = GATHERED[runs * way < 0 ? 'left' : 'right'];
         const hang = clamp(s.float.x + loft.x * .45, 0, 1.15) * dangle, swing = hang * (sin(time / 560 + way) * 9 - wind.v * .35);          // in the air his legs dangle
-        const turn = body.lean * .3, hx = c(hip), hy = c(hip + 1), free = 1 - plant * (1 - clamp(hang)), knee = side === 'left' ? 8 : 10, step = run * way;
+        const turn = body.lean * .3 + hung, hx = c(hip), hy = c(hip + 1), free = 1 - plant * (1 - clamp(hang)), knee = side === 'left' ? 8 : 10, step = run * way;
         set(start, px + hx * cos(turn) - hy * sin(turn), py + hx * sin(turn) + hy * cos(turn) + way * body.sway * 3);
         set(start + 1, c(knee) + dx * (1 - .52 * plant) + way * (body.crouch * 26 + hang * 10) + step * 16 + swing * .4, c(knee + 1) + dy * (1 - .52 * plant) - abs(step) * 6 - hang * (way < 0 ? 16 : 9));
         set(start + 2, c(knee + 4) + dx * free + step * 34 - way * hang * 5 + swing, c(knee + 5) + dy * free - 19 * body.rise * plant * (1 - clamp(hang)) - hang * (way < 0 ? 34 : 17));
         set(start + 3, c(knee + 8) + dx * free + step * 34 - way * hang * 12 + swing * 1.25, c(knee + 9) + dy * free - hang * (way < 0 ? 22 : 8));
+        if (abs(hung) + abs(after) > .002) for (let i = start + 1; i < start + 4; i++) {
+          const angle = after * 1.15, x = live[i * 2] - c(0) - dx, y = live[i * 2 + 1] - c(1) - dy;
+          set(i, px + x * cos(angle) - y * sin(angle), py + x * sin(angle) + y * cos(angle));
+        }
         if (pass) for (let i = 0; i < 3; i++) set(start + 1 + i, mix(live[(start + 1 + i) * 2], px + together[i][0] * runs, pass), mix(live[(start + 1 + i) * 2 + 1], py + together[i][1], pass));
       }
-      const tilt = s.tilt.x + body.lean * .7, hx = c(20), hy = c(21), nod = s.pitch.x + nodding.x;
+      const tilt = s.tilt.x + body.lean * .7 + hung * .5, hx = c(20), hy = c(21), nod = s.pitch.x + nodding.x;
       head.x = nx + hx * cos(tilt) - hy * sin(tilt); head.y = ny + hx * sin(tilt) + hy * cos(tilt) - clamp(nod, -1, 1) * 4 + body.bow * 6;
       head.roll = c(22) + tilt;
       head.size = c(23) * (1 + body.bow * .035);
@@ -1173,7 +1246,7 @@
       a.shoulder[0] = at(live[0]) + ux * along - uy * across; a.shoulder[1] = live[1] + uy * along + ux * across;
       const higher = along - a.along.x + a.up.x;
       a.jacket[0] = at(at(live[0]) + ux * higher - uy * a.out.x); a.jacket[1] = live[1] + uy * higher + ux * a.out.x;
-      a.turn = (body.angle - (p.arm ? 0 : frames[a.pose.split(':')[0]][2])) * (right ? -1 : 1);
+      a.turn = (body.angle - (p.arm ? 0 : row ? goal(2) : frames[a.pose.split(':')[0]][2])) * (right ? -1 : 1);
       a.elbow[0] = a.shoulder[0] + cos(a.upper.x) * a.upperLong.x; a.elbow[1] = a.shoulder[1] + sin(a.upper.x) * a.upperLong.x;
       a.wrist[0] = a.elbow[0] + cos(a.fore.x) * a.foreLong.now; a.wrist[1] = a.elbow[1] + sin(a.fore.x) * a.foreLong.now;
       const stays = p.touch && a.drawing === like(p) && !a.next;
@@ -1484,7 +1557,7 @@
       const feet = [LEG.left + 2, LEG.left + 3, LEG.right + 2, LEG.right + 3], xs = feet.map(i => live[i * 2]), low = Math.max(...feet.map(i => live[i * 2 + 1]));
       const from = Math.min(...xs, live[PELVIS * 2] - 60), to = Math.max(...xs, live[PELVIS * 2] + 60), up = clamp((FLOOR - 22 - low + body.hop) / 260);
       const wide = (to - from) / 2 + 52 + up * 20, middle = (from + to) / 2;
-      brush.put(nets.floor, (x, y) => { spot.x = middle + x * wide; spot.y = FLOOR + y * 26; }, .34 * (1 - .72 * up), ON_FLOOR);
+      brush.put(nets.floor, (x, y) => { spot.x = middle + x * wide; spot.y = FLOOR + y * 26; }, .34 * (1 - .72 * up) * (1 - offFloor), ON_FLOOR);
     }
 
     // ------------------------------------------------- something small around him, drawn over the finished picture
@@ -1568,6 +1641,8 @@
       lean(x, y) { balance = [clamp(x, -1, 1), clamp(y, -1, 1)]; },
       ride(speed) { pull = clamp(speed, -7, 7); pulledAt = time; wakeUp(600); },
       hurry(times) { tempo = times; },
+      swing(angle) { swings = angle ?? null; wakeUp(400); },
+      fly(name, at) { flight = name ? { name, at } : null; wakeUp(400); },
       beside(on) { beside = on; if (on) glance = [0, 0], glimpse.until = 0; },
       point(place, side = [0, 0]) { target = place; targetSide = side; settle(); },
       // He walks so far to the left or to the right, in the pixels of his pictures. gone: how far he is.
@@ -1984,6 +2059,8 @@
       glanceAway: () => amr.look(0, 0, 0, 0),
       lean: (x, y) => { if (!quiet()) amr.lean(x, y); },
       ride: speed => { if (!quiet()) { amr.ride(speed); refresh(); } },
+      swing: angle => { amr.swing(angle); refresh(); },
+      fly: (name, at) => { amr.fly(name, at); refresh(); },
       nudge: (what, much) => { if (!quiet()) { amr.move(what, much); refresh(); } },
       enlarge: times => { size = times; refresh(); },
       rest: () => { ++run; cancelPlay(); rest(); },

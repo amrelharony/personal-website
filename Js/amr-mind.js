@@ -19,6 +19,9 @@
  *   mind.welcome()                       he walks in and greets, or rides over from the page before and goes on with what this one is about
  *   mind.answer(['approve', 'nod'])      he does the one he has not done for the longest time. False if something keeps him from it
  *   mind.interest()                      the section the visitor cared for most: a name from TOPICS, or ''
+ *   mind.carry(event)                    the visitor picks him up at this place, see Js/amr-sprite.js. False if that can't be now
+ *   mind.follow(x, y)                    he is carried there, and with mind.drop() put down. There he stays for the rest of the visit
+ *   mind.step(-96, 0)                    with the keys: so far to the side and up or down. Without numbers he goes back to his corner
  *   mind.stop()
  *   AmrMind.toss(button, figure)         a sheet of paper flies from the button into his hand */
 (() => {
@@ -26,7 +29,7 @@
   if (window.AmrMind) return;
 
   // What goes before what. An answer replaces an older answer after a moment, and a page that rushes past goes before everything.
-  const PASTIME = 1, REMARK = 2, POINT = 3, ANSWER = 4, FLIGHT = 5;
+  const PASTIME = 1, REMARK = 2, POINT = 3, ANSWER = 4, FLIGHT = 5, CARRIED = 6;
 
   // The sections. at: where they are. stays: what he does when the visitor stays there. press: his answer to a press there that
   // says nothing more about itself. The names of the reactions are those of Assets/amr-natural/parts.json.
@@ -87,7 +90,7 @@
   const AFTER = { '.cert-viewer': ['medal', 'clap'], '#session-viewer': ['photo', 'clap', 'cuff'], '#gameOverlay': ['cheer', 'thumbs'], '#guestbookOverlay': ['thanks'], '#gameCaseOverlay': ['hips', 'proud'], '#shareOverlay': ['love'], '#globeOverlay': ['wow', 'cheer'], '#tradesOverlay': ['wow', 'thumbs'] };
   // How the page carries him at a normal speed, when it is fast and when it is very fast: on the way down, and on the way up.
   const FLIGHTS = [[['fall'], ['duck']], [['glide', 'fly'], ['soar', 'rocket']], [['run'], ['run-back']]];
-  const FLIES = new Set(['fly', 'rocket']), LANDS = new Set(['land', 'brake']), HELPS = new Set(['push', 'pull']);
+  const FLIES = new Set(['fly', 'rocket']), LANDS = new Set(['land', 'brake', 'touchdown', 'set-down']), HELPS = new Set(['push', 'pull']);
   // How he turns to the side where the visitor is: a little at first, and after a while with his whole body.
   const TURNED = { left: ['turned-left'], right: ['turned-right'] }, ASIDE = { left: ['aside-left'], right: ['aside-right'] }, SIDEWAYS = new Set([TURNED, ASIDE].flatMap(Object.values).flat());
 
@@ -127,8 +130,8 @@
     const on = (target, types, action, capture = false) => { for (const type of types.split(' ')) target.addEventListener(type, action, { signal: off.signal, passive: true, capture }); };
     const box = () => host.getBoundingClientRect();
     // This visit: the sections he has remarked on, how long the visitor stayed in each, what he did last, where he stood on the page
-    // before, and whether he left it on his skateboard.
-    const visit = recall('sessionStorage', 'amr-visit-v1', { seen: [], liked: {}, played: [], at: 0, rides: false });
+    // before, where the visitor has put him, and whether he left it on his skateboard.
+    const visit = recall('sessionStorage', 'amr-visit-v1', { seen: [], liked: {}, played: [], at: 0, home: [0, 0], rides: false });
     const save = () => keep('sessionStorage', 'amr-visit-v1', visit);
     // He loads the pictures for these reactions, or whole sheets.
     const bring = names => window.AmrParts.bring(names);
@@ -182,11 +185,11 @@
       visit.played = [...visit.played.filter(old => old !== name), name];
       save();
       // These go on until the visitor is done.
-      const goesOn = level === FLIGHT || HELPS.has(name) || name === 'type' && field;
+      const goesOn = level >= FLIGHT || HELPS.has(name) || name === 'type' && field;
       const played = amr.play(name, goesOn ? Infinity : 1).then(ended => {
         if (mine === own) mine = null;
-        if (level !== FLIGHT && !LANDS.has(name)) quietSince = now();
-        if (ended && level !== FLIGHT && FLIES.has(name)) start(REMARK, 'land');           // from a short flight of his own as well
+        if (level < FLIGHT && !LANDS.has(name)) quietSince = now();
+        if (ended && level < FLIGHT && FLIES.has(name)) start(REMARK, 'land');           // from a short flight of his own as well
         return ended;
       });
       if (name === 'catch' && from) toss(from, host.querySelector('.amr-figure'));
@@ -224,13 +227,27 @@
 
     // ---------------------------------------------------------------- where he stands
 
-    // How far he is from his corner, and where he belongs, both in pixels of the page.
-    let at = visit.at, goal = at;
+    // How far he is from his corner, to the side and up, and where he belongs, all in pixels of the page.
+    // home: where the visitor has put him. outside: how far his figure is from the button while he walks in or out.
+    let at = Number.parseFloat(host.style.getPropertyValue('--amr-shift')) || 0, goal = at, home = visit.home, lift = home[1], outside = 0;
     visit.at = 0;
     const put = (x, name = '--amr-shift') => {
       if (name === '--amr-shift') at = x;
+      else if (name === '--amr-lift') lift = x;
+      else outside = x;
       host.style.setProperty(name, x.toFixed(1) + 'px');
     };
+    // How far he can go without leaving the screen: [to the left, to the right, up]. He never stands lower than in his corner.
+    function limits() {
+      const { right, bottom } = getComputedStyle(host), across = Number.parseFloat(right), below = Number.parseFloat(bottom);
+      return [Math.min(0, 8 - innerWidth + across + host.offsetWidth), Math.max(0, across - 8), Math.min(0, 24 - innerHeight + below + host.offsetHeight)];
+    }
+    // The same place on the screen as it is now. After the phone was turned there may be less of it.
+    function fits([x, y], [left, right, top] = limits()) {
+      return [clamp(x, left, right), clamp(y, top, 0)];
+    }
+    // Near his corner he goes all the way back to it.
+    const settled = (x, y) => Math.hypot(x, y) < 44 ? [0, 0] : fits([x, y]).map(Math.round);
     // He walks there, and the button moves along with him. Where he can't walk, or when something else comes first, he hops.
     // name: what moves, if it is not the button. how: see amr.walk() in Js/amr-parts.js.
     async function go(to, { name, from = at, ...how } = {}) {
@@ -245,6 +262,7 @@
       return arrived;
     }
     function hop(to, name) {
+      if (trip) return false;
       if (!name) goal = to;
       host.classList.add('amr-hops');
       put(to, name);
@@ -258,7 +276,7 @@
       const rolling = visit.rides;
       visit.rides = false;
       await bring(rolling ? ['walk', 'skate'] : ['walk', 'heads']);
-      const r = box(), out = innerWidth - r.left + r.width * .12;
+      const r = box(), out = middle(r)[0] < innerWidth / 2 ? -r.right - r.width * .12 : innerWidth - r.left + r.width * .12;      // from the side he is nearer to
       put(out, '--amr-walk');
       host.classList.remove('amr-outside');
       return go(0, { name: '--amr-walk', from: out, board: rolling, rolling });
@@ -276,7 +294,7 @@
     function leave(link, e) {
       if (!link.href || link.target && link.target !== '_self' || link.hasAttribute('download') || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return false;
       const to = new URL(link.href);
-      if (to.origin !== location.origin || to.pathname === location.pathname || /\.(?!html)\w+$/.test(to.pathname) || !free() || cover()) return false;
+      if (to.origin !== location.origin || to.pathname === location.pathname || /\.(?!html)\w+$/.test(to.pathname) || !free() || trip || cover()) return false;
       const room = box().left - at + goal - 12;
       if (room < 96) return false;
       if (window.AmrParts.ready('skate')) {
@@ -289,27 +307,158 @@
       later('room', 6000, stayHere);
       return true;
     }
-    on(window, 'pagehide', () => { visit.rides = !!leaving; visit.at = Math.round(at); save(); });
+    on(window, 'pagehide', () => { visit.rides = !!leaving; visit.at = Math.round(at); visit.home = home; save(); });
 
+    // Whether this part of him would lie over a button or a link if he stood there, and over how much of it.
+    const area = r => Math.max(0, r.right - r.left) * Math.max(0, r.bottom - r.top);
+    function hides(part, [x, y], much) {
+      const r = part.getBoundingClientRect(), { width, height } = r, left = r.left + x - at, top = r.top + y - lift;
+      const places = [.1, .5, .9].flatMap(u => [.08, .36, .64, .92].map(v => [left + width * u, top + height * v]));
+      return places.some(place => {
+        const el = document.elementsFromPoint(...place).find(el => !host.contains(el))?.closest(CONTROL), r = el?.getBoundingClientRect();
+        return el && area({ left: Math.max(r.left, left), right: Math.min(r.right, left + width), top: Math.max(r.top, top), bottom: Math.min(r.bottom, top + height) }) > area(r) * much;
+      });
+    }
+    function nameAt(place) {
+      const name = host.querySelector('.amr-caption');
+      if (name) host.classList.toggle('amr-nameless', hides(name, place, .06));
+    }
     // He steps aside when he stands in front of a button or a link, and comes back when his place is free again. Where only his name
     // below him lies over one, the name goes.
     // Resolves to false if something else came first.
     async function makeRoom() {
-      if (!free() || cover()) return;
+      if (!free() || trip || cover()) return;
       if (amr.playing === 'walk') return later('room', 250, makeRoom);
-      const area = r => Math.max(0, r.right - r.left) * Math.max(0, r.bottom - r.top), home = box().left - at, name = host.querySelector('.amr-caption');
-      const hides = (part, far, much) => {
-        const { left: from, top, bottom, width, height } = part.getBoundingClientRect(), left = from + far - at;
-        const places = [.1, .5, .9].flatMap(u => [.08, .36, .64, .92].map(v => [left + width * u, top + height * v]));
-        return places.some(place => {
-          const el = document.elementsFromPoint(...place).find(el => !host.contains(el))?.closest(CONTROL), r = el?.getBoundingClientRect();
-          return el && area({ left: Math.max(r.left, left), right: Math.min(r.right, left + width), top: Math.max(r.top, top), bottom: Math.min(r.bottom, bottom) }) > area(r) * much;
-        });
-      };
-      const next = [0, -96, -192].find(far => home + far > 12 && !hides(host, far, .3)) || 0;
-      if (name) host.classList.toggle('amr-nameless', hides(name, next, .06));
+      const [x, y] = fits(home), corner = box().left - at;
+      const next = [0, -96, -192, ...x < -96 ? [96, 192] : []].map(far => x + far).find(far => corner + far > 12 && !hides(host, [far, y], .3)) ?? x;
+      nameAt([next, y]);
+      if (y !== lift) { host.classList.add('amr-hops'); put(y, '--amr-lift'); return hop(next); }
       if (next === goal && next === at) return;
       return amr.playing ? hop(next) : go(next, { board: Math.abs(next - at) > 200 });
+    }
+
+    // ---------------------------------------------------------------- the visitor carries him
+
+    // He hangs from the pointer on a short spring, a little above the ground, and his body swings behind. When he is carried quickly he
+    // kicks and waves, and when he is thrown he flies on in a bow. Where he comes down he stays, on this page and on the next ones, until
+    // he is carried back to his corner.
+    // trip: from: the pointer and his own place when it began. raised: how far above that he hangs, so that a finger doesn't hide him.
+    // to: where he has to go. x, y: where he is, and vx, vy: how fast. fast and calm: since when. put: since when he falls to the
+    // ground, and lands: whether he has begun to land. throws: how he flies after a throw, from where and for how long.
+    const RAISED = 12;
+    let trip = null;
+    function carry({ clientX, clientY, pointerType }) {
+      if (leaving || !amr.awake) return false;
+      for (const timer of 'next land room stay title hover look cover back wobble'.split(' ')) clearTimeout(timers[timer]);
+      const from = [clientX, clientY, trip ? trip.to[0] : at, trip ? trip.to[1] : lift], running = !!trip, raised = pointerType === 'touch' ? 44 : RAISED;
+      trip = { from, raised, room: limits(), to: [from[2], from[3] - raised], x: at + outside, y: lift, vx: trip?.vx || 0, vy: trip?.vy || 0, time: now(), fast: 0, calm: 0, put: 0 };
+      if (outside) put(0, '--amr-walk');
+      goal = NaN;                       // a walk that ends now must not take him back
+      flight = null;
+      mine = null;
+      amr.ride(0);
+      amr.glanceAway();
+      lean(0, 0);
+      freeze(false);
+      host.classList.remove('amr-hops', 'amr-outside');
+      host.classList.add('amr-carried');
+      if (pointerType === 'touch') come(.5);
+      bring(['lifted']);
+      amr.fly();
+      amr.swing(0);
+      hangs('lifted', 'carried');
+      if (!running) requestAnimationFrame(moves);
+      return true;
+    }
+    // The first of these reactions that has all its pictures.
+    function hangs(...names) {
+      const name = names.find(window.AmrParts.ready);
+      if (name && mine?.name !== name) start(CARRIED, name);
+    }
+    function follow(x, y) {
+      if (!trip || trip.put) return;
+      const [px, py, x0, y0] = trip.from;
+      trip.to = fits([x0 + x - px, y0 + y - py - trip.raised], trip.room);
+    }
+    function drop() {
+      if (!trip || trip.put) return;
+      // Somebody who throws him sees him fly a good deal farther, the harder the farther.
+      const speed = Math.hypot(trip.vx, trip.vy), thrown = speed > 700 && window.AmrParts.ready('whee') ? Math.min(.2, 420 / speed) : .09;
+      home = settled(trip.x + trip.vx * thrown, trip.y + trip.vy * thrown + RAISED);
+      trip.to = home;
+      const far = Math.hypot(home[0] - trip.x, home[1] - trip.y);
+      if (thrown > .09 && far > 90) {
+        trip.throws = { x: trip.x, y: trip.y, ms: clamp(380 + far * .85, 460, 740), high: 26 + far * .16, name: home[0] < trip.x - 40 ? 'fly-left' : 'fly-right' };
+        amr.swing(0);
+        hangs('whee');
+      }
+      goal = home[0];
+      trip.put = trip.time = now();
+      if (trip.raised > RAISED) come(0);            // the finger is gone, but a mouse is still there
+    }
+    function moves() {
+      if (!trip) return;
+      const time = now(), t = trip, past = clamp((time - t.time) / 1000, 0, .05), steps = Math.ceil(past / .006) || 1, dt = past / steps;
+      t.time = time;
+      if (t.throws) return flies(t, time);
+      for (let i = 0; i < steps; i++) {
+        t.vx += ((t.to[0] - t.x) * 1100 - 54 * t.vx) * dt;
+        t.vy += ((t.to[1] - t.y) * 1100 - 54 * t.vy) * dt;
+        t.x += t.vx * dt;
+        t.y += t.vy * dt;
+      }
+      put(t.x);
+      put(Math.min(0, t.y), '--amr-lift');
+      const speed = Math.hypot(t.vx, t.vy), far = Math.hypot(t.to[0] - t.x, t.to[1] - t.y);
+      if (!t.put) {
+        amr.swing(clamp(t.vx / 1700, -.42, .42));
+        t.fast = speed > 1000 ? t.fast || time : 0;
+        t.calm = speed < 380 ? t.calm || time : 0;
+        if (t.fast && time - t.fast > 70 && Math.abs(t.vy) > Math.abs(t.vx) * .6) hangs('whee', 'fall');          // to the side he swings
+        else if (!mine || mine.name !== 'lifted' && t.calm && time - t.calm > 200) hangs('hangs', 'carried');
+      } else {
+        if (!t.lands && (far < 7 || time - t.put > 240)) lands('set-down');
+        if (t.lands && far < .5 && speed < 12) return stood(t.to);
+      }
+      requestAnimationFrame(moves);
+    }
+    // In a bow to where he comes down. He gets slower on the way, and his pictures go with it.
+    function flies(t, time) {
+      const { x, y, ms, high, name } = t.throws, at = Math.min(1, (time - t.put) / ms), way = 1 - (1 - at) ** 1.5;
+      put(x + (t.to[0] - x) * way);
+      put(Math.min(0, y + (t.to[1] - y) * way - high * 4 * at * (1 - at)), '--amr-lift');
+      amr.fly(name, at);
+      if (at === 1) { lands('touchdown'); return stood(t.to); }
+      requestAnimationFrame(moves);
+    }
+    function lands(name) {
+      trip.lands = true;
+      host.classList.remove('amr-carried');
+      amr.fly();
+      amr.swing();
+      const how = [name, 'land'].find(window.AmrParts.ready);
+      if (how) start(ANSWER, how);
+      else { mine = null; amr.rest(); }
+    }
+    function stood([x, y]) {
+      trip = null;
+      put(x);
+      put(y, '--amr-lift');
+      goal = x;
+      nameAt(home);
+      visit.home = home;
+      save();
+    }
+    function step(x = 0, y = 0) {
+      if (trip || leaving || !free()) return false;
+      const [x0, y0] = fits(home), next = x || y ? fits([(Number.isFinite(goal) ? goal : x0) + x, y0 + y]).map(Math.round) : [0, 0];
+      visit.home = home = next;
+      save();
+      later('room', 900, () => nameAt(home));
+      stir(.1);
+      if (next[1] === lift) go(next[0], { board: Math.abs(next[0] - at) > 200 });
+      else { host.classList.add('amr-hops'); put(next[1], '--amr-lift'); hop(next[0]); }
+      return true;
     }
 
     // ---------------------------------------------------------------- the page moves
@@ -334,7 +483,7 @@
       clearTimeout(timers.hover);
       clearTimeout(timers.title);
       amr.ride(speed);
-      if (gap > 200 || time - headed > 90) { headed = time; see(innerWidth - 300 + at, innerHeight + (step < 0 ? -600 : 240)); }        // he looks the way the page goes
+      if (gap > 200 || time - headed > 90) { headed = time; see(middle(box())[0] + (at < -innerWidth / 2 ? 240 : -240), innerHeight + lift + (step < 0 ? -600 : 240)); }        // he looks the way the page goes
       if (Math.abs(speed) > .7 && Math.abs(way) > .2 && time - began > 60 && time > nextFlight) fly(Math.abs(speed), speed < 0, time);
       later('land', flight ? Math.max(230, (flight.fast ? 640 : 400) - (time - flight.off)) : 110, land);       // so long that it can be seen, and not between two turns of the wheel
     });
@@ -713,7 +862,7 @@
       stay();
       if (side && still < 8 && time - sideSince > 8000 && time > nextTurn && act(PASTIME, TURNED[side])) nextTurn = time + 45000;
       if (time > nextAlong && still < 25 && time - pressedAt > 25000 && lively() < .6 && act(PASTIME, ['folded', 'behind', 'lean', 'joined', 'shh', 'read-along'])) nextAlong = time + 60000;
-      const list = [[16, ['joined', 'behind', 'cuff']], [40, ['lean', 'folded']], [75, [night || hour >= 18 ? 'yawn' : 'stretch']], [120, [night ? 'doze' : hour < 11 ? 'coffee' : 'sit-read']], [170, ['watch', 'cuff', 'whistle']], [210, ['juggle']], [270, [night ? 'sneeze' : 'doze']], [350, ['knock', 'ask-me']]];
+      const list = [[16, ['overhead', 'joined', 'behind', 'cuff']], [40, ['lean', 'folded']], [75, [night || hour >= 18 ? 'yawn' : 'stretch']], [120, [night ? 'doze' : hour < 11 ? 'coffee' : 'sit-read']], [170, ['watch', 'cuff', 'whistle']], [210, ['juggle']], [270, [night ? 'sneeze' : 'doze']], [350, ['knock', 'ask-me']]];
       const [after, names] = list[pastime] || [Infinity];
       if (still < after || !act(PASTIME, names)) return;
       pastime++;
@@ -739,7 +888,7 @@
     // Back on a page that the browser had kept: other pages have added to the memory since then.
     on(window, 'pageshow', e => {
       if (!e.persisted) return;
-      Object.assign(visit, recall('sessionStorage', 'amr-visit-v1', visit), { at: 0, rides: false });
+      Object.assign(visit, recall('sessionStorage', 'amr-visit-v1', visit), { at: 0, home, rides: false });
       later('room', 700, stayHere);
     });
 
@@ -781,15 +930,18 @@
     later('room', 5000, makeRoom);
     bring(['walk', 'heads']);
     return {
-      welcome, answer, interest,
+      welcome, answer, interest, carry, follow, drop, step,
       stop() {
         off.abort();
+        if (trip?.put) stood(trip.to);
+        trip = null;
         sections?.disconnect();
         for (const timer of Object.values(timers)) clearTimeout(timer);
         freeze(false);
         lean(0, 0);
-        host.classList.remove('amr-outside', 'amr-hops');
-        for (const name of ['--amr-near', '--amr-shift', '--amr-walk']) host.style.removeProperty(name);
+        host.classList.remove('amr-outside', 'amr-hops', 'amr-carried');
+        for (const name of ['--amr-near', '--amr-walk']) host.style.removeProperty(name);
+        put(home[0]);
         save();
       },
     };
