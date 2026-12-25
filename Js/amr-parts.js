@@ -29,7 +29,7 @@
  *   amr.play('hello')                     resolves to true at the end, or to false if something newer took over
  *   amr.play('wait', 4)                   a reaction that repeats ends after so many rounds. Without a number it goes on
  *   amr.hold(true), amr.hold(false)       he stays in the main pose, for as long as a finger rests on him
- *   amr.say('Hello there')                he speaks these letters. Call it for every piece of the answer
+ *   amr.say('Hello there')                he speaks these letters, calmly, and moves calmly meanwhile. Returns how many ms it takes
  *   amr.look(x, y), amr.glanceAway()      eyes and head follow a point on the screen while he rests
  *   amr.beside(true)                      he stands to the left of a conversation: he turns to it when he rests, and never looks away from it
  *   amr.walk(-96, x => …)                 he walks this far on the page, here to the left. For every picture the page is told how
@@ -80,7 +80,8 @@
   // How fast his own clock goes: everything that takes him from one pose to the next runs on it. He answers quickly, he follows the
   // pointer a little less quickly, and what he does calmly he does in real time. LATER: how long the rest of a reaction takes, after its
   // main pose.
-  const BRISK = 2, AWAKE = 2, LATER = .74;
+  // TALKING: while he speaks nothing goes faster than this. Quick hands and lips look hectic then.
+  const BRISK = 2, AWAKE = 2, LATER = .74, TALKING = 1.2;
   const TURN = .245, NOD = .19;        // a whole turn of the head and a whole nod, in radians
   const FAR = .16;                     // how dark the arm and the leg are that are behind him while he walks
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -792,7 +793,7 @@
     const strengths = layer => layer.age >= layer.ms * 1.6 ? [0, 1] : [clamp((1.6 - layer.age / layer.ms) / .6), ease(0, layer.ms, layer.age)];
 
     function step(passed) {
-      const brisk = Math.max(tempo, time < awakeUntil ? AWAKE : 1);
+      const brisk = Math.min(Math.max(tempo, time < awakeUntil ? AWAKE : 1), speech.length ? TALKING : 9);
       pace = brisk > pace ? brisk : mix(pace, brisk, 1 - Math.exp(-passed / 400));
       const ms = passed * pace, dt = ms / 1000, talk = talking > 0, wave = (period, start = 0) => sin(time / period * 2 * PI + start);
       seconds = passed / 1000;
@@ -842,9 +843,9 @@
       // --- mouth, brows, blinking
       speak(passed);
       const word = speech[0], [spoken, much] = word ? data.mouths[word[0]] || ['', 0] : [state.mouth, state.much];
-      change(mouth, word && spoken && !there(data.faces[spoken].sheet) ? '' : spoken, word || talk ? 64 : 120);
-      mouth.much.speed = word || talk ? 34 : 17;
-      follow(mouth.much, much, dt);
+      change(mouth, word && spoken && !there(data.faces[spoken].sheet) ? '' : spoken, word || talk ? 105 : 120);
+      mouth.much.speed = word || talk ? 21 : 17;
+      follow(mouth.much, much, word ? seconds : dt);
       // When he looks down with his first head, his lids go down too.
       lowers = !state.eyes && !shown_.now && there(data.faces[data.eyes.down].sheet) && facing.y.x > (lowers ? .07 : .13);
       change(eyes, lowers ? data.eyes.down : state.eyes, 110);
@@ -1528,7 +1529,8 @@
       jump() {
         const now = time;
         still = true;
-        time = shift = aside = above = blinks = 0;
+        time = shift = aside = above = blinks = awakeUntil = 0;
+        pace = tempo = 1;                       // at double speed these steps would be too long for his springs
         gaze = glance = [0, 0];
         wish = { at: null, last: -1e9 }; glimpse.until = 0; follows = false;
         nextShift = nextGlance = Infinity;
@@ -1585,6 +1587,7 @@
       get gone() { return stroll?.gone ?? 0; },
       // The visitor does something, or his last movement is not over yet.
       get awake() { return time < awakeUntil || pace > 1.02; },
+      get talks() { return speech.length > 0; },
       say(more) { speech.push(...more); speech = speech.slice(-70); if (speech[0]?.[2]) stress(speech[0][2]); },
       hush() { speech = []; spokenFor = 0; },
       // What is at this place: his hand, his hair, his face, his shoes or his jacket.
@@ -1789,7 +1792,9 @@
     return [next, moves];
   }
 
-  // The letters as movements of the mouth: which one, how long, and how much the head and the hands go with it.
+  // The letters as movements of the mouth: which one, how long, and how much the head and the hands go with it. As with people, the
+  // lips skip most consonants: they are ready for the vowel that comes, or stay at the one before. About six movements in a second.
+  const SLOWLY = 1.45, VOWELS = new Set(['open', 'round', 'small']);
   function mouths(text) {
     const list = [];
     let rest = text.toLowerCase(), stressed = 1;
@@ -1797,10 +1802,12 @@
       const hit = letters.find(([l]) => rest.startsWith(l)), last = list.at(-1);
       if (!hit) stressed = stressed || (/^\s[^\s]{6}/.test(rest) && Math.random() < .5 ? .55 : 0);
       else if (last?.[0] === hit[1]) last[1] += hit[2] / 2;
+      else if (hit[1] === 'half' && last && !stressed && !['closed', 'pause'].includes(last[0])) last[1] += hit[2] / 2;
+      else if (last?.[0] === 'half' && VOWELS.has(hit[1])) { last[0] = hit[1]; last[1] = hit[2] + last[1] / 2; }
       else { list.push([hit[1], hit[2], stressed]); stressed = hit[1] === 'closed' && hit[2] > 150 ? 1 : 0; }
       rest = rest.slice(hit ? hit[0].length : 1);
     }
-    return list;
+    return list.map(([mouth, ms, much]) => [mouth, ms * SLOWLY, much]);
   }
 
   const mounted = new Set();
@@ -1874,9 +1881,9 @@
       if (!reaction) { rest(); return Promise.resolve(false); }
       playing = name === 'rest' || name === home ? '' : name;
       if (playing && !ready(name)) bring([name], fine);        // for the next time
-      const { steps, end, loop = null, still = 0, mixed, pace } = reaction, quick = mixed || pace === 'calm' ? 1 : BRISK;
+      const { steps, end, loop = null, still = 0, mixed, pace } = reaction, talks = amr.talks, quick = mixed || pace === 'calm' ? 1 : talks ? TALKING : BRISK;
       // Quickly to the main pose, and then there is time: when each step comes, and how fast he moves then.
-      const main = steps[still][0], later = quick === 1 || pace === 'steady' ? 1 : LATER, at = time => Math.min(time, main) / quick + Math.max(0, time - main) * later;
+      const main = steps[still][0], later = quick === 1 || talks || pace === 'steady' ? 1 : LATER, at = time => Math.min(time, main) / quick + Math.max(0, time - main) * later;
       let now = { ...REST, busy: !!playing };
       const poses = steps.map(([, words], i) => { const [next, moves] = read(now, words); if (!mixed || !i) now = next; return [next, moves]; });
       return new Promise(done => {
@@ -1925,7 +1932,12 @@
       });
     }
 
-    const say = text => { if (!quiet() && data) amr.say(mouths(text)); };
+    function say(text) {
+      if (quiet() || !data) return 0;
+      const list = mouths(text);
+      amr.say(list);
+      return list.reduce((sum, [, ms]) => sum + ms, 0);
+    }
     function onPicture(x, y) {
       const r = canvas.getBoundingClientRect(), scale = r.width / view[2];
       return [(x - r.left) / scale + view[0], (y - r.top) / scale + view[1], scale];

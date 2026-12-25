@@ -40,7 +40,7 @@
       }
       // Retry anonymous sign-in after a cooldown instead of giving up for the
       // whole session — a one-off failure (network blip, sign-in rate limit)
-      // must not strand the chat on the keyword KB forever.
+      // must not keep a visitor signed out until the next page.
       if (this._anonFailed && Date.now() < this._anonRetryAt) return null;
       try {
         const { data, error } = await window._sb.auth.signInAnonymously();
@@ -127,7 +127,6 @@
   });
 
   if (window._sb) watchSession();
-  else window.addEventListener('portfolio-auth-ready', watchSession, { once: true });
 
   function watchSession() {
     window._sb.auth.onAuthStateChange((event, session) => {

@@ -1,56 +1,30 @@
-// Portfolio Ask Amr. The book mascot owns motion, this panel owns the conversation.
+// Ask Amr, the chat. Visitors choose a question, and Amr gives the answer that stands in Js/amr-answers.js.
+// Nothing is typed or sent. Js/amr-sprite.js moves him, and this file only tells him what happens in the conversation.
 (() => {
   'use strict';
-  const api = window._AskAmrAPI;
-  if (!api || document.querySelector('.amr-launcher')) return;
-
-  const route = location.pathname.replace(/\.html$|\/$/g, '');
-  const prompts = {
-    books: ['book', 'Which book should I start with?'],
-    ebook: ['download', 'How do I get the free Book 2 PDF or EPUB?'],
-    comics: ['panels', 'What is Agile at Work about?'],
-    podcast: ['radio', 'Where can I hear Fintech Bilinguals?'],
-    invite: ['stage', 'How can I invite you to speak?'],
-    topics: ['radio', 'What do you speak about?'],
-    bio: ['user', 'Who is Amr Elharony?'],
-    mentoring: ['calendar', 'How can I book a mentoring session?'],
-    prepare: ['note', 'How should I prepare for mentoring?'],
-    skills: ['user', 'What can you mentor me on?']
-  };
-  const [intro, starters] = ({
-    '/books': ['Let’s find your next read.', ['books', 'ebook', 'comics']],
-    '/speaking': ['Planning a talk or panel?', ['topics', 'invite', 'bio']],
-    '/mentoring': ['Let’s plan your next career move.', ['skills', 'prepare', 'mentoring']]
-  })[route] || ['What would you like to explore?', ['books', 'podcast', 'mentoring']];
-  // What to offer first to somebody who has just looked at one of these sections, see TOPICS in Js/amr-mind.js.
-  const liked = {
-    me: ['bio'], books: ['books', 'ebook'], comics: ['comics'], podcast: ['podcast'], talks: ['topics', 'invite'], career: ['bio', 'skills'],
-    skills: ['skills', 'bio'], certificates: ['bio', 'skills'], praise: ['mentoring', 'skills'], mentoring: ['mentoring', 'prepare'], kit: ['bio', 'invite']
-  };
+  if (!window.AmrAnswers || document.querySelector('.amr-launcher')) return;
+  const { questions, topics, pages, liked } = window.AmrAnswers;
+  const [intro, starters] = pages[location.pathname.replace(/\.html$|\/$/g, '')] || pages[''];
 
   const paths = {
     close: 'M6 6l12 12M18 6 6 18',
     more: 'M5 12h.1M12 12h.1M19 12h.1',
     next: 'M5 12h14m-5-5 5 5-5 5',
-    up: 'M12 20V4M5 11l7-7 7 7',
-    stop: 'M6 6h12v12H6z',
+    out: 'M8 16 17 7M9 7h8v8',
+    again: 'M5 12a7 7 0 1 0 2-5L4 10M4 4v6h6',
     pause: 'M9 5v14M15 5v14',
     play: 'M8 5l11 7-11 7z',
     phone: 'M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2zM11 19h2',
-    trash: 'M4 6h16M10 6V3h4v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
     copy: 'M9 9h11v12H9zM5 15H3V3h11v2',
     check: 'M5 13l4 4 10-10',
-    mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4',
     book: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
-    panels: 'M3 4h18v16H3zM10 4v16M10 12h11',
-    download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
     radio: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M8 7a6 6 0 0 0 0 10M16 7a6 6 0 0 1 0 10M5 4a10 10 0 0 0 0 16M19 4a10 10 0 0 1 0 16',
     calendar: 'M4 5h16v16H4zM4 10h16M8 3v4m8-4v4M9 15l2 2 4-4',
-    stage: 'M5 10h14l-2 11H7zM10 10V5l4-2M9 14h6',
-    user: 'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21a8 7 0 0 1 16 0',
-    note: 'M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3'
+    microphone: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8',
+    mail: 'M3 5h18v14H3zM3 7l9 6 9-6',
+    user: 'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21a8 7 0 0 1 16 0'
   };
-  const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="${name === 'stop' ? 'currentColor' : 'none'}" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${name === 'more' ? 3.3 : 1.8}"><path d="${paths[name]}"/></svg>`;
+  const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="${name === 'more' ? 3.3 : 1.8}"><path d="${paths[name]}"/></svg>`;
   const buttonLabel = (button, label, glyph) => {
     button.title = label;
     button.setAttribute('aria-label', label);
@@ -78,25 +52,19 @@
   panel.id = 'amr-chat';
   panel.setAttribute('aria-labelledby', 'amr-title');
   panel.setAttribute('data-nosnippet', '');
+  panel.lang = launcher.lang = 'en';                // also on the Arabic page
   panel.innerHTML = `
     <div class="amr-top">
       <div class="amr-stage" aria-hidden="true"></div>
-      <div class="amr-title"><strong id="amr-title">Ask Amr</strong><span>AI assistant</span></div>
+      <div class="amr-title"><strong id="amr-title">Ask Amr</strong><span>Pick a question</span></div>
       <button type="button" class="amr-more" aria-expanded="false" aria-controls="amr-options" aria-label="Chat options" title="Chat options">${icon('more')}</button>
       <button type="button" class="amr-close" aria-label="Close chat" title="Close chat" autofocus>${icon('close')}</button>
     </div>
     <div id="amr-options" hidden>
       <button type="button" class="amr-motion">${icon('phone')}<span>Enable tilt</span></button>
       <button type="button" class="amr-still-switch"></button>
-      <button type="button" class="amr-clear">${icon('trash')}Clear conversation</button>
-      <div class="amr-confirm" hidden>
-        <span>Clear this chat on this device?</span>
-        <button type="button" class="amr-cancel">Cancel</button>
-        <button type="button" class="amr-erase">Clear</button>
-      </div>
-      <small class="amr-usage" hidden></small>
+      <button type="button" class="amr-again">${icon('again')}Start over</button>
       <small class="amr-gestures">Hold the Ask Amr label on the page to meet a little bird, or focus it and press Shift+Enter. Try holding his hand or shoes twice.</small>
-      <small>Up to 10 exchanges are saved here for 7 days. Avoid sharing private details.</small>
     </div>
     <div class="amr-feed" role="region" aria-label="Conversation" tabindex="0">
       <div class="amr-hello">
@@ -115,15 +83,9 @@
         <button type="button" class="amr-later">Not now</button>
       </section>
     </div>
-    <form class="amr-compose">
-      <div class="amr-hint" role="status"></div>
-      <div class="amr-field">
-        <textarea aria-label="Message Amr" placeholder="Ask a question…" rows="1" maxlength="500" dir="auto" enterkeyhint="send"></textarea>
-        <button type="button" class="amr-voice" title="Dictate message" aria-label="Dictate message">${icon('mic')}</button>
-        <button type="submit" class="amr-send" aria-label="Send message" title="Send message" disabled>${icon('up')}</button>
-      </div>
-      <div class="amr-note"><span>AI can make mistakes. Check important details.</span><output hidden></output></div>
-    </form>
+    <div class="amr-hint" role="status"></div>
+    <nav class="amr-topics" aria-label="Topics">${topics.map(({ name, icon: glyph, questions: [first] }) =>
+      `<button type="button" data-ask="${first}">${icon(glyph)}<span>${name}</span></button>`).join('')}</nav>
     <div class="amr-announcement" role="status" aria-atomic="true"></div>`;
   document.body.append(launcher, panel);
 
@@ -133,13 +95,9 @@
   const host = find('.amr-host');
   const messages = find('.amr-messages');
   const related = find('.amr-related');
-  const form = find('form');
-  const input = find('textarea');
-  const send = find('.amr-send');
-  const mic = find('.amr-voice');
+  const tabs = [...panel.querySelectorAll('.amr-topics button')];
   const notice = find('.amr-hint');
   const announce = find('.amr-announcement');
-  const counter = find('output');
   const more = find('.amr-more');
   const options = find('#amr-options');
   const motion = find('.amr-motion');
@@ -147,13 +105,14 @@
   const offer = find('.amr-offer');
   const allow = find('.amr-allow');
   const later = find('.amr-later');
-  const clear = find('.amr-clear');
-  const confirm = find('.amr-confirm');
+  const again = find('.amr-again');
   const sprite = window.AmrSprite?.mount(launcher);
-  let opener, pending, voice, hintTimer;
-  // In the chat Amr stands large beside the conversation, from hair to shoes. In a low window, such as above the keyboard
-  // of a phone, there is a small one in the corner instead. Both do the same, and only one of them shows.
-  let large, small, spoken = 0, touched, times = 0, peekTimer, invitationTimer, lastFailure;
+  // The questions of this conversation, each with its two rows, and the topic it is about.
+  const asked = new Map();
+  let topic = null, opener, hintTimer;
+  // In the chat Amr stands large beside the conversation, from hair to shoes. In a low window, such as on a phone that lies on its
+  // side, there is a small one in the corner instead. Both do the same, and only one of them shows.
+  let large, small, touched, times = 0, peekTimer, invitationTimer;
   function bringAmr() {
     if (large || !window.AmrSprite) return;
     small = window.AmrSprite.portrait(host);
@@ -161,7 +120,7 @@
     // Without a mouse there is less to look at, so there his other heads can wait. The quiet poses are for later as well.
     const him = large, mouse = matchMedia('(pointer: fine)').matches, roomy = matchMedia('(min-width: 761px)').matches;
     const parts = { fine: true, all: false, also: ['ways', 'more', 'quick', 'heads', 'things', ...mouse || roomy ? ['looks'] : [], ...roomy ? ['calm'] : []] };
-    act(pending ? 'think' : input.value || voice ? 'listen' : 'hello', pending ? Infinity : 1);
+    act('hello', 1);
     small.wake(parts);
     him.wake(parts).then(ready => {
       if (!ready || him !== large) return;
@@ -177,10 +136,11 @@
     panel.classList.remove('amr-full');
   }
   // Without a number of rounds a gesture that repeats goes on until the next one. next() is what follows when it has ended.
+  // Whatever he does next, he stops talking first.
   function act(name, rounds, next) {
     for (const amr of [large, small]) {
-      if (name === 'rest') amr?.rest();
-      else amr?.play(name, rounds).then(ended => { if (ended) next?.(amr); });
+      amr?.hush();
+      amr?.play(name, rounds).then(ended => { if (ended) next?.(amr); });
     }
   }
   // The first of these that he has all pictures for.
@@ -205,13 +165,34 @@
   function faceChat() {
     if (large?.element.getClientRects().length) large.beside(large.element.getBoundingClientRect().right < feed.getBoundingClientRect().left + 90);
   }
-  const say = text => { large?.say(text); small?.say(text); };
-  const hush = () => { large?.hush(); small?.hush(); };
+  // He speaks the beginning of an answer: a sentence, or as much of it as he can say in about six seconds. The gesture that belongs to
+  // the answer starts it, then he talks on with his hands, and at the end he looks at what he said.
+  let told = 0;
+  function tell(answer, pose, reply) {
+    const start = answer.slice(0, 76), [words] = start.match(/^[^]{29,}\D[.?!:](?=\s|$)/) || start.match(/^[^]*(?=\s)/) || [start], turn = ++told;
+    for (const amr of [large, small]) {
+      if (!amr) continue;
+      amr.hush();
+      const end = performance.now() + amr.say(words);
+      answering = Math.max(performance.now() + 2800, end);
+      amr.play(best(pose, 'approve'), 1).then(ended => {
+        const left = end - performance.now();
+        if (!ended || turn !== told) return;
+        if (left < 800) return lookAt(reply);
+        amr.play('talk');
+        setTimeout(() => {
+          if (turn !== told || amr.playing !== 'talk') return;
+          amr.rest();
+          lookAt(reply);
+        }, left);
+      });
+    }
+  }
   const partAt = event => large?.partAt(event.clientX, event.clientY) || small?.partAt(event.clientX, event.clientY) || '';
   // Touching his hair, face, hands, jacket or shoes gets an answer, and touching the same part again gets another one.
   function touch(event) {
-    const part = !event.target.closest('button, a, textarea') && partAt(event);
-    if (!part || pending || voice) return !!part;
+    const part = !event.target.closest('button, a') && partAt(event);
+    if (!part) return false;
     if (!touched) window.AmrSprite.loadParts({ fine: true });         // he jumps, dances and sneezes too
     times = part === touched ? times + 1 : 0;
     touched = part;
@@ -223,13 +204,15 @@
   function schedulePeek() {
     clearTimeout(peekTimer);
     peekTimer = setTimeout(() => {
-      if (panel.open && !input.value && !pending && !voice && !document.hidden) act(inTurn('ask-me', 'cuff', 'peek', 'joined', 'whistle', 'peekaboo'), 1);
+      if (panel.open && !document.hidden) act(inTurn('ask-me', 'cuff', 'peek', 'joined', 'whistle', 'peekaboo', 'wait'), 1);
     }, 20000);
   }
+  // The pictures for an answer that may come next.
+  const fetchPose = name => questions[name] && window.AmrSprite?.loadParts({ fine: true, all: false, also: [questions[name].pose] });
   // He points at the question or the link under the pointer.
-  let aimed, aimTimer;
+  let aimed, aimTimer, answering = 0;
   function aim(event) {
-    const choice = event?.pointerType === 'mouse' && !pending && !voice && event.target.closest('.amr-starters button, .amr-related button, .amr-messages a');
+    const choice = event?.pointerType === 'mouse' && event.target.closest('[data-ask], .amr-messages a');
     if (choice) for (const amr of [large, small]) amr?.point(event.clientX, event.clientY);
     if (choice && choice === aimed) return;
     clearTimeout(aimTimer);
@@ -237,48 +220,55 @@
     aimed = choice || null;
     if (choice) aimTimer = setTimeout(() => {
       const stage = find('.amr-stage').getBoundingClientRect(), left = event.clientX < stage.left + stage.width / 2;
-      if (panel.open && !pending && !voice) act(!left ? 'show' : choice.matches('a') ? best('this-one', 'there') : 'there', 1);
+      fetchPose(choice.dataset.ask);
+      if (panel.open && performance.now() > answering) act(!left ? 'show' : choice.matches('a') ? best('this-one', 'there') : 'there', 1);
     }, 80);
   }
-  const bottom = () => { feed.scrollTop = welcome.hidden ? feed.scrollHeight : 0; };
-  const nearBottom = () => feed.scrollHeight - feed.clientHeight - feed.scrollTop < 72;
+  // The last question stands at the top, with its answer below. Before the first question it is the greeting.
+  // It stays there when the window changes, such as when a phone is turned, until the visitor scrolls.
+  let follows = true;
+  function showLast() {
+    follows = true;
+    const row = [...asked.values()].at(-1)?.[0];
+    if (row) feed.scrollTop += row.getBoundingClientRect().top - feed.getBoundingClientRect().top - 14;
+    else feed.scrollTop = 0;
+  }
   const hint = (message, ms = 4000) => {
     clearTimeout(hintTimer);
     notice.textContent = message;
     if (ms) hintTimer = setTimeout(() => { notice.textContent = ''; }, ms);
   };
+  function questionButton(name, glyph) {
+    const button = create('button', '', questions[name].ask);
+    button.type = 'button';
+    button.dataset.ask = name;
+    if (glyph) button.innerHTML = icon(glyph) + `<span>${questions[name].ask}</span>` + icon('next');
+    return button;
+  }
+  const topicOf = name => topic?.questions.includes(name) ? topic : topics.find(it => it.questions.includes(name));
   function displayWelcome(show) {
     welcome.hidden = !show;
-    if (show) find('.amr-starters').innerHTML = [...new Set([...liked[sprite?.interest()] || [], ...starters])].slice(0, 3).map(name => {
-      const [glyph, text] = prompts[name];
-      return `<button type="button">${icon(glyph)}<span>${text}</span>${icon('next')}</button>`;
-    }).join('');
+    if (show) find('.amr-starters').replaceChildren(...[...new Set([...liked[sprite?.interest()] || [], ...starters])].slice(0, 3)
+      .map(name => questionButton(name, topics.find(it => it.questions.includes(name)).icon)));
     const position = find(show ? '.amr-intro' : '.amr-top');
     if (host.parentElement !== position) position.prepend(host);
   }
   function resizeChat() {
     if (!panel.open) return;
     const view = window.visualViewport;
-    const sticky = nearBottom();
     panel.style.setProperty('--amr-height', (view?.height || innerHeight) + 'px');
     panel.style.setProperty('--amr-top', (view?.offsetTop || 0) + 'px');
-    if (sticky) bottom();
+    if (follows) showLast();
     faceChat();
   }
   function setOptions(show) {
     options.hidden = !show;
     more.setAttribute('aria-expanded', String(show));
-    confirm.hidden = true;
-    clear.hidden = false;
-    clear.disabled = !messages.childElementCount;
+    again.disabled = !asked.size;
     if (show) {
       updateMotionLabel();
       updateStillLabel();
-      const usage = find('.amr-usage');
-      const limits = api.rateLimits;
-      usage.hidden = !limits.reported;
-      usage.textContent = `AI usage · ${limits.daily}/${limits.dailyMax} today · ${limits.weekly}/${limits.weeklyMax} this week`;
-      (motion.hidden && !clear.disabled ? clear : !motion.hidden ? motion : more).focus();
+      ([motion, stillSwitch, again].find(it => !it.hidden && !it.disabled) || more).focus();
     }
   }
   function openChat() {
@@ -288,25 +278,23 @@
     document.documentElement.classList.add('amr-chat-open');
     launcher.setAttribute('aria-expanded', 'true');
     sprite?.setOpen(true);
-    displayWelcome(!messages.childElementCount);
+    displayWelcome(!asked.size);
     clearTimeout(invitationTimer);
     bringAmr();
     schedulePeek();
-    if (sprite?.motionStatus().offer && !input.value && !pending) {
+    if (sprite?.motionStatus().offer) {
       if (!welcome.hidden) find('.amr-intro').after(offer);
       else feed.append(offer);
       offer.hidden=false;
       sprite.markOffered();
     }
     resizeChat();
-    bottom();
-    if (matchMedia('(pointer:fine)').matches) input.focus({ preventScroll: true });
+    showLast();
   }
   function closeChat() {
     if (!panel.open) return;
     offer.hidden=true;
     setOptions(false);
-    stopVoice(true);
     clearTimeout(peekTimer);
     sendAmrHome();
     document.documentElement.classList.remove('amr-chat-open');
@@ -338,6 +326,7 @@
   }, { passive: true });
   // He feels a press at once. The answer comes with the click.
   panel.addEventListener('pointerdown', event => {
+    fetchPose(event.target.closest('[data-ask]')?.dataset.ask);
     if (event.target.closest('button, a') || partAt(event)) for (const amr of [large, small]) amr?.nudge('dip', 1);
   }, { passive: true });
   panel.addEventListener('click', event => {
@@ -348,6 +337,8 @@
     }
     if (!options.hidden && !event.target.closest('#amr-options,.amr-more')) setOptions(false);
   });
+  for (const kind of ['wheel', 'touchmove', 'keydown']) feed.addEventListener(kind, () => { follows = false; }, { passive: true });
+  feed.addEventListener('pointerdown', event => { if (event.target === feed) follows = false; }, { passive: true });          // the scrollbar
   window.visualViewport?.addEventListener('resize', resizeChat);
   window.visualViewport?.addEventListener('scroll', resizeChat);
   window.addEventListener('resize', resizeChat);
@@ -370,13 +361,12 @@
     if (motion.disabled) return;
     const on=sprite.motionStatus().enabled;
     motion.disabled=allow.disabled=later.disabled=true;
-    const fromOffer=!offer.hidden && options.hidden;
     try {
       if (on) {
         sprite.disableMotion();
         hint('Tilt disabled.');
       } else if (await sprite.enableMotion()) {
-        if (panel.open && !pending && !input.value) act('approve', 1);
+        if (panel.open) act('approve', 1);
         hint('Tilt is on. Close chat, then gently turn or tip your phone to see Amr react.', 7500);
       } else {
         hint('Tilt is off. Check motion access, then try Chat options.', 6000);
@@ -387,7 +377,7 @@
       motion.disabled=allow.disabled=later.disabled=false;
       offer.hidden=true;
       setOptions(false);
-      if (panel.open && (!fromOffer || document.activeElement!==input)) more.focus({preventScroll:true});
+      if (panel.open) more.focus({preventScroll:true});
     }
   }
   // Who finds him distracting can keep him still, on every page and in the chat.
@@ -404,368 +394,153 @@
   });
   motion.addEventListener('click',toggleMotion);
   allow.addEventListener('click',toggleMotion);
-  clear.addEventListener('click', () => {
-    confirm.hidden = false;
-    clear.hidden = true;
-    find('.amr-cancel').focus();
-  });
-  find('.amr-cancel').addEventListener('click', () => { setOptions(false); more.focus(); });
-  find('.amr-erase').addEventListener('click', () => {
-    pending?.abort();
-    stopVoice(true);
-    api.clearHistory();
+  again.addEventListener('click', () => {
+    asked.clear();
+    topic = null;
+    markTopic();
     messages.replaceChildren();
     related.replaceChildren();
     announce.textContent = '';
     displayWelcome(true);
     setOptions(false);
-    input.value = '';
-    syncComposer();
-    more.focus();
-    hint('Conversation cleared.');
+    showLast();
+    act('hello', 1);
+    find('.amr-starters button').focus({ preventScroll: true });
   });
 
-  // Never use markup from visitors, storage or the model as HTML. Only the
-  // prewritten knowledge-base entries below contain trusted HTML.
-  function formatAnswer(node, text) {
-    node.replaceChildren();
-    const token = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|https?:\/\/[^\s<>()]+[^\s<>().,!?;:]|\*\*([^*\n]+)\*\*|\*([^\s*](?:[^*\n]*[^\s*])?)\*/gi;
-    let last = 0;
-    for (const match of text.matchAll(token)) {
-      node.append(text.slice(last, match.index));
-      if (match[3] || match[4]) node.append(create(match[3] ? 'strong' : 'em', '', match[3] || match[4]));
-      else {
-        const a = create('a', '', match[1] || match[0]);
-        a.href = match[2] || match[0];
-        a.target = '_blank';
-        a.rel = 'noreferrer noopener';
-        node.append(a);
-      }
-      last = match.index + match[0].length;
-    }
-    node.append(text.slice(last));
+  // ---------------------------------------------------------------- questions and answers
+
+  function markTopic() {
+    tabs.forEach((tab, i) => tab.setAttribute('aria-current', String(topics[i] === topic)));
   }
-  // An answer that is still being written: marks that are open at its end are closed or left out for now, so nobody sees them.
-  function draft(text) {
-    text = text.replace(/[*\s]+$/, '').replace(/\[([^\]\n]*)(?:\](?:\([^\s)]*)?)?$/, '$1');
-    const marks = text.replace(/(^|\s)\*(?=\s)/g, '$1').match(/\*\*?/g) || [];          // a star between spaces is none
-    const open = mark => marks.filter(it => it === mark).length % 2;
-    return text + (open('**') ? '**' : open('*') ? '*' : '');
-  }
-  function message(role, text = '') {
+  const plain = answer => answer.replaceAll('**', '');
+  function message(role, words) {
     const row = create('div', 'amr-message amr-' + role);
+    row.setAttribute('role', 'group');
     row.setAttribute('aria-label', role === 'assistant' ? 'Amr' : 'You');
-    const body = create('div', 'amr-answer', text);
-    body.dir = 'auto';
+    const body = create('div', 'amr-answer');
+    // Lines that start with a dot or a number are a list, and every other line is a paragraph. In a line, every second piece
+    // stands between two stars.
+    for (const line of words.split('\n').filter(Boolean)) {
+      const [, mark = '', rest] = line.match(/^(•|\d+\.)? *(.+)$/), kind = !mark ? 'P' : mark === '•' ? 'UL' : 'OL';
+      if (kind !== 'P' && body.lastChild?.nodeName !== kind) body.append(create(kind));
+      const item = create(mark ? 'li' : 'p');
+      rest.split('**').forEach((piece, i) => item.append(i % 2 ? create('strong', '', piece) : piece));
+      (mark ? body.lastChild : body).append(item);
+    }
     row.append(body);
     messages.append(row);
-    return body;
+    return row;
   }
-  function finishAnswer(body, text, source) {
-    if (source === 'kb') body.innerHTML = text;
-    else formatAnswer(body, text);
+  function linkTo([words, address]) {
+    const link = create('a', '', words), away = !address.startsWith('/');
+    link.href = address;
+    if (away) {
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.insertAdjacentHTML('beforeend', icon('out') + '<span class="amr-unseen">, opens in a new tab</span>');
+    } else if (address.endsWith('.pdf')) link.download = '';
+    else link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      closeChat();
+      if (link.pathname !== location.pathname || link.hash) return;
+      event.preventDefault();            // he is on this page already
+      scrollTo({ top: 0 });
+    });
+    return link;
+  }
+  function toolsFor(answer, links) {
     const tools = create('div', 'amr-tools');
-    tools.append(create('span', '', source === 'kb' ? 'From the portfolio' : source === 'local' ? 'On-device AI' : 'Amr'));
     if (navigator.clipboard?.writeText) {
       const copy = create('button');
+      copy.type = 'button';
       buttonLabel(copy, 'Copy answer', 'copy');
       copy.addEventListener('click', async () => {
         try {
-          await navigator.clipboard.writeText(body.innerText);
+          await navigator.clipboard.writeText(plain(answer));
           buttonLabel(copy, 'Answer copied', 'check');
           announce.textContent = 'Answer copied.';
-          if (!pending) {
-            const name = best('catch', 'saved'), figure = [large, small].find(amr => amr?.element.getClientRects().length)?.element;
-            lookAt(copy);
-            act(name, 1);
-            if (name === 'catch' && figure) window.AmrMind?.toss(copy, figure, panel);
-          }
+          const name = best('catch', 'saved'), figure = [large, small].find(amr => amr?.element.getClientRects().length)?.element;
+          lookAt(copy);
+          act(name, 1);
+          if (name === 'catch' && figure) window.AmrMind?.toss(copy, figure, panel);
           setTimeout(() => buttonLabel(copy, 'Copy answer', 'copy'), 1800);
         } catch { hint('Select the answer to copy it.'); }
       });
       tools.append(copy);
     }
-    if (window.AmrParts?.has('not-helpful')) {
-      const feedback = create('button', 'amr-unhelpful', 'Not helpful');
-      feedback.type = 'button';
-      feedback.title = 'Show another way to ask on this device';
-      feedback.addEventListener('click', () => {
-        if (pending) return;
-        act('not-helpful', 1);
-        hint('Try adding a topic or asking a shorter question.');
-        input.focus({ preventScroll: true });
-      });
-      tools.append(feedback);
-    }
-    body.after(tools);
+    // It tells nobody. He only offers another way to ask.
+    const feedback = create('button', 'amr-unhelpful', 'Not helpful');
+    feedback.type = 'button';
+    feedback.addEventListener('click', () => {
+      act(inTurn('not-helpful', 'no-answer', 'facepalm', 'comfort'), 1);
+      const [name, address] = questions.contact.links[0];
+      // Below the button, so that nothing moves under the finger.
+      if (!tools.nextSibling && ![...links.children].some(link => link.href === address)) {
+        const row = create('div', 'amr-links');
+        row.append(linkTo([name, address]));
+        tools.after(row);
+      }
+      hint('Try another question, or send me yours on LinkedIn.', 7000);
+      setTimeout(() => (tools.nextSibling || feedback).scrollIntoView({ block: 'nearest' }), 600);          // not between two quick taps
+    });
+    tools.append(feedback);
+    return tools;
   }
-  function suggest(result, question) {
-    const items = api.getFollowUps(result.matches.map(m => m.entry.cat))
-      .filter(item => item !== question.toLowerCase()).slice(0, 3);
-    for (const item of items) {
-      const label = item === 'fintech bilinguals' ? 'Fintech Bilinguals' : item[0].toUpperCase() + item.slice(1);
-      const choice = create('button', '', label);
-      choice.addEventListener('click', () => ask(choice.textContent));
-      related.append(choice);
-    }
+  // First the other questions of this topic, then the topics that are still new.
+  function suggest() {
+    const fresh = names => names.filter(name => !asked.has(name)).slice(0, 3), here = fresh(topic.questions);
+    related.replaceChildren(...(here.length ? here : fresh(topics.map(it => it.questions[0]))).map(name => questionButton(name)));
   }
-  function syncComposer() {
-    const sticky = nearBottom();
-    input.style.height = 'auto';
-    input.style.height = input.scrollHeight + 'px';
-    send.disabled = !pending && (!input.value.trim() || !!voice);
-    mic.disabled = !!pending;
-    counter.hidden = input.value.length < 400;
-    counter.textContent = input.value.length + '/500';
-    if (sticky) bottom();
-  }
-  function ask(question) {
-    if (pending || voice || !question.trim()) return;
-    const controller = pending = new AbortController();
-    offer.hidden=true;
-    const { signal } = controller;
-    clearTimeout(peekTimer);
-    hush();
-    // What the question is about, and time to fetch the pictures for it.
-    const meant = window.AmrSprite?.replyPose(question);
-    if (meant) window.AmrSprite.loadParts({ fine: true, all: false, also: [meant.pose] });
-    let streaming = false, waited = false;
-    const waiting = () => !streaming && pending === controller && panel.open;
-    // While the answer is on its way he rubs his hands, because he looks forward to it, and then he takes his coffee.
-    let waitTimer = setTimeout(() => {
-      if (!waiting()) return;
-      if (window.AmrParts?.ready('rubs')) act('rubs', 1, amr => { if (waiting() && !waited) amr.play('think'); });
-      waitTimer = setTimeout(longer, 3600);
-    }, 2400);
-    const longer = () => {
-      if (!waiting()) return;
-      waited = true;
-      act('wait');
-      // After a long time he looks at his watch.
-      waitTimer = setTimeout(() => { if (waiting()) act(inTurn('watch', 'whistle', 'wait'), 1, amr => { if (waiting()) amr.play('wait'); }); }, 9000);
-    };
-    spoken = 0;
-    const current = () => pending === controller;
-    displayWelcome(false);
-    act('think');
-    related.replaceChildren();
-    message('user', question);
-    const reply = message('assistant', 'Thinking…');
-    reply.classList.add('amr-waiting');
-    announce.textContent = 'Amr is thinking.';
-    buttonLabel(send, 'Stop reply', 'stop');
-    send.classList.add('amr-stop');
-    if (matchMedia('(pointer:coarse)').matches) input.blur();
-    else input.focus({ preventScroll: true });
-    syncComposer();
-    bottom();
+  function ask(name) {
+    const { ask: question, answer, links, pose } = questions[name];
+    offer.hidden = true;
     hint('');
-    function settle() {
-      clearTimeout(waitTimer);
-      reply.classList.remove('amr-waiting');
-      pending = null;
-      buttonLabel(send, 'Send message', 'up');
-      send.classList.remove('amr-stop');
-      syncComposer();
-    }
-    function failed(err) {
-      if (!current()) return;
-      settle();
-      const stopped = signal.aborted;
-      hush();
-      if (stopped) act('rest');
-      else if (lastFailure === question) act('facepalm', 1);
-      else act(inTurn('hair', 'oops'), 1, amr => { if (!pending && !input.value) amr.play('sorry', 1); });
-      lastFailure = stopped ? null : question;
-      const limited = err?.message === 'rate_limited';
-      const reason = stopped ? 'Reply stopped.' : limited
-        ? 'The chat limit has been reached. Please try again later.'
-        : 'I couldn’t finish that reply. Please try again.';
-      if (!stopped || reply.textContent === 'Thinking…') reply.textContent = '';
-      reply.append(create('span', 'amr-status', reason));
-      if (!limited) {
-        const retry = create('button', '', 'Try again');
-        retry.addEventListener('click', () => ask(question));
-        related.append(retry);
-      }
-      announce.textContent = reason;
-      bottom();
-    }
-    function done(text, result, stats) {
-      if (!current()) return;
-      const sticky = nearBottom();
-      settle();
-      hush();
-      lastFailure = null;
-      finishAnswer(reply, text, stats?.source);
-      announce.textContent = reply.textContent;
-      suggest(result, question);
-      if (sticky) bottom();
-      if (panel.open && !input.value && !voice) {
-        const answer = reply.textContent.trim();
-        const ending = !answer || (stats?.source === 'kb' && !result.matches.length) || /^(?:I (?:couldn't find|don’t know|don't know)|no (?:matches|results)|لم أجد)/i.test(answer) ? 'no-answer'
-          : /[?؟]$/.test(answer) ? 'ask-you'
-          : reply.querySelector('ol') || /(?:^|\n)\s*1[.)] /.test(text) ? 'count'
-          : reply.querySelector('a[href]') || /https?:\/\//i.test(text) ? 'show' : '';
-        act(ending && !meant?.said ? ending : meant ? best(meant.pose, 'approve') : inTurn('approve', 'thumbs', 'wink', 'guns', 'snap'), 1, () => { if (!pending && !voice && !input.value) lookAt(reply); });
-      } else if (!input.value && !voice) act('rest');
-      else act(voice ? 'listen' : best('type', 'write'));
-      window.VDna?.addXp?.(2);
-    }
-    signal.addEventListener('abort', () => failed(), { once: true });
-    api.streamChat(question, text => {
-      if (!current()) return;
-      const sticky = nearBottom();
-      if (!streaming && text) {
-        clearTimeout(waitTimer);
-        act(waited ? 'snap' : 'idea', 1, amr => { if (current()) amr.play('talk'); });
-      }
-      if (!text) return;
-      streaming = true;
-      say(text.slice(spoken));
-      spoken = text.length;
-      reply.classList.remove('amr-waiting');
-      formatAnswer(reply, draft(text));
-      if (sticky) bottom();
-    }, done, failed, signal).catch(failed);
+    displayWelcome(false);
+    for (const row of asked.get(name) || []) row.remove();          // asked again, it moves to the end
+    const news = !asked.delete(name), row = message('user', question), reply = message('assistant', answer);
+    asked.set(name, [row, reply]);
+    const buttons = create('div', 'amr-links');
+    buttons.append(...links.map(linkTo));
+    reply.append(buttons, toolsFor(answer, buttons));
+    topic = topicOf(name);
+    markTopic();
+    suggest();
+    // The button that was pressed is gone, so the keyboard goes on from the answer.
+    reply.tabIndex = -1;
+    reply.focus({ preventScroll: true });
+    showLast();
+    announce.textContent = plain(answer);
+    fetchPose(name);
+    tell(plain(answer), pose, reply);
+    schedulePeek();
+    if (news) window.VDna?.addXp?.(2);
   }
-  for (const row of api.chatHistory) {
-    if (row.role === 'assistant') finishAnswer(message('assistant'), row.content);
-    else message('user', row.content);
-  }
-  find('.amr-starters').addEventListener('click', event => {
-    const choice = event.target.closest('button');
-    if (choice) ask(choice.textContent);
-  });
-  input.addEventListener('input', event => {
-    clearTimeout(peekTimer);
-    if (!input.value) schedulePeek();
-    syncComposer();
-    if (pending || voice) return;
-    if (!input.value) act('rest');
-    else if (input.value.length===(event.data?.length || 1) || event.inputType==='insertFromPaste') act(best('type', 'write'));
-    else for (const amr of [large, small]) amr?.nudge('tap', 1);
-  });
-  input.addEventListener('keydown', event => {
-    if (event.key === 'Enter' && !event.isComposing && !event.shiftKey) {
-      event.preventDefault();
-      if (!pending && !send.disabled) form.requestSubmit();
-    }
-  });
-  form.addEventListener('submit', event => {
-    event.preventDefault();
-    if (pending) { pending.abort(); return; }
-    if (!input.value.trim() || voice) return;
-    const question = input.value.trim();
-    input.value = '';
-    ask(question);
+  panel.addEventListener('click', event => {
+    const name = event.target.closest('[data-ask]')?.dataset.ask;
+    if (!name) return;
+    // A topic starts with its own first question, also where another topic has the same one.
+    const tab = tabs.indexOf(event.target.closest('.amr-topics button'));
+    if (tab >= 0) topic = topics[tab];
+    ask(name);
   });
 
-  // Native dictation where available. The fallback only downloads Whisper
-  // after the mic is used. Audio stays on the device in this fallback.
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  mic.hidden = !Recognition && !(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
-  let model;
-  async function transcribe(recording) {
-    const Audio = window.AudioContext || window.webkitAudioContext;
-    const context = new Audio({ sampleRate: 16000 });
-    let audio;
-    try {
-      const decoded = await context.decodeAudioData(await recording.arrayBuffer());
-      audio = decoded.getChannelData(0);
-    } finally { await context.close(); }
-    if (!model) {
-      model = import('https://esm.run/@xenova/transformers')
-        .then(m => m.pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny.en', { quantized: true }))
-        .catch(err => { model = null; throw err; });
-    }
-    const answer = await (await model)(audio);
-    return answer.text?.trim();
-  }
-  const release = stream => stream?.getTracks().forEach(track => track.stop());
-  function stopVoice(cancel) {
-    if (!voice) return;
-    const active = voice;
-    if (cancel) {
-      voice = null;
-      clearTimeout(active.timer);
-      buttonLabel(mic, 'Dictate message', 'mic');
-      mic.classList.remove('amr-recording');
-      hint('');
-      syncComposer();
-      act('rest');
-    }
-    const { recorder, speech, stream } = active;
-    try {
-      if (speech) cancel ? speech.abort() : speech.stop();
-      if (recorder?.state === 'recording') recorder.stop();
-    } finally { release(stream); }
-  }
-  mic.addEventListener('click', async () => {
-    if (voice) { stopVoice(voice.transcribing || !voice.started); return; }
-    const active = voice = {};
-    buttonLabel(mic, 'Stop dictation', 'stop');
-    mic.classList.add('amr-recording');
-    syncComposer();
-    hint('Allow microphone access to dictate.', 0);
-    const start = () => {
-      active.started = true;
-      hint('Listening… Tap stop when you’re done.', 0);
-      act('listen');
-      active.timer = setTimeout(() => { if (voice === active) stopVoice(false); }, 30000);
-    };
-    const finish = (text, error) => {
-      if (active !== voice) return;
-      stopVoice(true);
-      if (text) {
-        input.value = [input.value.trim(), text.trim()].filter(Boolean).join(' ').slice(0, input.maxLength);
-        syncComposer();
-        input.focus();
-      } else hint(error || 'I didn’t catch that. Try again or type your question.');
-    };
-    try {
-      if (Recognition) {
-        const speech = active.speech = new Recognition();
-        speech.lang = 'en-US';
-        speech.onstart = () => { if (active === voice) start(); };
-        speech.onresult = e => finish(e.results[0]?.[0]?.transcript);
-        speech.onerror = e => finish('', e.error === 'not-allowed' ? 'Allow microphone access or type your question.' : '');
-        speech.onend = () => finish('');
-        speech.start();
-      } else {
-        const stream = active.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (active !== voice) { release(stream); return; }
-        const recorder = active.recorder = new MediaRecorder(stream);
-        const chunks = [];
-        recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
-        recorder.onerror = () => finish('');
-        recorder.onstop = async () => {
-          release(stream);
-          if (active !== voice) return;
-          active.transcribing = true;
-          hint('Transcribing on this device… Tap stop to cancel.', 0);
-          try { finish(await transcribe(new Blob(chunks, { type: recorder.mimeType }))); }
-          catch { finish('', 'Voice input is unavailable. Please type your question.'); }
-        };
-        recorder.start();
-        start();
-      }
-    } catch { finish('', 'Allow microphone access or type your question.'); }
-  });
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopVoice(true);
-  });
-  window.addEventListener('AmrOS:Suspended', () => {
-    stopVoice(true);
-    sprite?.react('rest');
-  });
+  // The AI that used to answer here kept conversations in this browser, and for some visitors also its models, which are large.
+  // What is left of them goes.
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith('elharonyclaw_history')) localStorage.removeItem(key);
+    window.caches?.keys().then(names => names.filter(name => /^webllm\/|^transformers-cache$/.test(name)).forEach(name => caches.delete(name))).catch(() => {});
+  } catch {}
+
+  window.addEventListener('AmrOS:Suspended', () => sprite?.react('rest'));
   window.addEventListener('AmrOS:Revived', () => { if (!panel.open) sprite?.react('listen'); });
   if (document.getElementById('topBtns') && !window._peripheralsShown) {
     launcher.hidden = true;
     window.addEventListener('AmrOS:PeripheralsReady', () => { launcher.hidden = false; }, { once: true });
   }
   window._openMascot = openChat;
-  window.TermCmds.mascot = () => {
+  // Only the homepage has a terminal.
+  if (window.TermCmds) window.TermCmds.mascot = () => {
     setTimeout(openChat, 200);
     return 'Opening Ask Amr…';
   };

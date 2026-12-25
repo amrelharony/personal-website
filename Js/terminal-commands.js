@@ -65,13 +65,9 @@ var TermCmds = {
         globe:    { cat: 'APPS', desc: 'Global visitor globe' },
         visualizer:{cat: 'APPS', desc: 'FinTech trade visualizer' },
         mascot:   { cat: 'APPS', desc: 'Ask Amr about the portfolio' },
-        llm:      { cat: 'AI', desc: 'Local LLM status' },
-        'llm-load':{ cat: 'AI', desc: 'Download local AI model' },
-        'llm-off': { cat: 'AI', desc: 'Disable local LLM' },
-        'llm-on':  { cat: 'AI', desc: 'Enable local LLM' },
-        voice:    { cat: 'AI', desc: 'Toggle voice navigation' },
-        audio:    { cat: 'AI', desc: 'Toggle spatial audio', usage: 'audio [on|off]' },
-        spatial:  { cat: 'AI', desc: 'Toggle gesture & face navigation' },
+        voice:    { cat: 'LABS', desc: 'Toggle voice navigation' },
+        audio:    { cat: 'LABS', desc: 'Toggle spatial audio', usage: 'audio [on|off]' },
+        spatial:  { cat: 'LABS', desc: 'Toggle gesture & face navigation' },
         intro:    { cat: 'APPS', desc: 'Preview SVG data intro', usage: 'intro [phase] [atmo]' },
         linkedin: { cat: 'LINKS', desc: 'Open LinkedIn profile' },
         calendar: { cat: 'LINKS', desc: 'Book a meeting' },
@@ -124,7 +120,7 @@ var TermCmds = {
         return '<span class="term-red">cat: ' + _termEsc(t) + ': Cannot open file</span>';
     },
 
-    neofetch: function() { return '\n<span class="term-cyan">       /\\       </span>  <span class="term-green">amr@v5</span>\n<span class="term-cyan">      /  \\      </span>  <span class="term-gray">─────────────</span>\n<span class="term-cyan">     / /\\ \\     </span>  <span class="term-cyan">OS</span>: AmrOS v5.0 (Ultra)\n<span class="term-cyan">    / /  \\ \\    </span>  <span class="term-cyan">Uptime</span>: ' + Math.floor(performance.now()/60000) + 'm\n<span class="term-cyan">   / /    \\ \\   </span>  <span class="term-cyan">Shell</span>: AmrSH 2.0\n<span class="term-cyan"> /_/        \\_\\ </span>  <span class="term-cyan">AI</span>: ' + (window._llmReady ? '<span class="term-green">Sentient</span>' : '<span class="term-gray">Keyword</span>'); },
+    neofetch: function() { return '\n<span class="term-cyan">       /\\       </span>  <span class="term-green">amr@v5</span>\n<span class="term-cyan">      /  \\      </span>  <span class="term-gray">─────────────</span>\n<span class="term-cyan">     / /\\ \\     </span>  <span class="term-cyan">OS</span>: AmrOS v5.0 (Ultra)\n<span class="term-cyan">    / /  \\ \\    </span>  <span class="term-cyan">Uptime</span>: ' + Math.floor(performance.now()/60000) + 'm\n<span class="term-cyan">   / /    \\ \\   </span>  <span class="term-cyan">Shell</span>: AmrSH 2.0\n<span class="term-cyan"> /_/        \\_\\ </span>'; },
 
     help: function(args) {
         var t = (args || '').trim().toLowerCase();
@@ -140,7 +136,7 @@ var TermCmds = {
             (groups[m2.cat] = groups[m2.cat] || []).push(cmd);
         }
         var html = '<div class="term-help-grid">';
-        var cats = ['SYSTEM','FILES','VIEW','NAV','APPS','AI','LINKS','SOCIAL'];
+        var cats = ['SYSTEM','FILES','VIEW','NAV','APPS','LABS','LINKS','SOCIAL'];
         for (var ci = 0; ci < cats.length; ci++) {
             var cat = cats[ci];
             if (!groups[cat]) continue;

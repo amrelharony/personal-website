@@ -9,7 +9,6 @@
     "marked": "^15"
   },
   "devDependencies": {
-    "@huggingface/transformers": "^3",
     "node-html-parser": "^6"
   }
 }
