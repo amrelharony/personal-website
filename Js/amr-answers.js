@@ -36,7 +36,7 @@ window.AmrAnswers = (() => {
     },
     certificates: {
       ask: 'Which certifications do you hold?', pose: 'medal',
-      answer: 'More than 20. They include:\n• **Projects:** PMP and PMI-ACP\n• **Scrum:** PSM II, PSPO II, PSK I, CSM and SAFe 6 Scrum Master\n• **Facilitation:** ICAgile Agile Team Facilitation\n• **Data and finance:** CDMP, DataCamp Data Analyst and CEDF',
+      answer: 'More than 20. They include:\n• **Project management:** PMP\n• **Agile and Scrum:** PMI-ACP, PSM II, PSPO II, PSK I, CSM and SAFe 6 Scrum Master\n• **Facilitation:** ICAgile Agile Team Facilitation\n• **Data and finance:** data management (CDMP), DataCamp Data Analyst and digital finance (CEDF)',
       links: [['See all certificates', '/#secCerts']],
     },
     cv: {
@@ -57,13 +57,13 @@ window.AmrAnswers = (() => {
       links: [['Open the reading guide', books.first], ['Free summary (PDF)', 'https://bilingualexecutive.amrelharony.com/assets/book_summary.pdf']],
     },
     ebook: {
-      ask: 'How do I get the free Book 2 PDF or EPUB?', pose: 'catch',
-      answer: '**Leading Human–AI Teams** is free. Read all 13 chapters online, or download the whole book.',
+      ask: 'How can I read Leading Human–AI Teams for free?', pose: 'catch',
+      answer: 'Read **all 13 chapters** online, or download the whole book as a PDF or EPUB.',
       links: [['PDF', books.second + 'leading-human-ai-teams.pdf'], ['EPUB', books.second + 'leading-human-ai-teams.epub'], ['Read online', books.second]],
     },
     comics: {
       ask: 'What is Agile at Work about?', pose: 'joke',
-      answer: 'It’s a comic about a team in Cairo, with **26 stories in each volume**. Pick a familiar moment and ask your colleagues what they would do next.\nIn Volume 2 an AI assistant joins the team. It sums up the meeting very well, but who checks that everyone actually agreed?',
+      answer: 'It’s a comic about a team in Cairo, with **26 stories in each volume**. Pick a familiar moment and ask your colleagues what they would do next.\nIn Volume 2 an AI assistant joins the team. It can write a convincing summary of the meeting. But who checks that everyone actually agreed?',
       links: [['See both volumes', '/books#agile-at-work'], ['Try the 15-minute exercise', '/books#team-exercise']],
     },
 
@@ -92,7 +92,7 @@ window.AmrAnswers = (() => {
     },
     sessions: {
       ask: 'Where have you spoken?', pose: 'photo',
-      answer: 'In **25 sessions across 15 event series**: 19 panels, 3 talks and 3 conversations.\nAmong them are Seamless North Africa, Africa FinTech Forum, DevOpsDays Cairo, Techne Summit and the 10DX Intelligent Banking Summit.',
+      answer: 'In **25 sessions across 15 event series**, including Seamless North Africa, Africa FinTech Forum, DevOpsDays Cairo, Techne Summit and the 10DX Intelligent Banking Summit.\nThat makes 19 panels, 3 talks and 3 conversations.',
       links: [['See the sessions and photos', '/speaking#sessions']],
     },
     recent: {
@@ -112,15 +112,15 @@ window.AmrAnswers = (() => {
     },
     agents: {
       ask: 'Where should an AI agent stop?', pose: 'stop',
-      answer: 'My field guide works through one fictional case: **a payment that appears twice**. You decide what the agent may do, what stays with a person, and how much review time the pilot needs.',
-      links: [['Try the banking case', '/agentic-banking'], ['Calculate review time', '/agentic-banking#review-time']],
+      answer: '**Before anything reaches the customer.** In my fictional case, the same payment appears twice. The agent may compare the two entries and draft a comparison.\nA person decides whether they are related and what to tell the customer. Sending a reply, closing the case and changing a balance stay outside the pilot.',
+      links: [['Try the banking case', '/agentic-banking#example'], ['Calculate review time', '/agentic-banking#review-time']],
     },
 
     // ---------------------------------------------------------------- mentoring
     skills: {
       ask: 'What can you mentor me on?', pose: 'folded',
       answer: 'Bring one decision you’re finding difficult. For example:\n• choosing a **first role in fintech**\n• changing the way a **data team** works\n• deciding what your team should **delegate to AI**',
-      links: [['See the session ideas', '/mentoring']],
+      links: [['See the session ideas', '/mentoring#session-ideas']],
     },
     prepare: {
       ask: 'How should I prepare for mentoring?', pose: 'count',
@@ -132,17 +132,17 @@ window.AmrAnswers = (() => {
       answer: 'Choose a time on **ADPList**, or book a free 30-minute call on **Calendly**.',
       links: [['ADPList', adplist], ['Calendly', calendly]],
     },
-    stuck: {
-      ask: 'I feel stuck in my career. Where do I start?', pose: 'comfort',
-      answer: 'Start small, with **one project**. Describe the customer’s problem, one decision you made and how you knew it helped.\nThen compare that story with the description of a job you’d like. We can work on how you tell it.',
+    interview: {
+      ask: 'How do I explain my experience in an interview?', pose: 'good-luck',
+      answer: 'Choose **one project**. Describe the customer’s problem, one decision you made and how you knew it helped.\nThen compare that story with the description of a job you’d like. We can work on how you tell it.',
       links: [['Try the interview exercise', '/mentoring#fintech-careers'], ['Book a session', adplist]],
     },
 
     // ---------------------------------------------------------------- contact
     contact: {
       ask: 'How can I reach you?', pose: 'call',
-      answer: 'Send me a message on **LinkedIn**. Is it about a talk or a mentoring session? Then have a look at the questions below first.',
-      links: [['Message me on LinkedIn', linkedin]],
+      answer: 'Send me a message on **LinkedIn**. If it’s about a talk, include the date, the place and who will be in the room. For mentoring, you can book a time directly.',
+      links: [['Message me on LinkedIn', linkedin], ['Invite me to speak', '/speaking#invite'], ['Book a session', adplist]],
     },
   };
 
@@ -152,7 +152,7 @@ window.AmrAnswers = (() => {
     { name: 'Books', icon: 'book', questions: ['books', 'first', 'ebook', 'comics'] },
     { name: 'Podcast', icon: 'radio', questions: ['podcast', 'community', 'writing'] },
     { name: 'Talks', icon: 'microphone', questions: ['topics', 'sessions', 'recent', 'invite', 'kit', 'agents'] },
-    { name: 'Mentoring', icon: 'calendar', questions: ['skills', 'prepare', 'mentoring', 'stuck'] },
+    { name: 'Mentoring', icon: 'calendar', questions: ['skills', 'prepare', 'mentoring', 'interview'] },
     { name: 'Contact', icon: 'mail', questions: ['contact', 'invite', 'mentoring', 'cv'] },
   ];
 

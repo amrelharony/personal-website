@@ -52,6 +52,7 @@
   panel.id = 'amr-chat';
   panel.setAttribute('aria-labelledby', 'amr-title');
   panel.setAttribute('data-nosnippet', '');
+  panel.lang = launcher.lang = 'en';                // also on the Arabic page
   panel.innerHTML = `
     <div class="amr-top">
       <div class="amr-stage" aria-hidden="true"></div>
@@ -137,8 +138,7 @@
   // Without a number of rounds a gesture that repeats goes on until the next one. next() is what follows when it has ended.
   function act(name, rounds, next) {
     for (const amr of [large, small]) {
-      if (name === 'rest') amr?.rest();
-      else amr?.play(name, rounds).then(ended => { if (ended) next?.(amr); });
+      amr?.play(name, rounds).then(ended => { if (ended) next?.(amr); });
     }
   }
   // The first of these that he has all pictures for.
@@ -188,7 +188,7 @@
   // The pictures for an answer that may come next.
   const fetchPose = name => questions[name] && window.AmrSprite?.loadParts({ fine: true, all: false, also: [questions[name].pose] });
   // He points at the question or the link under the pointer.
-  let aimed, aimTimer, answering = 0;
+  let aimed, aimTimer, talkTimer, answering = 0;
   function aim(event) {
     const choice = event?.pointerType === 'mouse' && event.target.closest('[data-ask], .amr-messages a');
     if (choice) for (const amr of [large, small]) amr?.point(event.clientX, event.clientY);
@@ -203,7 +203,10 @@
     }, 80);
   }
   // The last question stands at the top, with its answer below. Before the first question it is the greeting.
+  // It stays there when the window changes, such as when a phone is turned, until the visitor scrolls.
+  let follows = true;
   function showLast() {
+    follows = true;
     const row = [...asked.values()].at(-1)?.[0];
     if (row) feed.scrollTop += row.getBoundingClientRect().top - feed.getBoundingClientRect().top - 14;
     else feed.scrollTop = 0;
@@ -233,6 +236,7 @@
     const view = window.visualViewport;
     panel.style.setProperty('--amr-height', (view?.height || innerHeight) + 'px');
     panel.style.setProperty('--amr-top', (view?.offsetTop || 0) + 'px');
+    if (follows) showLast();
     faceChat();
   }
   function setOptions(show) {
@@ -311,6 +315,8 @@
     }
     if (!options.hidden && !event.target.closest('#amr-options,.amr-more')) setOptions(false);
   });
+  for (const kind of ['wheel', 'touchmove', 'keydown']) feed.addEventListener(kind, () => { follows = false; }, { passive: true });
+  feed.addEventListener('pointerdown', event => { if (event.target === feed) follows = false; }, { passive: true });          // the scrollbar
   window.visualViewport?.addEventListener('resize', resizeChat);
   window.visualViewport?.addEventListener('scroll', resizeChat);
   window.addEventListener('resize', resizeChat);
@@ -445,10 +451,16 @@
     const feedback = create('button', 'amr-unhelpful', 'Not helpful');
     feedback.type = 'button';
     feedback.addEventListener('click', () => {
-      act(inTurn('not-helpful', 'no-answer', 'facepalm'), 1);
+      act(inTurn('not-helpful', 'no-answer', 'facepalm', 'comfort'), 1);
       const [name, address] = questions.contact.links[0];
-      if (![...links.children].some(link => link.href === address)) links.append(linkTo([name, address]));
+      // Below the button, so that nothing moves under the finger.
+      if (!tools.nextSibling && ![...links.children].some(link => link.href === address)) {
+        const row = create('div', 'amr-links');
+        row.append(linkTo([name, address]));
+        tools.after(row);
+      }
       hint('Try another question, or send me yours on LinkedIn.', 7000);
+      setTimeout(() => (tools.nextSibling || feedback).scrollIntoView({ block: 'nearest' }), 600);          // not between two quick taps
     });
     tools.append(feedback);
     return tools;
@@ -477,11 +489,18 @@
     reply.focus({ preventScroll: true });
     showLast();
     announce.textContent = plain(answer);
-    // He speaks the first words while he answers with his hands, and then he looks at what he said.
-    answering = performance.now() + 2800;
+    // He speaks the first words. A gesture starts them, then he talks with his hands, and at the end he looks at what he said.
+    const end = performance.now() + 5000, calm = window.AmrSprite?.still || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    answering = end - 2200;
     fetchPose(name);
     speak(plain(answer).slice(0, 90));
-    act(best(pose, 'approve'), 1, () => lookAt(reply));
+    act(best(pose, 'approve'), 1, amr => { if (calm || performance.now() > end - 900) lookAt(reply); else amr.play('talk'); });
+    clearTimeout(talkTimer);
+    talkTimer = setTimeout(() => {
+      const talking = [large, small].filter(amr => amr?.playing === 'talk');
+      for (const amr of talking) amr.rest();
+      if (talking.length) lookAt(reply);
+    }, 5000);
     schedulePeek();
     if (news) window.VDna?.addXp?.(2);
   }
@@ -494,9 +513,11 @@
     ask(name);
   });
 
-  // The chat used to keep conversations in this browser. It doesn't any more, so what is left of them goes.
+  // The AI that used to answer here kept conversations in this browser, and for some visitors also its models, which are large.
+  // What is left of them goes.
   try {
     for (const key of Object.keys(localStorage)) if (key.startsWith('elharonyclaw_history')) localStorage.removeItem(key);
+    window.caches?.keys().then(names => names.filter(name => /^webllm\/|^transformers-cache$/.test(name)).forEach(name => caches.delete(name))).catch(() => {});
   } catch {}
 
   window.addEventListener('AmrOS:Suspended', () => sprite?.react('rest'));

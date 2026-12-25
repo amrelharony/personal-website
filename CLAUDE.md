@@ -17,8 +17,8 @@ server, free text or voice input unless Amr asks for it.
 - Answers only state what the site itself says. When a fact changes on a page, change it in `Js/amr-answers.js` too.
 - `npm run check` fails when a question has no topic, a link leads nowhere, a reaction doesn't exist, the number of
   speaking sessions is out of date, or the chat files start to use the network.
-- The chat stores nothing. It deletes conversations that the AI version had saved in the visitor's browser
-  (`localStorage`, keys that start with `elharonyclaw_history`).
+- The chat stores nothing. It deletes what the AI version had saved in the visitor's browser: conversations (`localStorage`,
+  keys that start with `elharonyclaw_history`) and downloaded models (Cache Storage, `webllm/…` and `transformers-cache`).
 
 ### What was removed
 
@@ -26,3 +26,6 @@ server, free text or voice input unless Amr asks for it.
 knowledge base), voice input with its Whisper fallback, and the terminal commands `llm`, `llm-load`, `llm-on` and
 `llm-off`. The Supabase table `chat_usage` and the functions `check_chat_rate_limit` and `record_chat_usage` still exist
 in the database, but nothing on the site calls them.
+
+The site no longer reads `OPENCLAW_URL`, `OPENCLAW_API_KEY` and `OPENCLAW_MODEL`, so they can go from the Vercel project.
+`SUPABASE_URL`, `SUPABASE_KEY` and `CRON_SECRET` must stay, `api/db-keepalive.js` needs them.
