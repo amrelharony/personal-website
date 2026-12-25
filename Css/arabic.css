@@ -25,7 +25,7 @@ html[lang="ar"] .portfolio-bar nav { flex-wrap: wrap; row-gap: 0 }
 
 html[lang="ar"] .wrap h1 em { font-style: normal }
 html[lang="ar"] #amr-chat { direction: ltr; text-align: left }
-html[lang="ar"] #amr-chat :is(textarea, .amr-message) { unicode-bidi: plaintext }
+html[lang="ar"] #amr-chat .amr-message { unicode-bidi: plaintext }
 @media screen and (max-width: 80rem) {
   /* Keep right-aligned links away from the floating chat button. */
   html[lang="ar"] .wrap .actions { padding-inline-start: 64px; gap: 8px 16px }

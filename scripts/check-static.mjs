@@ -38,7 +38,7 @@ if (!canSkip(['README.md', 'Assets/mascot-hq/material.mtl', 'Assets/mascot.glb',
 }
 if (canSkip([])) fail('Explicit redeploys must build');
 for (const path of ['_index.html', 'Assets/amr-natural/core.webp', 'Js/amr-sprite.js', 'Assets/new.svg', 'Js/site.js',
-                    'api/chat.js', 'vercel.json', 'scripts/stage-public.mjs', 'unknown']) {
+                    'api/db-keepalive.js', 'vercel.json', 'scripts/stage-public.mjs', 'unknown']) {
   if (canSkip(['README.md', path])) fail('Cannot skip deployments touching ' + path);
 }
 
@@ -197,8 +197,8 @@ for (const path of pages) {
   const head = source.split('</head>')[0];
   // The standalone pages use the same 2D companion as the homepage. Keep
   // startup order deterministic even when the terminal and 3D tools are absent.
-  const entrypoints = ['Css/ask-amr.css', 'Js/portfolio-context.js', 'Js/auth-manager.js',
-    'Js/amr-sprite.js', 'Js/chatbot-llm.js', 'Js/mascot-assistant.js'];
+  const entrypoints = ['Css/ask-amr.css', 'Js/portfolio-context.js',
+    'Js/amr-sprite.js', 'Js/amr-answers.js', 'Js/mascot-assistant.js'];
   let previous = -1;
   for (const asset of entrypoints) {
     const index = source.indexOf(asset);

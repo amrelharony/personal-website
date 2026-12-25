@@ -24,7 +24,7 @@
   };
 
   const STATE_TO_SCRIPT = {
-    terminal: 'Js/chatbot-llm.js', arcade: 'Js/arcade.js', book3d: 'Js/book-ar-viewer.js',
+    arcade: 'Js/arcade.js', book3d: 'Js/book-ar-viewer.js',
     spatial: 'Js/spatial-controller.js', globe: 'Js/visualizer-globe.js',
     emotion: 'Js/emotion-engine.js'
   };

@@ -57,8 +57,7 @@
     { "source": "/agentic-banking", "destination": "/agentic-banking.html" },
     { "source": "/speaker-kit", "destination": "/speaker-kit.html" },
     { "source": "/ar", "destination": "/ar.html" },
-    { "source": "/", "destination": "/_index.html" },
-    { "source": "/api/chat", "destination": "/api/chat" }
+    { "source": "/", "destination": "/_index.html" }
   ],
   "crons": [
     {

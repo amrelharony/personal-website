@@ -29,8 +29,9 @@
  *   amr.play('hello')                     resolves to true at the end, or to false if something newer took over
  *   amr.play('wait', 4)                   a reaction that repeats ends after so many rounds. Without a number it goes on
  *   amr.hold(true), amr.hold(false)       he stays in the main pose, for as long as a finger rests on him
- *   amr.say('Hello there')                he speaks these letters. Call it for every piece of the answer
+ *   amr.say('Hello there')                he speaks these letters, calmly, and moves calmly meanwhile. Returns how many ms it takes
  *   amr.look(x, y), amr.glanceAway()      eyes and head follow a point on the screen while he rests
+ *   amr.beside(true)                      he stands to the left of a conversation: he turns to it when he rests, and never looks away from it
  *   amr.walk(-96, x => …)                 he walks this far on the page, here to the left. For every picture the page is told how
  *                                         far he is, and moves him there, so that his feet stay where he puts them. false if
  *                                         something else came first. Where he can't walk, see amr.walks, he is there at once.
@@ -67,7 +68,7 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '12';                // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '14';                // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'ways', 'more', 'whole-1', 'whole-2'];          // in this order they come. The others come when they are needed, see bring()
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
@@ -82,7 +83,8 @@
   // How fast his own clock goes: everything that takes him from one pose to the next runs on it. He answers quickly, he follows the
   // pointer a little less quickly, and what he does calmly he does in real time. LATER: how long the rest of a reaction takes, after its
   // main pose.
-  const BRISK = 2, AWAKE = 2, LATER = .74;
+  // TALKING: while he speaks nothing goes faster than this. Quick hands and lips look hectic then.
+  const BRISK = 2, AWAKE = 2, LATER = .74, TALKING = 1.2;
   const TURN = .245, NOD = .19;        // a whole turn of the head and a whole nod, in radians
   const FAR = .16;                     // how dark the arm and the leg are that are behind him while he walks
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -725,6 +727,7 @@
     // wish: where the visitor points, seen from his head. follows: whether he looks there. glimpse: where he looks by himself.
     const facing = { x: spring(0, [14.5, .9]), y: spring(0, [14.5, .9]) }, shown_ = { now: '', before: '', age: 1e9, ms: 70 };
     let among = around(0, 0), away = 0, wish = { at: null, last: -1e9 }, follows = false, since = 0, glimpse = { at: null, until: 0 }, meant = [0, 0], targetSide = [0, 0];
+    let beside = false;                                             // there is a conversation to his right
     let worn = { name: '' }, stroll = null, unseated = false;      // unseated: his shoulders are not where they are when he stands
     let pace = 1, tempo = 1, awakeUntil = 0, seconds = 0;           // pace: how fast his clock goes. seconds: how long this step is in real time
     const drawn = new Float32Array(live.length + 18);
@@ -796,7 +799,7 @@
     const strengths = layer => layer.age >= layer.ms * 1.6 ? [0, 1] : [clamp((1.6 - layer.age / layer.ms) / .6), ease(0, layer.ms, layer.age)];
 
     function step(passed) {
-      const brisk = Math.max(tempo, time < awakeUntil ? AWAKE : 1);
+      const brisk = Math.min(Math.max(tempo, time < awakeUntil ? AWAKE : 1), speech.length ? TALKING : 9);
       pace = brisk > pace ? brisk : mix(pace, brisk, 1 - Math.exp(-passed / 400));
       const ms = passed * pace, dt = ms / 1000, talk = talking > 0, wave = (period, start = 0) => sin(time / period * 2 * PI + start);
       seconds = passed / 1000;
@@ -831,12 +834,12 @@
       // --- eyes and head
       if (time > nextGlance) {
         const free = !state.busy;
-        glance = glance[0] || glance[1] || !free ? [0, 0] : [[-1, 0], [1, 0], [.8, -.7], [-.8, -.7], [.7, .8]][Math.floor(some(0, 5))];
+        glance = glance[0] || glance[1] || !free ? [0, 0] : (beside ? [[1, 0], [.8, .3], [.7, .8]] : [[-1, 0], [1, 0], [.8, -.7], [-.8, -.7], [.7, .8]])[Math.floor(some(0, beside ? 3 : 5))];
         nextGlance = time + (glance[0] ? some(500, 1300) : some(2600, 6500));
         // Now and then he looks there with his whole head, a little or far.
         if (glance[0] && !follows && Math.random() < .5) { glimpse = { at: [glance[0] * some(.35, .6), glance[1] * some(.5, .9)], until: time + some(800, 1400) }; nextGlance = glimpse.until + 300; }
       }
-      const looks = state.gx || state.gy ? [state.gx, state.gy] : down || up ? [glance[0] * .4, down - up] : gaze[0] || gaze[1] ? gaze : glance;
+      const looks = state.gx || state.gy ? [beside ? abs(state.gx) : state.gx, state.gy] : down || up ? [glance[0] * .4, down - up] : gaze[0] || gaze[1] ? gaze : glance;
       follow(s.gx, looks[0] + balance[0] * .5, dt);
       follow(s.gy, looks[1], dt);
       if (shaking > 0) shaking -= seconds;
@@ -850,9 +853,9 @@
       // --- mouth, brows, blinking
       speak(passed);
       const word = speech[0], [spoken, much] = word ? data.mouths[word[0]] || ['', 0] : [state.mouth, state.much];
-      change(mouth, word && spoken && !there(data.faces[spoken].sheet) ? '' : spoken, word || talk ? 64 : 120);
-      mouth.much.speed = word || talk ? 34 : 17;
-      follow(mouth.much, much, dt);
+      change(mouth, word && spoken && !there(data.faces[spoken].sheet) ? '' : spoken, word || talk ? 105 : 120);
+      mouth.much.speed = word || talk ? 21 : 17;
+      follow(mouth.much, much, word ? seconds : dt);
       // When he looks down with his first head, his lids go down too.
       lowers = !state.eyes && !shown_.now && there(data.faces[data.eyes.down].sheet) && facing.y.x > (lowers ? .07 : .13);
       change(eyes, lowers ? data.eyes.down : state.eyes, 110);
@@ -886,7 +889,7 @@
       else if (!hands && !worn.name) {
         const asked = state.head === 'target' ? targetSide : state.head === 'there' ? wish.at || place('up') : state.head ? place(state.head) : null;
         free = !talk && (asked || !state.busy);
-        to = !(body.full && follows) && asked || (follows ? towards(wish.at) : time < glimpse.until ? towards(glimpse.at) : to);
+        to = !(body.full && follows) && asked || (follows ? towards(wish.at) : time < glimpse.until ? towards(glimpse.at) : beside && state.busy ? [.3, 0] : to);
         to = [to[0] + state.yaw * .45 + wave(5300) * .07 + wave(2900, 2) * .04, to[1] - state.pitch * .6 + wave(4700, 4) * .06 + falls * .5];
         if (!free) to = ahead(to);
       }
@@ -1541,7 +1544,8 @@
       jump() {
         const now = time;
         still = true;
-        time = shift = aside = above = blinks = 0;
+        time = shift = aside = above = blinks = awakeUntil = 0;
+        pace = tempo = 1;                       // at double speed these steps would be too long for his springs
         gaze = glance = [0, 0];
         wish = { at: null, last: -1e9 }; glimpse.until = 0; follows = false;
         nextShift = nextGlance = Infinity;
@@ -1566,6 +1570,12 @@
       },
       // Where the visitor points: for his eyes, for his body, and for his head, see around().
       look(x, y, turn, lift, at = null) {
+        // Beside a conversation he looks at the visitor when the pointer goes behind him. His body is turned already, so his head turns
+        // less, and he doesn't put it back: farther than this his neck leaves the collar.
+        if (beside && at) {
+          if (at[0] < -.35) x = y = turn = lift = 0, at = null;
+          else x = Math.max(x, -.3), turn = Math.max(turn, 0), at = [clamp(at[0], -.15, .45), Math.max(at[1], -.08)];
+        }
         gaze = [x, y]; aside = turn; above = lift;
         if (x || y) wakeUp(900);
         wish = { at, last: at ? time : -1e9 };
@@ -1574,6 +1584,7 @@
       ride(speed) { pull = clamp(speed, -7, 7); pulledAt = time; wakeUp(600); },
       hurry(times) { tempo = times; },
       swing(angle) { swings = angle ?? null; wakeUp(400); },
+      beside(on) { beside = on; if (on) glance = [0, 0], glimpse.until = 0; },
       point(place, side = [0, 0]) { target = place; targetSide = side; settle(); },
       // He walks so far to the left or to the right, in the pixels of his pictures. gone: how far he is.
       // board: he goes by skateboard. rolling: he comes in on it. leaving: he is on it at once, because there is no time to lose.
@@ -1592,6 +1603,7 @@
       get gone() { return stroll?.gone ?? 0; },
       // The visitor does something, or his last movement is not over yet.
       get awake() { return time < awakeUntil || pace > 1.02; },
+      get talks() { return speech.length > 0; },
       say(more) { speech.push(...more); speech = speech.slice(-70); if (speech[0]?.[2]) stress(speech[0][2]); },
       hush() { speech = []; spokenFor = 0; },
       // What is at this place: his hand, his hair, his face, his shoes or his jacket.
@@ -1796,7 +1808,9 @@
     return [next, moves];
   }
 
-  // The letters as movements of the mouth: which one, how long, and how much the head and the hands go with it.
+  // The letters as movements of the mouth: which one, how long, and how much the head and the hands go with it. As with people, the
+  // lips skip most consonants: they are ready for the vowel that comes, or stay at the one before. About six movements in a second.
+  const SLOWLY = 1.45, VOWELS = new Set(['open', 'round', 'small']);
   function mouths(text) {
     const list = [];
     let rest = text.toLowerCase(), stressed = 1;
@@ -1804,10 +1818,12 @@
       const hit = letters.find(([l]) => rest.startsWith(l)), last = list.at(-1);
       if (!hit) stressed = stressed || (/^\s[^\s]{6}/.test(rest) && Math.random() < .5 ? .55 : 0);
       else if (last?.[0] === hit[1]) last[1] += hit[2] / 2;
+      else if (hit[1] === 'half' && last && !stressed && !['closed', 'pause'].includes(last[0])) last[1] += hit[2] / 2;
+      else if (last?.[0] === 'half' && VOWELS.has(hit[1])) { last[0] = hit[1]; last[1] = hit[2] + last[1] / 2; }
       else { list.push([hit[1], hit[2], stressed]); stressed = hit[1] === 'closed' && hit[2] > 150 ? 1 : 0; }
       rest = rest.slice(hit ? hit[0].length : 1);
     }
-    return list;
+    return list.map(([mouth, ms, much]) => [mouth, ms * SLOWLY, much]);
   }
 
   const mounted = new Set();
@@ -1817,7 +1833,7 @@
     canvas.style.cssText = `display:block;top:auto;width:100%;height:auto;aspect-ratio:${view[2]}/${view[3]};pointer-events:none`;
     host.append(canvas);
     const amr = figure();
-    let playing = '', run = 0, disposed = false, frame = 0, last = 0, cost = 0, slow = 0, sharp = 3, stepTimer, finishPlay, held = false, goOn, seen, size = 1, moveOn;
+    let home = 'rest', playing = '', run = 0, disposed = false, frame = 0, last = 0, cost = 0, slow = 0, sharp = 3, stepTimer, finishPlay, held = false, goOn, seen, size = 1, moveOn;
     const shown = new Promise(done => { seen = done; });
 
     function tick(now) {
@@ -1863,18 +1879,27 @@
       if (!on) { const next = goOn; goOn = undefined; next?.(); }
     }
     function rest() {
-      if (quiet()) { playing = ''; aim(REST); } else play('rest');
+      if (quiet()) { playing = ''; aim(home === 'rest' || !has(home) ? REST : read(REST, data.reactions[home].steps[0][1])[0]); } else play(home);
+    }
+    // Where he stands from now on: beside a conversation, or anywhere else.
+    function beside(on) {
+      const next = on && has('beside') ? 'beside' : 'rest';
+      if (next === home) return;
+      home = next;
+      amr.beside(home === 'beside');
+      if (home === 'beside') bring([home], fine);
+      if (!playing) rest();
     }
     function play(name, rounds = Infinity) {
       const id = ++run, reaction = data?.reactions[name];
       cancelPlay();
       if (disposed) return Promise.resolve(false);
       if (!reaction) { rest(); return Promise.resolve(false); }
-      playing = name === 'rest' ? '' : name;
+      playing = name === 'rest' || name === home ? '' : name;
       if (playing && !ready(name)) bring([name], fine);        // for the next time
-      const { steps, end, loop = null, still = 0, mixed, pace } = reaction, quick = mixed || pace === 'calm' ? 1 : BRISK;
+      const { steps, end, loop = null, still = 0, mixed, pace } = reaction, talks = amr.talks, quick = mixed || pace === 'calm' ? 1 : talks ? TALKING : BRISK;
       // Quickly to the main pose, and then there is time: when each step comes, and how fast he moves then.
-      const main = steps[still][0], later = quick === 1 || pace === 'steady' ? 1 : LATER, at = time => Math.min(time, main) / quick + Math.max(0, time - main) * later;
+      const main = steps[still][0], later = quick === 1 || talks || pace === 'steady' ? 1 : LATER, at = time => Math.min(time, main) / quick + Math.max(0, time - main) * later;
       let now = { ...REST, busy: !!playing };
       const poses = steps.map(([, words], i) => { const [next, moves] = read(now, words); if (!mixed || !i) now = next; return [next, moves]; });
       return new Promise(done => {
@@ -1923,7 +1948,12 @@
       });
     }
 
-    const say = text => { if (!quiet() && data) amr.say(mouths(text)); };
+    function say(text) {
+      if (quiet() || !data) return 0;
+      const list = mouths(text);
+      amr.say(list);
+      return list.reduce((sum, [, ms]) => sum + ms, 0);
+    }
     function onPicture(x, y) {
       const r = canvas.getBoundingClientRect(), scale = r.width / view[2];
       return [(x - r.left) / scale + view[0], (y - r.top) / scale + view[1], scale];
@@ -1963,7 +1993,7 @@
     window.addEventListener('amr:still', motionChanged);
     motionChanged();
     return {
-      play, hold, say, look, point, partAt, shown, walk,
+      play, hold, say, look, point, partAt, shown, walk, beside,
       get playing() { return playing; },
       // Can he walk now? Otherwise walk() puts him there at once.
       get walks() { return !disposed && !quiet() && !!data && there('walk'); },

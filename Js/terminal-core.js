@@ -212,15 +212,8 @@ var _termUptimeTimer = null;
 function _termUpdateStatus() {
     var tab = _termTabMgr.getActive();
     var tsPath = document.getElementById('tsPath');
-    var tsAI = document.getElementById('tsAI');
     if (tsPath && tab) {
         tsPath.textContent = tab.path.length === 1 ? '~' : '~/' + tab.path.slice(1).join('/');
-    }
-    if (tsAI) {
-        var isAI = window._llmReady;
-        var cls = isAI ? 'ai' : 'kb';
-        var txt = isAI ? 'AI' : 'KB';
-        tsAI.innerHTML = '<span class="term-status-badge ' + cls + '">' + txt + '</span>';
     }
 }
 
@@ -239,9 +232,9 @@ function _termStartUptime() {
 function _termBoot(body) {
     var lines = [
         { text: '<span class="term-gray">[kernel]</span> AmrOS v5.0 Ultra initializing...', delay: 0 },
-        { text: '<span class="term-gray">[modules]</span> Loaded: fs, net, ai, render, haptic', delay: 120 },
+        { text: '<span class="term-gray">[modules]</span> Loaded: fs, net, render, haptic', delay: 120 },
         { text: '<span class="term-gray">[gpu]</span> Glassmorphism compositor active', delay: 200 },
-        { text: '<span class="term-green">✔ AmrOS v5.0 ' + (window._llmReady ? '— Sentient Mode (local AI)' : 'Ultra Kernel Ready') + '</span>', delay: 350 },
+        { text: '<span class="term-green">✔ AmrOS v5.0 Ultra Kernel Ready</span>', delay: 350 },
         { text: '<span class="term-gray">Type <span class="term-cyan">help</span> for commands · <span class="term-cyan">Tab</span> to autocomplete</span>', delay: 450 },
     ];
     body.innerHTML = '';
@@ -266,7 +259,6 @@ window.openTerm = function() {
     if (tab && !tab.bodyHTML) _termBoot(body);
     _termStartUptime();
     _termUpdateStatus();
-    if (window._onTermOpen) window._onTermOpen();
     setTimeout(function() { document.getElementById('termInput').focus(); }, 350);
     if(window._trapFocus) window._trapFocus('termOverlay');
     if(window.autoDismiss) window.autoDismiss('termOverlay', window.closeTerm);
@@ -382,9 +374,9 @@ inputField.addEventListener('keydown', function(e) {
                 body.innerHTML = '';
                 var bootLines = [
                     '<span class="term-gray">[kernel]</span> AmrOS v5.0 Ultra initializing...',
-                    '<span class="term-gray">[modules]</span> Loaded: fs, net, ai, render, haptic',
+                    '<span class="term-gray">[modules]</span> Loaded: fs, net, render, haptic',
                     '<span class="term-gray">[gpu]</span> Glassmorphism compositor active',
-                    '<span class="term-green">✔ AmrOS v5.0 ' + (window._llmReady ? '— Sentient Mode (local AI)' : 'Ultra Kernel Ready') + '</span>',
+                    '<span class="term-green">✔ AmrOS v5.0 Ultra Kernel Ready</span>',
                     '<span class="term-gray">Type <span class="term-cyan">help</span> for commands · <span class="term-cyan">Tab</span> to autocomplete</span>'
                 ];
                 bootLines.forEach(function(t) { body.insertAdjacentHTML('beforeend', '<div class="term-line">' + t + '</div>'); });

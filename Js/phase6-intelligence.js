@@ -1073,11 +1073,8 @@
         'spatial-help': { cat: 'TOOLS', desc: 'Spatial gesture guide' },
         'risk-profile': { cat: 'TOOLS', desc: 'Behavioral biometrics scatter plot' },
         'voice-help':   { cat: 'TOOLS', desc: 'Show voice commands' },
-        'llm-load':     { cat: 'AI', desc: 'Download local AI model' },
-        'llm-off':      { cat: 'AI', desc: 'Disable AI, use keyword matching' },
-        'llm-on':       { cat: 'AI', desc: 'Re-enable local AI mode' },
-        'lake-sql':     { cat: 'AI', desc: 'Run raw SQL on data lake' },
-        'prefetch-stats':{ cat: 'AI', desc: 'Prediction accuracy & hit rate' },
+        'lake-sql':     { cat: 'LABS', desc: 'Run raw SQL on data lake' },
+        'prefetch-stats':{ cat: 'LABS', desc: 'Prediction accuracy & hit rate' },
         'mesh-stats':   { cat: 'MULTI', desc: 'Mesh stats (peers, latency, CRDT)' },
       });
     }
