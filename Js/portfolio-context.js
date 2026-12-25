@@ -20,23 +20,3 @@ const _SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsIn
 let _sb = window.supabase ? window.supabase.createClient(_SB_URL, _SB_KEY) : null;
 window._sb = _sb;
 window._SB_URL = _SB_URL;
-
-// The standalone pages have no third-party SDK dependency until a visitor
-// submits a question. Reuse the homepage's auth client whenever available.
-let portfolioAuthLoading;
-async function ensurePortfolioAuth() {
-    if (window._sb || !navigator.onLine) return;
-    if (!portfolioAuthLoading) {
-        portfolioAuthLoading = new Promise((resolve, reject) => {
-            const script = document.createElement('script');
-            script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-            script.onload = resolve;
-            script.onerror = reject;
-            document.head.append(script);
-        }).then(() => {
-            _sb = window._sb = window.supabase.createClient(_SB_URL, _SB_KEY);
-            window.dispatchEvent(new Event('portfolio-auth-ready'));
-        }).catch(() => { portfolioAuthLoading = null; });
-    }
-    await portfolioAuthLoading;
-}

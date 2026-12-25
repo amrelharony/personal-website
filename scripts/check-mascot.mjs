@@ -44,37 +44,46 @@ function mount(granted = true, reduced = false) {
   const actor = win.AmrSprite.mount(element());
   const tilt = (gamma) => win.dispatchEvent(Object.assign(new Event("deviceorientation"), { beta: 45, alpha: 0, gamma }));
   const listeners = () => ["devicemotion", "deviceorientation"].map(type => getEventListeners(win, type).length);
-  return { actor, tilt, listeners, connection, leans, sprite: win.AmrSprite, replyPose: win.AmrSprite.replyPose };
+  return { actor, tilt, listeners, connection, leans, sprite: win.AmrSprite };
 }
 
-test("chat matches the question and reserves playful greetings for direct messages", () => {
-  const { actor, replyPose } = mount();
-  const answer = (question) => Object.values(replyPose(question)).join(" ");
-  try {
-    assert.equal(answer("  شكرا!  "), "thanks true");
-    assert.equal(answer("It's my birthday!"), "celebrate true");
-    assert.equal(answer("Can I get a book for a birthday?"), "books false");
-    assert.equal(answer("I'm worried about my budget"), "comfort true");
-    assert.equal(answer("Tell me a joke"), "joke true");
-    assert.equal(answer("قول لي نكتة"), "joke true");
-    assert.equal(answer("Who is Amr?"), "me true");
-    assert.equal(answer("Compare these books"), "count false");
-    assert.equal(answer("كيف أبحث عن كتاب؟"), "books false");
-    assert.equal(answer("How do I prepare for mentoring?"), "count false");
-    assert.equal(replyPose("What is Fintech Bilinguals?"), null);
-  } finally { actor.destroy(); }
+// What he answers in the chat, see Js/amr-answers.js.
+test("every answer in the chat has a button, a reaction and links that work", () => {
+  const win = {}, open = () => {}, document = { querySelector: () => null };
+  const files = Object.fromEntries(["/", "/books", "/speaking", "/mentoring", "/agentic-banking", "/speaker-kit", "/ar"].map(path => [path, read((path.slice(1) || "_index") + ".html")]));
+  runInNewContext(read("Js/portfolio-context.js") + read("Js/amr-answers.js"), { window: win, document, open });
+  const { questions, topics, pages, liked } = win.AmrAnswers, site = Object.values(files).join("\n"), chat = read("Js/mascot-assistant.js");
+  const listed = new Set(topics.flatMap(topic => topic.questions));
+  assert.deepEqual([...listed].sort(), Object.keys(questions).sort(), "Every question belongs to a topic");
+  assert.equal(new Set(topics.map(topic => topic.questions[0])).size, topics.length, "Every topic starts with a question of its own");
+  for (const { icon } of topics) assert(chat.includes("    " + icon + ": 'M"), "There is no picture for " + icon);
+  for (const [path, [, first]] of Object.entries(pages)) {
+    assert(files[path || "/"], "No page " + path);
+    assert.equal(first.length, 3);
+  }
+  assert.deepEqual(Object.keys(liked).sort(), Object.keys(visitor().mind.TOPICS).sort(), "Every section of the site leads to a question");
+  for (const name of [...Object.values(pages).flatMap(([, first]) => first), ...Object.values(liked).flat()]) assert(questions[name], "There is no question " + name);
+  for (const [name, { ask, answer, links, pose }] of Object.entries(questions)) {
+    assert(/[?]$/.test(ask) && ask.length < 60, "Not a short question: " + ask);
+    assert(parts.reactions[pose], name + " asks for the unknown reaction " + pose);
+    assert(answer.split("**").length % 2 === 1 && !/[<>\[\]]/.test(answer), name + " has marks that visitors would see");
+    assert(links.length > 0 && links.length < 4, name + " needs one to three links");
+    for (const [words, address] of links) {
+      const [path, id] = address.split("#");
+      if (address.startsWith("/Assets/")) assert(statSync(file(address.slice(1))).size, "Missing " + address);
+      else if (address.startsWith("/")) assert(files[path] && (!id || files[path].includes(`id="${id}"`)), name + " leads to a place that doesn't exist: " + address);
+      else assert(address.startsWith("https://") && site.includes(`href="${address}"`), name + " leads to an address that is nowhere else on the site: " + address);
+      assert(words.length < 30, "Too long for a button: " + words);
+    }
+  }
+  const total = files["/speaking"].match(/\d+ sessions across \d+ event series/)[0], dates = files["/speaking"].match(/<time datetime="2026-/g).length;
+  assert(questions.sessions.answer.includes(total), "He has spoken in " + total);
+  assert(questions.recent.answer.includes(dates + " sessions in 2026"), "There were " + dates + " sessions in 2026");
 });
 
-test("bold words and links show without their marks while an answer is being written", () => {
-  const chat = read("Js/mascot-assistant.js"), start = chat.indexOf("  function draft(text) {");
-  const draft = runInNewContext(`(${chat.slice(start, chat.indexOf("\n  }", start) + 4)})`), token = runInNewContext(chat.match(/const token = (\/.*);/)[1]);
-  const show = (text) => text.replace(token, (all, words, address, bold, italic) => words || bold || italic || "");
-  const text = "They cover **agile delivery**, *data* and **digital finance**.\n* one\n* two **three**\nSee [Fintech Bilinguals](https://example.test/show) or https://example.test/all, or 2 * 3. *Good luck!*";
-  for (let end = 1; end <= text.length; end++) {
-    const shown = show(draft(text.slice(0, end))).replace(/(^|\s)\*(?=\s|$)/g, "$1");           // bullets and the multiplication sign stay
-    assert.doesNotMatch(shown, /[*[\]]/, "after " + end + " letters");
-  }
-  assert.equal(draft(text), text);
+test("nothing in the chat is generated or sent anywhere", () => {
+  for (const name of ["Js/mascot-assistant.js", "Js/amr-answers.js"]) assert.doesNotMatch(read(name), /\bfetch\(|\bimport\(|XMLHttpRequest|\/api\/|getUserMedia|SpeechRecognition|<(?:textarea|input|form)\b/, name);
+  assert.deepEqual(readdirSync(file("api")), ["db-keepalive.js"]);
 });
 
 test("gyro distinguishes all axes, rejects noise, ignores the return and remaps landscape", () => {
@@ -326,10 +335,11 @@ test("every reaction is complete and runs from beginning to end", async () => {
 });
 
 test("the site only asks for reactions he knows", () => {
-  const asked = new Set(runInNewContext(between("const TOUCHES", "function replyPose") + between("const MOVED", "function mount(host") +
-    "[...Object.values(TOUCHES).flat(), ...Object.keys(SAID), ...Object.keys(ABOUT), ...Object.values(MOVED), ...INVITES]"));
+  const asked = new Set(runInNewContext(between("const TOUCHES", "  // -----") + between("const MOVED", "function mount(host") +
+    "[...Object.values(TOUCHES).flat(), ...Object.values(MOVED), ...INVITES]"));
+  for (const [, name] of read("Js/amr-answers.js").matchAll(/pose: '([a-z-]+)'/g)) asked.add(name);
   for (const source of [script.slice(script.indexOf("function mount(host")), read("Js/mascot-assistant.js")]) {
-    for (const [, words] of source.matchAll(/\b(?:answer|act|best|play|react)\(([^()]*)/g)) for (const [, name] of words.matchAll(/'([a-z-]+)'/g)) asked.add(name);
+    for (const [, words] of source.matchAll(/\b(?:answer|act|best|inTurn|play|react)\((?=([^()]*))/g)) for (const [, name] of words.matchAll(/'([a-z-]+)'/g)) asked.add(name);
     for (const [, name] of source.matchAll(/[?:] '([a-z-]+)'/g)) if (parts.reactions[name]) asked.add(name);
   }
   const { TOPICS, MEANINGS, ROLES, AFTER, PLAIN, FLIGHTS, TURNED, ASIDE } = visitor().mind;

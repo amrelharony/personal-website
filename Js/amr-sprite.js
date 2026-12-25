@@ -2,12 +2,11 @@
  *
  * He starts as one small picture. When the page has loaded, his parts follow and he moves, see Js/amr-parts.js, and he begins to
  * notice what the visitor does on the page, see Js/amr-mind.js. This file wakes him and puts him to sleep, and it holds what a
- * press on him does, what the questions in the chat mean to him, and how he keeps his balance when the phone is tilted.
+ * press on him does, and how he keeps his balance when the phone is tilted.
  * In the chat the same Amr only does what the chat asks for, see Js/mascot-assistant.js.
  *
  *   AmrSprite.mount(launcher)                   the figure in the corner
  *   AmrSprite.portrait(host, { fine: true })    only the figure, large and sharp: wake, play, say, look and so on
- *   AmrSprite.replyPose('Tell me a joke')       { pose: 'joke', said: true }, or null
  *   AmrSprite.keepStill(true)                   he stands still, here and in the chat, until the visitor wants him to move again */
 (() => {
   'use strict';
@@ -105,47 +104,6 @@
     shoes: ['shoes', 'jump', 'dance', 'tiptoe', 'slip', 'run'],
     label: ['bird', 'celebrate', 'headphones', 'ta-da', 'coffee', 'sit-read', 'stretch'],
   };
-
-  // What a question says to him, or is about. Used once its answer has come, and nothing of it is kept.
-  const SAID = {
-    thanks: /^(?:thanks?|thank you|شكرا|شكرًا)(?:[.!، ,؟]*| so much[.! ]*)$/iu,
-    celebrate: /^(?:happy birthday(?: amr)?|it['’]s my birthday|today is my birthday|عيد ميلادي اليوم)[ .!🎂]*$/iu,
-    hello: /^(?:hi|hello|hey|good morning|good evening|مرحبا|أهلا)(?:[ ,،]+(?:يا )?(?:amr|عمرو))?[.! ]*$/iu,
-    goodbye: /^(?:bye|good ?bye|see you|good night|مع السلامة)(?:[ ,،]+(?:يا )?(?:amr|عمرو))?[.! ]*$/iu,
-    comfort: /\b(?:sorry|upset|struggling|worried|lost|failed|hurt|sad|stuck|scared|trouble|stress(?:ed)?|unhappy)\b|حزين|قلقان|مشكلة/iu,
-    joke: /\b(?:jokes?|make me laugh|tell me something funny)\b|نكتة|نكته|ضحكني/iu,
-    me: /^(?:who (?:are you|is amr(?: elharony)?)|مين عمرو|إنت مين|من أنت)[?.!؟ ]*$/iu,
-    love: /^(?:love (?:you|this)|you(?:'re| are) (?:great|amazing)|بحبك)[!. ]*$/iu,
-    dance: /^(?:can you |please |let['’]s )?dance\b|ارقص/iu,
-    clap: /\bI (?:just )?(?:passed|won|got (?:promoted|the job))\b|نجحت/iu,
-    thumbs: /^(?:ok(?:ay)?|got it|perfect|great|nice|cool|تمام|ماشي)[!. ]*$/iu,
-    guns: /^(?:wow|awesome|amazing|brilliant|excellent|let['’]s go|جامد|رائع)[!. ]*$/iu,
-    doubt: /^(?:really|are you sure|is that true|seriously|متأكد|بجد)[?.!؟ ]*$/iu,
-    'good-luck': /\bwish me luck\b|\bmy (?:interview|exam|first day)\b|ادعيلي/iu,
-  };
-  const ABOUT = {
-    count: /\b(?:compare|versus|vs|difference between|mentoring|mentor|coaching|prepare|checklist|steps)\b|قارن|الفرق بين|خطوات|توجيه/iu,
-    headphones: /\b(?:podcasts?|spotify|listen|audio|music)\b|بودكاست/iu,
-    watch: /\b(?:book a|schedule|appointment|date and time)\b|موعد/iu,
-    hips: /\b(?:achievements?|proud(?:est)?|awards?|success(?:es)?|strengths?)\b|إنجاز/iu,
-    impressed: /\b(?:how many|results?|numbers|impact|growth)\b|كام|نتائج/iu,
-    medal: /\b(?:certificates?|certifications?|certified|credentials?|qualifications?)\b|شهادات|شهادة/iu,
-    sticky: /\b(?:agile at work|toolkit|scrum|kanban|sprints?|retrospectives?)\b|أجايل|سكرم/iu,
-    books: /\b(?:books?|ebooks?|epub|author|comics?|chapters?)\b|كتاب|الكتب|مؤلف/iu,
-    microphone: /\b(?:talks?|keynotes?|conferences?|speaking|speaker|panels?)\b|محاضرات|مؤتمر/iu,
-    mail: /\b(?:e-?mail|newsletters?)\b|إيميل|النشرة/iu,
-    call: /\b(?:contact|phone|reach you)\b|تواصل|رقم/iu,
-    small: /\b(?:calculat\w*|estimate|how much|pricing|budget)\b|احسب|التكلفة/iu,
-    search: /\b(?:find|look up|research|search)\b|ابحث/iu,
-    type: /\b(?:code|coding|python|sql|software|tech stack|programming)\b|برمجة/iu,
-    lantern: /\b(?:ramadan|eid)\b|رمضان/iu,
-    coffee: /\bcoffee\b|قهوة/iu,
-  };
-  function replyPose(question) {
-    const text = question.trim();
-    for (const [group, said] of [[SAID, true], [ABOUT, false]]) for (const [pose, words] of Object.entries(group)) if (words.test(text)) return { pose, said };
-    return null;
-  }
 
   // ---------------------------------------------------------------- how the phone moves
 
@@ -787,5 +745,5 @@
     else { visible = true; reset(); }
     return controller;
   }
-  window.AmrSprite = Object.freeze({ mount, portrait, replyPose, loadParts, keepStill, TOUCHES, get still() { return still(); } });
+  window.AmrSprite = Object.freeze({ mount, portrait, loadParts, keepStill, TOUCHES, get still() { return still(); } });
 })();
