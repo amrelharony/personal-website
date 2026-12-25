@@ -136,8 +136,10 @@
     panel.classList.remove('amr-full');
   }
   // Without a number of rounds a gesture that repeats goes on until the next one. next() is what follows when it has ended.
+  // Whatever he does next, he stops talking first.
   function act(name, rounds, next) {
     for (const amr of [large, small]) {
+      amr?.hush();
       amr?.play(name, rounds).then(ended => { if (ended) next?.(amr); });
     }
   }
@@ -163,8 +165,28 @@
   function faceChat() {
     if (large?.element.getClientRects().length) large.beside(large.element.getBoundingClientRect().right < feed.getBoundingClientRect().left + 90);
   }
-  function speak(text) {
-    for (const amr of [large, small]) { amr?.hush(); amr?.say(text); }
+  // He speaks the beginning of an answer: a sentence, or as much of it as he can say in about six seconds. The gesture that belongs to
+  // the answer starts it, then he talks on with his hands, and at the end he looks at what he said.
+  let told = 0;
+  function tell(answer, pose, reply) {
+    const start = answer.slice(0, 76), [words] = start.match(/^[^]{29,}\D[.?!:](?=\s|$)/) || start.match(/^[^]*(?=\s)/) || [start], turn = ++told;
+    for (const amr of [large, small]) {
+      if (!amr) continue;
+      amr.hush();
+      const end = performance.now() + amr.say(words);
+      answering = Math.max(performance.now() + 2800, end);
+      amr.play(best(pose, 'approve'), 1).then(ended => {
+        const left = end - performance.now();
+        if (!ended || turn !== told) return;
+        if (left < 800) return lookAt(reply);
+        amr.play('talk');
+        setTimeout(() => {
+          if (turn !== told || amr.playing !== 'talk') return;
+          amr.rest();
+          lookAt(reply);
+        }, left);
+      });
+    }
   }
   const partAt = event => large?.partAt(event.clientX, event.clientY) || small?.partAt(event.clientX, event.clientY) || '';
   // Touching his hair, face, hands, jacket or shoes gets an answer, and touching the same part again gets another one.
@@ -188,7 +210,7 @@
   // The pictures for an answer that may come next.
   const fetchPose = name => questions[name] && window.AmrSprite?.loadParts({ fine: true, all: false, also: [questions[name].pose] });
   // He points at the question or the link under the pointer.
-  let aimed, aimTimer, talkTimer, answering = 0;
+  let aimed, aimTimer, answering = 0;
   function aim(event) {
     const choice = event?.pointerType === 'mouse' && event.target.closest('[data-ask], .amr-messages a');
     if (choice) for (const amr of [large, small]) amr?.point(event.clientX, event.clientY);
@@ -489,18 +511,8 @@
     reply.focus({ preventScroll: true });
     showLast();
     announce.textContent = plain(answer);
-    // He speaks the first words. A gesture starts them, then he talks with his hands, and at the end he looks at what he said.
-    const end = performance.now() + 5000, calm = window.AmrSprite?.still || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    answering = end - 2200;
     fetchPose(name);
-    speak(plain(answer).slice(0, 90));
-    act(best(pose, 'approve'), 1, amr => { if (calm || performance.now() > end - 900) lookAt(reply); else amr.play('talk'); });
-    clearTimeout(talkTimer);
-    talkTimer = setTimeout(() => {
-      const talking = [large, small].filter(amr => amr?.playing === 'talk');
-      for (const amr of talking) amr.rest();
-      if (talking.length) lookAt(reply);
-    }, 5000);
+    tell(plain(answer), pose, reply);
     schedulePeek();
     if (news) window.VDna?.addXp?.(2);
   }

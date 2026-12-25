@@ -81,6 +81,15 @@ test("every answer in the chat has a button, a reaction and links that work", ()
   assert(questions.recent.answer.includes(dates + " sessions in 2026"), "There were " + dates + " sessions in 2026");
 });
 
+test("he talks as calmly as people do", () => {
+  const source = read("Js/amr-parts.js"), from = source.indexOf("  const SLOWLY"), letters = Object.entries(parts.speech).flatMap(([mouth, { of, ms }]) => of.split(" ").map(l => [l, mouth, ms])).sort((a, b) => b[0].length - a[0].length);
+  const mouths = runInNewContext(source.slice(from, source.indexOf("  const mounted")) + "\nmouths", { letters });
+  const said = "I’m Amr Elharony, a fintech author, speaker and mentor in Cairo. I work between the technical teams and the business.", list = mouths(said);
+  const seconds = list.reduce((sum, [, ms]) => sum + ms, 0) / 1000, words = said.split(" ").length / seconds * 60;
+  assert(words > 110 && words < 165, "He speaks " + Math.round(words) + " words in a minute");
+  assert(list.length / seconds < 7, "His mouth moves " + (list.length / seconds).toFixed(1) + " times in a second");
+});
+
 test("nothing in the chat is generated or sent anywhere", () => {
   for (const name of ["Js/mascot-assistant.js", "Js/amr-answers.js"]) assert.doesNotMatch(read(name), /\bfetch\(|\bimport\(|XMLHttpRequest|\/api\/|getUserMedia|SpeechRecognition|<(?:textarea|input|form)\b/, name);
   assert.deepEqual(readdirSync(file("api")), ["db-keepalive.js"]);

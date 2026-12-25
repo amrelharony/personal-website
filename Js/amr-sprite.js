@@ -481,7 +481,7 @@
       wake, play, sleep,
       rest() { forget(); amr?.rest(); },
       hold: on => amr?.hold(on),
-      say: text => amr?.say(text),
+      say: text => amr?.say(text) || 0,
       hush: () => amr?.hush(),
       look: (x, y) => amr?.look(x, y),
       glanceAway: () => amr?.glanceAway(),
