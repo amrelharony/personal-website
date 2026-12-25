@@ -90,7 +90,7 @@
   const AFTER = { '.cert-viewer': ['medal', 'clap'], '#session-viewer': ['photo', 'clap', 'cuff'], '#gameOverlay': ['cheer', 'thumbs'], '#guestbookOverlay': ['thanks'], '#gameCaseOverlay': ['hips', 'proud'], '#shareOverlay': ['love'], '#globeOverlay': ['wow', 'cheer'], '#tradesOverlay': ['wow', 'thumbs'] };
   // How the page carries him at a normal speed, when it is fast and when it is very fast: on the way down, and on the way up.
   const FLIGHTS = [[['fall'], ['duck']], [['glide', 'fly'], ['soar', 'rocket']], [['run'], ['run-back']]];
-  const FLIES = new Set(['fly', 'rocket']), LANDS = new Set(['land', 'brake']), HELPS = new Set(['push', 'pull']);
+  const FLIES = new Set(['fly', 'rocket']), LANDS = new Set(['land', 'brake', 'touchdown', 'set-down']), HELPS = new Set(['push', 'pull']);
   // How he turns to the side where the visitor is: a little at first, and after a while with his whole body.
   const TURNED = { left: ['turned-left'], right: ['turned-right'] }, ASIDE = { left: ['aside-left'], right: ['aside-right'] }, SIDEWAYS = new Set([TURNED, ASIDE].flatMap(Object.values).flat());
 
@@ -340,10 +340,11 @@
     // ---------------------------------------------------------------- the visitor carries him
 
     // He hangs from the pointer on a short spring, a little above the ground, and his body swings behind. When he is carried quickly he
-    // flies. Where he is put down he stays, on this page and on the next ones, until he is carried back to his corner.
+    // kicks and waves, and when he is thrown he flies on in a bow. Where he comes down he stays, on this page and on the next ones, until
+    // he is carried back to his corner.
     // trip: from: the pointer and his own place when it began. raised: how far above that he hangs, so that a finger doesn't hide him.
     // to: where he has to go. x, y: where he is, and vx, vy: how fast. fast and calm: since when. put: since when he falls to the
-    // ground, and lands: whether he has begun to land.
+    // ground, and lands: whether he has begun to land. throws: how he flies after a throw, from where and for how long.
     const RAISED = 12;
     let trip = null;
     function carry({ clientX, clientY, pointerType }) {
@@ -362,14 +363,17 @@
       host.classList.remove('amr-hops', 'amr-outside');
       host.classList.add('amr-carried');
       if (pointerType === 'touch') come(.5);
-      bring(['carried', 'fall', 'land']);
+      bring(['lifted']);
+      amr.fly();
       amr.swing(0);
-      hangs('carried');
+      hangs('lifted', 'carried');
       if (!running) requestAnimationFrame(moves);
       return true;
     }
-    function hangs(name) {
-      if (mine?.name !== name && window.AmrParts.ready(name)) start(CARRIED, name);
+    // The first of these reactions that has all its pictures.
+    function hangs(...names) {
+      const name = names.find(window.AmrParts.ready);
+      if (name && mine?.name !== name) start(CARRIED, name);
     }
     function follow(x, y) {
       if (!trip || trip.put) return;
@@ -378,9 +382,16 @@
     }
     function drop() {
       if (!trip || trip.put) return;
-      // Somebody who throws him sees him fly a little farther.
-      home = settled(trip.x + trip.vx * .09, trip.y + trip.vy * .09 + RAISED);
+      // Somebody who throws him sees him fly a good deal farther, the harder the farther.
+      const speed = Math.hypot(trip.vx, trip.vy), thrown = speed > 700 && window.AmrParts.ready('whee') ? Math.min(.2, 420 / speed) : .09;
+      home = settled(trip.x + trip.vx * thrown, trip.y + trip.vy * thrown + RAISED);
       trip.to = home;
+      const far = Math.hypot(home[0] - trip.x, home[1] - trip.y);
+      if (thrown > .09 && far > 90) {
+        trip.throws = { x: trip.x, y: trip.y, ms: clamp(380 + far * .85, 460, 740), high: 26 + far * .16, name: home[0] < trip.x - 40 ? 'fly-left' : 'fly-right' };
+        amr.swing(0);
+        hangs('whee');
+      }
       goal = home[0];
       trip.put = trip.time = now();
       if (trip.raised > RAISED) come(0);            // the finger is gone, but a mouse is still there
@@ -389,6 +400,7 @@
       if (!trip) return;
       const time = now(), t = trip, past = clamp((time - t.time) / 1000, 0, .05), steps = Math.ceil(past / .006) || 1, dt = past / steps;
       t.time = time;
+      if (t.throws) return flies(t, time);
       for (let i = 0; i < steps; i++) {
         t.vx += ((t.to[0] - t.x) * 1100 - 54 * t.vx) * dt;
         t.vy += ((t.to[1] - t.y) * 1100 - 54 * t.vy) * dt;
@@ -402,19 +414,31 @@
         amr.swing(clamp(t.vx / 1700, -.42, .42));
         t.fast = speed > 1000 ? t.fast || time : 0;
         t.calm = speed < 380 ? t.calm || time : 0;
-        if (t.fast && time - t.fast > 70) hangs('fall');
-        else if (t.calm && time - t.calm > 260 || !mine) hangs('carried');
+        if (t.fast && time - t.fast > 70 && Math.abs(t.vy) > Math.abs(t.vx) * .6) hangs('whee', 'fall');          // to the side he swings
+        else if (!mine || mine.name !== 'lifted' && t.calm && time - t.calm > 200) hangs('hangs', 'carried');
       } else {
-        if (!t.lands && (far < 7 || time - t.put > 240)) {
-          t.lands = true;
-          host.classList.remove('amr-carried');
-          amr.swing();
-          if (window.AmrParts.ready('land')) start(ANSWER, 'land');
-          else { mine = null; amr.rest(); }
-        }
+        if (!t.lands && (far < 7 || time - t.put > 240)) lands('set-down');
         if (t.lands && far < .5 && speed < 12) return stood(t.to);
       }
       requestAnimationFrame(moves);
+    }
+    // In a bow to where he comes down. He gets slower on the way, and his pictures go with it.
+    function flies(t, time) {
+      const { x, y, ms, high, name } = t.throws, at = Math.min(1, (time - t.put) / ms), way = 1 - (1 - at) ** 1.5;
+      put(x + (t.to[0] - x) * way);
+      put(Math.min(0, y + (t.to[1] - y) * way - high * 4 * at * (1 - at)), '--amr-lift');
+      amr.fly(name, at);
+      if (at === 1) { lands('touchdown'); return stood(t.to); }
+      requestAnimationFrame(moves);
+    }
+    function lands(name) {
+      trip.lands = true;
+      host.classList.remove('amr-carried');
+      amr.fly();
+      amr.swing();
+      const how = [name, 'land'].find(window.AmrParts.ready);
+      if (how) start(ANSWER, how);
+      else { mine = null; amr.rest(); }
     }
     function stood([x, y]) {
       trip = null;
@@ -838,7 +862,7 @@
       stay();
       if (side && still < 8 && time - sideSince > 8000 && time > nextTurn && act(PASTIME, TURNED[side])) nextTurn = time + 45000;
       if (time > nextAlong && still < 25 && time - pressedAt > 25000 && lively() < .6 && act(PASTIME, ['folded', 'behind', 'lean', 'joined', 'shh', 'read-along'])) nextAlong = time + 60000;
-      const list = [[16, ['joined', 'behind', 'cuff']], [40, ['lean', 'folded']], [75, [night || hour >= 18 ? 'yawn' : 'stretch']], [120, [night ? 'doze' : hour < 11 ? 'coffee' : 'sit-read']], [170, ['watch', 'cuff', 'whistle']], [210, ['juggle']], [270, [night ? 'sneeze' : 'doze']], [350, ['knock', 'ask-me']]];
+      const list = [[16, ['overhead', 'joined', 'behind', 'cuff']], [40, ['lean', 'folded']], [75, [night || hour >= 18 ? 'yawn' : 'stretch']], [120, [night ? 'doze' : hour < 11 ? 'coffee' : 'sit-read']], [170, ['watch', 'cuff', 'whistle']], [210, ['juggle']], [270, [night ? 'sneeze' : 'doze']], [350, ['knock', 'ask-me']]];
       const [after, names] = list[pastime] || [Infinity];
       if (still < after || !act(PASTIME, names)) return;
       pastime++;

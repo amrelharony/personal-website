@@ -489,6 +489,7 @@
       lean: (x, y) => amr?.lean(x, y),
       ride: speed => amr?.ride(speed),
       swing: angle => amr?.swing(angle),
+      fly: (name, at) => amr?.fly(name, at),
       walk: (far, move, how) => amr ? amr.walk(far, move, how) : Promise.resolve(false),
       get walks() { return !!amr?.walks; },
       point: (x, y) => amr?.point(x, y),
@@ -620,6 +621,7 @@
       const options = { signal: listeners.signal, passive: true, capture: true };
       amr.look(event.clientX, event.clientY);
       amr.nudge('dip', 1);
+      window.AmrParts?.bring(['lifted']);
       hold = { listeners, active: false, since: now() };
       later('parts', 120, () => { if (hold) call(); });         // a short tap opens the chat, which brings the large pictures
       later('hold', 220, () => {
@@ -657,6 +659,7 @@
       if (event.pointerType !== 'mouse' || event.buttons || quiet()) return;
       amr.nudge('notice', 1);
       call();
+      window.AmrParts?.bring(['lifted']);                      // perhaps he is picked up now
       loadParts({ fine: true, all: false });      // the chat may be next
       later('hover', 110, invite);
     }
