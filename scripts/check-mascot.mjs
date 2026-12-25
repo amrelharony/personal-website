@@ -306,6 +306,17 @@ test("every reaction is complete and runs from beginning to end", async () => {
   assert.deepEqual(behind, atVisitor, "He looks away from the chat");
   assert.deepEqual(above, atVisitor, "He looks away from the chat");
   assert.notDeepEqual(into, atVisitor, "He looks at the conversation");
+  // Whoever keeps him still in the middle of a movement still sees his whole face.
+  for (const busy of [amr => amr.move("notice", 1), amr => amr.hurry(2), () => {}]) {
+    const amr = figure();
+    amr.aim(REST);
+    for (let time = 0; time < 800; time += 8) { amr.look(1, 1, .5, .3, [1, 0]); amr.step(8); }
+    busy(amr);
+    amr.jump();
+    const eyes = [];
+    amr.draw(standIn({ createLinearGradient: gradient, createRadialGradient: gradient, translate: (...to) => eyes.push(...to), setTransform: (...to) => eyes.push(...to), drawImage: (_, ...to) => eyes.push(...to), ellipse: (...to) => eyes.push(...to), arc: (...to) => eyes.push(...to) }), VIEW, 120, 144, false);
+    assert(eyes.length && eyes.every(at => Math.abs(at) < 5000), "His eyes fly away when he stops");
+  }
   // His lids go down before his head does.
   const [ahead, lower] = [0, .24].map(down => {
     const amr = figure();
@@ -350,7 +361,7 @@ test("the site only asks for reactions he knows", () => {
   for (const [, name] of rest.matchAll(/(?:\? |: |\d, )'([a-z][a-z-]*)'/g)) if (!["left", "right"].includes(name)) asked.add(name);
   assert(asked.size > 110);
   for (const name of asked) assert(parts.reactions[name] || parts.sheets[name], "The site asks for the unknown reaction " + name);
-  const silent = Object.keys(parts.reactions).filter(name => !asked.has(name) && !["rest", "beside", "talk"].includes(name));
+  const silent = Object.keys(parts.reactions).filter(name => !asked.has(name) && !["rest", "beside"].includes(name));
   assert.deepEqual(silent, [], "Nobody ever sees these reactions");
 });
 

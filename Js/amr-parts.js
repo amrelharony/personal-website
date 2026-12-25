@@ -1528,7 +1528,8 @@
       jump() {
         const now = time;
         still = true;
-        time = shift = aside = above = blinks = 0;
+        time = shift = aside = above = blinks = awakeUntil = 0;
+        pace = tempo = 1;                       // at double speed these steps would be too long for his springs
         gaze = glance = [0, 0];
         wish = { at: null, last: -1e9 }; glimpse.until = 0; follows = false;
         nextShift = nextGlance = Infinity;
