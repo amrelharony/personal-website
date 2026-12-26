@@ -1145,7 +1145,7 @@
           if (window._game) window._game.unlock('networking_event');
         }
       } else {
-        statusBox.innerHTML = `<span style="opacity:.5">You're here — avatars appear when others visit</span>`;
+        statusBox.textContent = "You're here — avatars appear when others visit";
         statusBox.classList.add('visible');
       }
 

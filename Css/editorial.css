@@ -918,6 +918,7 @@
   #app .author-hero .profile-nav a { font-family:system-ui,sans-serif }
   html body :is(#weatherTemp,#stxt,#visitorCount,#streakCount,#xpText,#xpLevel,.mp-nick-label,.blog-inline-tag),
   html body .blog-inline-post > div:nth-child(3) { color:var(--sub)!important; font-size:12px!important; opacity:1 }
-  html body #mpStatus.visible { font-size:12px; color:var(--accent); opacity:1 }
+  html body .mp-bar, html body #mpStatus { transition-property:max-height }
+  html body #mpStatus.visible { font-size:12px; color:var(--accent); opacity:1; max-height:none; text-align:center }
   html body .blog-inline-tag, html body #xpLevel { background:var(--wash)!important; color:var(--accent)!important }
 }
