@@ -531,7 +531,8 @@
     try { visit = JSON.parse(saved('sessionStorage', 'amr-visit-v1')); } catch {}
     const appear = () => host.classList.remove('amr-outside');
     if (!quiet() && !slow()) {
-      if (!visit || visit.rides) host.classList.add('amr-outside');
+      // Keep the small poster in place while the articulated figure loads.
+      if (visit?.rides) host.classList.add('amr-outside');
       if (visit?.at) host.style.setProperty('--amr-shift', visit.at + 'px');
     }
 
@@ -555,9 +556,10 @@
           later('more', 9000, () => { if (live()) loadParts(); });
         });
       };
-      if (document.readyState !== 'complete') window.addEventListener('load', () => later('wake', 60, start), { once: true, signal: abort.signal });
-      else if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 1200 });
-      else later('wake', 300, start);
+      // A first visit can be a short read. Start earlier on intent or saved tilt.
+      const schedule = () => { if (!amr.awake) later('wake', decision === 'on' || visit ? 60 : 5500, start); };
+      if (document.readyState !== 'complete') window.addEventListener('load', schedule, { once: true, signal: abort.signal });
+      else schedule();
     }
     // Somebody wants something from him: wake him if he sleeps, and get all his pictures.
     function call() {
@@ -650,6 +652,7 @@
     // ---- how the phone is held
     function syncMotion() {
       if (decision === 'on' && live() && motionAvailable()) {
+        if (!sensors) early();
         sensors ||= followDevice(lean('phone'), name => {
           if (now() - lastScroll < 480 || amr.playing && !['pickup', 'pickup-again', 'shake'].includes(name)) return;
           mind?.answer([MOVED[name] || (++sweeps % 4 ? 'balance' : 'slip')]);
@@ -719,6 +722,14 @@
       amr.play(TOUCHES.label[times % TOUCHES.label.length], 1);
     }, { signal: abort.signal });
     host.addEventListener('pointerdown', onDown, opts);
+    const early = () => {
+      if (live() && !quiet() && !slow() && !amr.awake) {
+        clearTimeout(timers.wake);
+        rise({ all: false }).then(ready => { if (ready && live()) begin(700); });
+      }
+    };
+    host.addEventListener('pointerenter', early, opts);
+    host.addEventListener('focus', early, opts);
     host.addEventListener('click', e => {
       if (e.detail && now() < releaseUntil) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, { capture: true, signal: abort.signal });
