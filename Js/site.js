@@ -347,7 +347,7 @@ window._showPeripherals=_showPeripherals;
 // Keyboard help is available via ? and the command palette.
 
 // ═══ PROXIMITY-GATED CONTACT ═══
-let contactRevealed=false,isNearby=false;
+let contactRevealed=false;
 function revealContact(){
     if(contactRevealed)return;contactRevealed=true;
     const secret=document.getElementById('contactSecret'),hint=document.getElementById('shakeHint'),deskHint=document.getElementById('deskHint'),bar=document.getElementById('shakeBar');
@@ -359,19 +359,34 @@ function revealContact(){
     if(D&&!reducedMotion){secret.querySelectorAll('.si').forEach(el=>{el.addEventListener('mousemove',e=>{const r=el.getBoundingClientRect();el.style.transform=`translate(${(e.clientX-(r.left+r.width/2))*.35}px,${(e.clientY-(r.top+r.height/2))*.35}px)`;});el.addEventListener('mouseleave',()=>{el.style.transition='transform .5s cubic-bezier(.16,1,.3,1),color .3s';el.style.transform='';setTimeout(()=>el.style.transition='color .3s,transform .3s cubic-bezier(.16,1,.3,1)',.5e3);});});}
     setTimeout(()=>{[hint,deskHint].forEach(h=>{if(h){h.style.opacity='0';setTimeout(()=>h.style.display='none',400);}});},3000);
 }
-function enableNearbyHints(){isNearby=true;if(isMobile)initShake();}
 if(!isMobile){const dh=document.getElementById('deskHint');if(dh)dh.style.display='block';}
-if(params.has('s')){setTimeout(()=>revealContact(),3500);}else{
-    const CAIRO_LAT=30.0444,CAIRO_LNG=31.2357,RADIUS_KM=25;
-    function haversineKm(lat1,lon1,lat2,lon2){const R=6371,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
-    if(location.protocol==='https:'){_fetchT('https://ipapi.co/json/',null,6000).then(r=>{if(!r.ok)throw 0;return r.json();}).then(data=>{if(data.latitude){window._visitorLoc={lat:data.latitude,lng:data.longitude,city:data.city||'',country:data.country_name||'',continent:data.continent_code||''};const dist=haversineKm(data.latitude,data.longitude,CAIRO_LAT,CAIRO_LNG);if(dist<=RADIUS_KM)enableNearbyHints();}_recordSiteVisit(data);}).catch(()=>{_recordSiteVisit(null);});}else{_recordSiteVisit(null);}
+if(params.has('s')){setTimeout(()=>revealContact(),3500);}else{loadVisitorRegion();}
+
+async function loadVisitorRegion() {
+    let region = null;
+    if (location.protocol === 'https:' && (window._sb || isMobile)) {
+        try {
+            const response = await _fetchT('/api/visitor-region', {
+                mode: 'same-origin', credentials: 'omit', redirect: 'error',
+                cache: 'no-store', referrerPolicy: 'no-referrer'
+            }, 3500);
+            if (response.ok) region = await response.json();
+        } catch { /* The globe and contact hints are optional. */ }
+    }
+    if (Number.isInteger(region?.lat) && Number.isInteger(region?.lng)) {
+        window._visitorLoc = { lat: region.lat, lng: region.lng };
+    }
+    if (isMobile && region?.nearby === true) initShake();
+    _recordSiteVisit(region);
 }
 
 // ═══ SITE VISIT RECORDER (Supabase) ═══
 function _recordSiteVisit(geoData) {
-  if (sessionStorage.getItem('_sv_recorded')) return;
   if (!window._sb) return;
-  sessionStorage.setItem('_sv_recorded', '1');
+  try {
+    if (sessionStorage.getItem('_sv_recorded')) return;
+    sessionStorage.setItem('_sv_recorded', '1');
+  } catch { return; }
   const sid = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
   window._visitSessionId = sid;
   const ua = navigator.userAgent || '';
@@ -390,11 +405,10 @@ function _recordSiteVisit(geoData) {
   else if (/Mobi|Android|iPhone/i.test(ua)) device = 'Mobile';
   const row = {
     session_id: sid,
-    lat: geoData?.latitude ?? null,
-    lng: geoData?.longitude ?? null,
+    lat: window._visitorLoc?.lat ?? null,
+    lng: window._visitorLoc?.lng ?? null,
     city: geoData?.city ?? null,
-    country: geoData?.country_name ?? null,
-    continent: geoData?.continent_code ?? null,
+    country: geoData?.country ?? null,
     device, browser, os,
     screen_w: screen.width, screen_h: screen.height,
     referrer: document.referrer || null,
@@ -408,6 +422,8 @@ function initShake() {
     const REQUIRED_SHAKES = 2;
     const SHAKE_WINDOW = 3000;
     const hint = document.getElementById('shakeHint');
+    if (!hint) return;
+    const initialHint = hint.innerHTML;
     const bar = document.getElementById('shakeBar');
     const fill = document.getElementById('shakeFill');
     let shakeCount = 0;
@@ -461,7 +477,17 @@ function initShake() {
     function syncShake(){
         const active=pageTilt && !!window.DeviceMotionEvent && !contactRevealed;
         if (active) window.addEventListener('devicemotion',handleMotion);
-        else window.removeEventListener('devicemotion',handleMotion);
+        else {
+            window.removeEventListener('devicemotion',handleMotion);
+            if (!contactRevealed) {
+                shakeCount = lastSample = lastShakeTime = 0;
+                lastX = lastY = lastZ = null;
+                hint.classList.remove('shaking');
+                hint.innerHTML = initialHint;
+                if (bar) bar.classList.remove('active');
+                if (fill) fill.style.width = '0%';
+            }
+        }
         if (hint && !contactRevealed) hint.style.display=active?'block':'none';
     }
     window.addEventListener('amr:tilt',syncShake);

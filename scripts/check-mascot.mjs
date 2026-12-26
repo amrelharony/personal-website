@@ -92,7 +92,7 @@ test("he talks as calmly as people do", () => {
 
 test("nothing in the chat is generated or sent anywhere", () => {
   for (const name of ["Js/mascot-assistant.js", "Js/amr-answers.js"]) assert.doesNotMatch(read(name), /\bfetch\(|\bimport\(|XMLHttpRequest|\/api\/|getUserMedia|SpeechRecognition|<(?:textarea|input|form)\b/, name);
-  assert.deepEqual(readdirSync(file("api")), ["db-keepalive.js", "outcomes.js"]);
+  assert.deepEqual(readdirSync(file("api")), ["db-keepalive.js", "outcomes.js", "visitor-region.js"]);
 });
 
 test("gyro distinguishes all axes, rejects noise, ignores the return and remaps landscape", () => {
