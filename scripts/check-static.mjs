@@ -187,7 +187,7 @@ const titles = new Set();
 const descriptions = new Set();
 const vercelRoutes = JSON.parse(read('vercel.json')).rewrites;
 const tabs = ['books', 'speaking', 'mentoring'];
-const pages = ['', ...tabs, 'ar', 'agentic-banking', 'speaker-kit'];
+const pages = ['', ...tabs, 'ar', 'agentic-banking', 'speaker-kit', 'agile-at-work-vol-2'];
 for (const path of pages) {
   const address = site + path;
   urls.add(address);
@@ -291,6 +291,7 @@ for (const path of pages) {
     const cards = Array.from(source.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g), match => match[0]);
     for (const [bookId, title, asin] of [
       ['https://agile.amrelharony.com/book#book','https://agile.amrelharony.com/book', 'B0HWR9FNDK'],
+      [library+'the-bilingual-executive/#book','The Bilingual Executive', 'B0GKWZKFXC'],
       [library+'human-ai/#book','Leading Human–AI Teams', 'B0HX13K5TC'],
     ]) {
       const amazon = 'https://www.amazon.com/dp/'+asin;

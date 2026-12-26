@@ -16,7 +16,7 @@ window.AmrAnswers = (() => {
     // ---------------------------------------------------------------- about him
     who: {
       ask: 'Who is Amr Elharony?', pose: 'me',
-      answer: 'I’m **Amr Elharony**, a fintech author, speaker and mentor in Cairo. I work as a Scrum Master at Banque Misr.\nI write The Bilingual Executive and Agile at Work, and I host the Fintech Bilinguals podcast.',
+      answer: 'I’m **Amr Elharony**, a fintech author, speaker and mentor in Cairo. I work as a Scrum Master at Banque Misr. As of December 2026, I have **12+ years in banking**, including internships, and **2,300+ mentoring minutes** on ADPList.\nI write The Bilingual Executive and Agile at Work, and I host the Fintech Bilinguals podcast.',
       links: [['See my career', '/#secJourney'], ['LinkedIn', linkedin]],
     },
     work: {
@@ -102,8 +102,8 @@ window.AmrAnswers = (() => {
     },
     invite: {
       ask: 'How can I invite you to speak?', pose: 'meet',
-      answer: 'Send me a message on LinkedIn with:\n1. the date, and the place or online format\n2. who will be in the room\n3. one question you want them to be able to answer when they leave',
-      links: [['Message me on LinkedIn', linkedin], ['Before you write', '/speaking#invite']],
+      answer: 'Draft an email on the Speaking page or send me a LinkedIn message with:\n1. the date, and the place or online format\n2. who will be in the room\n3. one question you want them to be able to answer when they leave',
+      links: [['Message me on LinkedIn', linkedin], ['Draft an invitation', '/speaking#invite']],
     },
     kit: {
       ask: 'Where can I find your bio and photo?', pose: 'after-you',
@@ -129,7 +129,7 @@ window.AmrAnswers = (() => {
     },
     mentoring: {
       ask: 'How can I book a mentoring session?', pose: 'watch',
-      answer: 'Choose a time on **ADPList**, or book a free 30-minute call on **Calendly**.',
+      answer: 'For career mentoring, see available sessions and lengths on **ADPList**. To discuss one team decision, book a free 30-minute strategy call on **Calendly**.',
       links: [['ADPList', adplist], ['Calendly', calendly]],
     },
     interview: {

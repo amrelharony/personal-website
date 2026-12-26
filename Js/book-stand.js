@@ -6,10 +6,19 @@ const figure = document.getElementById('book-stand'), view = figure.querySelecto
 const button = id => document.querySelector(`[data-book-open="${id}"]`);
 
 whenNear(figure, async () => {
+  await new Promise(resolve => {
+    const signal = new AbortController();
+    const ready = () => { signal.abort(); resolve(); };
+    for (const kind of ['pointerenter','pointerdown','focusin']) {
+      figure.addEventListener(kind, ready, { signal:signal.signal, passive:true });
+    }
+    if (figure.matches(':hover, :focus-within')) ready();
+  });
   const canvas = document.createElement('canvas');
   const { createStand } = await import('./book-stand-3d.js');
   const scene = await createStand(canvas, { theme: theme() });
   const host = hostScene(figure, view, canvas, scene, scene.enter);
+  figure.querySelector('figcaption').textContent = 'Pick a book to look inside.';
   const point = id => { view.style.cursor = id ? 'pointer' : ''; if (scene.point(id)) host.wake(); };
   host.on(view, 'pointermove', e => { if (e.pointerType !== 'touch') point(scene.hit(...host.place(e))); });
   host.on(view, 'pointerleave', () => point());

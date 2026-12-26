@@ -163,7 +163,7 @@
   .profile-nav a:first-child, .wrap .actions .cta { background: var(--accent); border-color: var(--accent); color: var(--bg) }
   .profile-nav a:hover, .wrap .actions .cta:hover { border-color: var(--accent); text-decoration: none; box-shadow: 0 4px 14px var(--glowS) }
   .profile-nav a span { font-size: 1.2em; line-height: 1 }
-  #app .imp { display: flex; justify-content: start; gap: 0; align-items: center; margin: 36px 0 0 }
+  #app .imp { display: flex; justify-content: start; gap: 0; align-items: flex-start; margin: 36px 0 0 }
   .imp-item { text-align: start; min-width: 0 }
   .imp-item + .imp-item { margin-inline-start: clamp(14px, 2.3vw, 34px); padding-inline-start: clamp(14px, 2.3vw, 34px); border-inline-start: 1px solid var(--border) }
   .imp-num { font: 400 clamp(25px, 3vw, 34px)/1 var(--reading); letter-spacing: -.03em; color: var(--text) }
@@ -302,6 +302,9 @@
   .wrap .book-stand { margin: 26px 0 0; min-width: 0 }
   .book-stand[hidden] { display: none }
   .stand-view { aspect-ratio: 1.3; touch-action: pan-y }
+  .stand-covers { display:grid; height:100%; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:12px; padding:5% 11%; background:var(--wash); border-radius:16px }
+  .stand-covers img { display:block; width:100%; height:100%; min-height:0; min-width:0; object-fit:contain; filter:drop-shadow(1px 4px 4px #102f3526) }
+  .stand-view:has(.stand-covers) { display:grid; grid-template-rows:minmax(0,1fr); overflow:hidden }
   .stand-view canvas { width: 100%; height: 100%; display: block }
   .book-stand figcaption { font: 400 14px/1.4 var(--ui); color: var(--sub); text-align: center }
   @media (min-width: 640px) {
@@ -714,7 +717,7 @@
   }
   #app #challenges .challenge-hud-text { font: 500 14px var(--ui); letter-spacing: 0; text-transform: none; max-width: none }
   .zen-mode #app #challenges .challenge-hud { display: none !important }
-  #app :is(.visitor-count, .xp-footer, .streak) { opacity: .85; color: var(--sub) }
+  #app :is(.visitor-count, .xp-footer, .streak) { opacity: 1; color: var(--sub) }
   #app .xp-footer { min-height: 44px }
   #app .visitor-count { font-size: 12px }
   #app :is(.tc-nav,.tc-arrow,.tc-counter) { color: var(--text) }
@@ -897,3 +900,24 @@
 @keyframes next-page { from { opacity: 0 } }
 @keyframes medal-turn { 30% { transform: perspective(260px) rotateY(-38deg) scale(1.06) } 70% { transform: perspective(260px) rotateY(30deg) scale(1.06) } }
 @keyframes medal-shine { to { background-position: -30% 0 } }
+
+@media screen {
+  html body .blog-inline-post > div:first-child, html body .blog-inline-post time { color:var(--sub)!important; font-size:12px!important }
+  html body .blog-inline-post > div:first-child * { color:var(--sub)!important }
+  .wrap .solo .shelf { display:block; max-width:52rem }
+  .wrap .solo .art { max-width:24rem; margin-inline:auto }
+  [data-amr-network][dir=rtl] .ae-flyout nav a > svg:last-child { transform:scaleX(-1) }
+}
+@media screen and (max-width:760px) {
+  #app .author-hero #vpText { font-family:system-ui,sans-serif; min-block-size:5lh }
+  #app .author-hero .hn { font-family:Georgia,serif }
+}
+
+@media screen {
+  #app .author-hero #vpText, .wrap .intro .lead { font-family:system-ui,sans-serif }
+  #app .author-hero .profile-nav a { font-family:system-ui,sans-serif }
+  html body :is(#weatherTemp,#stxt,#visitorCount,#streakCount,#xpText,#xpLevel,.mp-nick-label,.blog-inline-tag),
+  html body .blog-inline-post > div:nth-child(3) { color:var(--sub)!important; font-size:12px!important; opacity:1 }
+  html body #mpStatus.visible { font-size:12px; color:var(--accent); opacity:1 }
+  html body .blog-inline-tag, html body #xpLevel { background:var(--wash)!important; color:var(--accent)!important }
+}

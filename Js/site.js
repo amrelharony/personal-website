@@ -530,7 +530,7 @@ async function drawShareCard(c){
         const first=say('Amr ',70,186,`600 82px ${serif}`,'#102f35');
         say('Elharony',70+first,186,`italic 600 82px ${serif}`,'#006b61');
         say('Fintech author, speaker and mentor',74,240,`500 28px ${sans}`,'#506465');
-        [['12+','Years in banking'],['2,300+','Mentoring minutes'],['25','Speaking sessions']].forEach(([value,label],i)=>{
+        [['12+','Banking years incl. internships'],['2,300+','Mentoring minutes'],['25','Speaking sessions']].forEach(([value,label],i)=>{
             say(value,74+i*184,334,`600 42px ${serif}`,'#102f35');
             say(label,74+i*184,364,`400 18px ${sans}`,'#506465');
         });

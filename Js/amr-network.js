@@ -8,13 +8,24 @@
     ['agile','Agile Toolkit','Team tools and Agile at Work comics','https://agile.amrelharony.com/','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM17.5 14v7M14 17.5h7'],
     ['community','Fintech Bilinguals','Articles, podcast and community','https://fintechbilinguals.amrelharony.com/','M15 6v5a3 3 0 0 1-6 0V6a3 3 0 0 1 6 0M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6']
   ];
+  const arabic = document.documentElement.lang === 'ar';
+  if (arabic) {
+    const labels = [
+      ['الملف الشخصي','نبذة عن عمرو والمحاضرات والإرشاد المهني'],
+      ['سلسلة الكتب','القيادة المصرفية وفرق العمل مع الذكاء الاصطناعي'],
+      ['أدوات أجايل','أدوات الفرق والقصص المصورة'],
+      ['فينتك بايلينجوالز','المقالات والبودكاست والمجتمع']
+    ];
+    sites.forEach((entry,i)=>entry.splice(1,2,...labels[i]));
+    sites[0][3]+='ar';
+  }
   const logo = '<svg class="ae-sign" width="36" height="36" viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" rx="24" fill="var(--ae-ink,#fff)"/><path fill="var(--ae-paper,#000)" transform="translate(69.997441 127.439649)" d="M5.09375 -110.203125L37.546875 -116.1875L37.59375 -99.8125L21.765625 -96.890625L22.078125 -67.28125L36.40625 -69.921875L36.46875 -53.546875L22.125 -50.90625L22.4375 -20.515625L39.046875 -23.59375L39.25 -7.234375L6.03125 -1.109375ZM5.09375 -110.203125"/><path fill="#ffc509" stroke="#754d00" stroke-width="2" transform="translate(33.244912 141.0475)" d="M17.203125 -121.015625L41.8125 -125.171875L54.953125 -9.28125L37.234375 -6.28125L35.015625 -29.53125L21.390625 -27.234375L19.203125 -3.234375L0.8125 -0.140625ZM33.578125 -47.015625L30 -85.203125C29.695312 -88.972656 29.488281 -92.34375 29.375 -95.3125C29.269531 -98.28125 29.226562 -101.0625 29.25 -103.65625L28.578125 -103.546875C28.460938 -100.929688 28.265625 -98.109375 27.984375 -95.078125C27.710938 -92.046875 27.398438 -88.585938 27.046875 -84.703125L23.25 -45.265625ZM33.578125 -47.015625"/></svg>';
   const icon = path => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';
   const moon = icon('M20.6 13.2A9 9 0 0 1 10.8 3.4a8.7 8.7 0 1 0 9.8 9.8Z');
   const sun = icon('M16.2 12a4.2 4.2 0 1 1-8.4 0 4.2 4.2 0 0 1 8.4 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5');
   const selector = '[data-amr-network]';
   const root = document.documentElement;
-  const brand = '<a class="ae-brand" href="'+sites[0][3]+'" aria-label="Amr Elharony home">'+logo+'<span>Amr Elharony</span></a>';
+  const brand = arabic ? '<a class="ae-brand" href="'+sites[0][3]+'" aria-label="الصفحة الرئيسية لعمرو الحاروني">'+logo+'<span>عمرو الحاروني</span></a>' : '<a class="ae-brand" href="'+sites[0][3]+'" aria-label="Amr Elharony home">'+logo+'<span>Amr Elharony</span></a>';
   const dark = () => root.dataset.amrTheme === 'dark';
   // Keep explicit device mode distinguishable from a first visit. Otherwise
   // returning to another site would restore its older local light/dark choice.
@@ -45,8 +56,8 @@
     const next = dark() ? 'light' : 'dark';
     if (button.dataset.next === next) return;
     button.dataset.next=next;
-    button.setAttribute('aria-label','Switch to '+next+' mode');
-    button.title='Switch to '+next+' mode';
+    button.setAttribute('aria-label',arabic ? (dark() ? 'تفعيل المظهر الفاتح' : 'تفعيل المظهر الداكن') : 'Switch to '+next+' mode');
+    button.title=arabic ? (dark() ? 'تفعيل المظهر الفاتح' : 'تفعيل المظهر الداكن') : 'Switch to '+next+' mode';
     button.innerHTML=dark()?sun:moon;
   }
   function mount(host) {
@@ -64,13 +75,13 @@
         icon(path)+'<span><b>'+name+'</b><small>'+description+'</small></span>'+icon('M9 6l6 6-6 6'):name)+'</a>';
     }).join('');
     host.innerHTML='<div class="ae-bar">'+brand+
-      '<nav class="ae-links" aria-label="Amr Elharony sites">'+links(false)+'</nav>'+
+      '<nav class="ae-links" aria-label="' + (arabic ? 'مواقع عمرو الحاروني' : 'Amr Elharony sites') + '">'+links(false)+'</nav>'+
       '<button type="button" class="ae-theme"></button>'+
-      '<button type="button" class="ae-menu" aria-label="Sites menu" aria-haspopup="dialog" aria-expanded="false">'+
-        icon('M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3c-5 4-5 14 0 18 5-4 5-14 0-18')+'<span>Sites</span></button></div>'+
-      '<dialog class="ae-flyout" aria-label="Explore Amr’s sites"><div class="ae-row">'+brand+
-      '<button class="ae-close" type="button" aria-label="Close site menu" autofocus>'+icon('M6 6l12 12M18 6 6 18')+
-      '</button></div><nav aria-label="Amr Elharony sites">'+links(true)+'</nav></dialog>';
+      '<button type="button" class="ae-menu" aria-label="' + (arabic ? 'قائمة المواقع' : 'Sites menu') + '" aria-haspopup="dialog" aria-expanded="false">'+
+        icon('M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M3 12h18M12 3c-5 4-5 14 0 18 5-4 5-14 0-18')+'<span>' + (arabic ? 'المواقع' : 'Sites') + '</span></button></div>'+
+      '<dialog class="ae-flyout" aria-label="' + (arabic ? 'تصفح مواقع عمرو' : 'Explore Amr’s sites') + '"><div class="ae-row">'+brand+
+      '<button class="ae-close" type="button" aria-label="' + (arabic ? 'إغلاق قائمة المواقع' : 'Close site menu') + '" autofocus>'+icon('M6 6l12 12M18 6 6 18')+
+      '</button></div><nav aria-label="' + (arabic ? 'مواقع عمرو الحاروني' : 'Amr Elharony sites') + '">'+links(true)+'</nav></dialog>';
     const theme=host.querySelector('.ae-theme'),open=host.querySelector('.ae-menu'),dialog=host.querySelector('dialog');
     paint(theme);
     theme.addEventListener('click',()=>{

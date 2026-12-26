@@ -38,6 +38,7 @@
     { "source": "/mentoring.html", "destination": "/mentoring", "permanent": true },
     { "source": "/agentic-banking.html", "destination": "/agentic-banking", "permanent": true },
     { "source": "/speaker-kit.html", "destination": "/speaker-kit", "permanent": true },
+    { "source": "/agile-at-work-vol-2.html", "destination": "/agile-at-work-vol-2", "permanent": true },
     { "source": "/ar.html", "destination": "/ar", "permanent": true },
     { "source": "/", "has": [{ "type": "query", "key": "post", "value": "(?<slug>.+)" }], "destination": "https://fintechbilinguals.amrelharony.com/p/:slug", "permanent": true },
     { "source": "/", "has": [{ "type": "query", "key": "review", "value": "(?<token>.+)" }], "destination": "https://blog.amrelharony.com/review/:token", "permanent": true },
@@ -56,6 +57,7 @@
     { "source": "/mentoring", "destination": "/mentoring.html" },
     { "source": "/agentic-banking", "destination": "/agentic-banking.html" },
     { "source": "/speaker-kit", "destination": "/speaker-kit.html" },
+    { "source": "/agile-at-work-vol-2", "destination": "/agile-at-work-vol-2.html" },
     { "source": "/ar", "destination": "/ar.html" },
     { "source": "/", "destination": "/_index.html" }
   ],
