@@ -117,6 +117,9 @@
     if (large || !window.AmrSprite) return;
     small = window.AmrSprite.portrait(host);
     large = window.AmrSprite.portrait(find('.amr-stage'), { fine: true, above: 320 });        // from there his headphones come
+    // Reserve the final header while the poster is displayed. Swapping it for
+    // the canvas must not move either consent button under a finger.
+    panel.classList.add('amr-full');
     // Without a mouse there is less to look at, so there his other heads can wait. The quiet poses are for later as well.
     const him = large, mouse = matchMedia('(pointer: fine)').matches, roomy = matchMedia('(min-width: 761px)').matches;
     const parts = { fine: true, all: false, also: ['ways', 'more', 'quick', 'heads', 'things', ...mouse || roomy ? ['looks'] : [], ...roomy ? ['calm'] : []] };
@@ -124,7 +127,6 @@
     small.wake(parts);
     him.wake(parts).then(ready => {
       if (!ready || him !== large) return;
-      panel.classList.add('amr-full');
       faceChat();
       setTimeout(() => { if (him === large) window.AmrSprite.loadParts({ fine: true, all: false, also: ['calm', 'looks'] }); }, mouse ? 1200 : 5000);
     });
