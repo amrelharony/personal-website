@@ -48,10 +48,11 @@
      so much to the side and higher than his corner, but never outside of the screen. */
   translate: max(var(--amr-shift, 0px), 100px - 100vw) max(var(--amr-lift, 0px), 206px - 100vh);
   scale: calc(1 + .28 * var(--amr-near, 0));
-  transform-origin: 100% 100%;
-  transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), scale .18s ease-out;
+  transform-origin: 100% var(--amr-seat, 100%);
+  transition: transform-origin var(--amr-hop, 0s), translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1) var(--amr-wait, 0s), scale .18s ease-out;
 }
 .amr-hops { --amr-hop: .36s }
+.amr-gathers { --amr-wait: .1s }
 .amr-carried, .amr-carried * { cursor: grabbing }
 .amr-carried .amr-caption { opacity: 0 }
 /* On the way to another page he stays where he is instead of fading with the rest, see the end of Css/editorial.css.

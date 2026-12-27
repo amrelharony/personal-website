@@ -489,9 +489,9 @@
       lean: (x, y) => amr?.lean(x, y),
       ride: speed => amr?.ride(speed),
       swing: angle => amr?.swing(angle),
-      fly: (name, at) => amr?.fly(name, at),
+      fly: (name, at, ms) => amr?.fly(name, at, ms),
       walk: (far, move, how) => amr ? amr.walk(far, move, how) : Promise.resolve(false),
-      get walks() { return !!amr?.walks; },
+      walks: far => !!amr?.walks(far),
       point: (x, y) => amr?.point(x, y),
       nudge: (what, much) => amr?.nudge(what, much),
       enlarge: times => amr?.enlarge(times),
@@ -527,8 +527,8 @@
     // He leans when the phone is tilted, and when the visitor turns something on the page.
     const leans = { phone: [0, 0], page: [0, 0] };
     const lean = by => (x, y) => { leans[by] = [x, y]; amr.lean(leans.phone[0] + leans.page[0], leans.phone[1] + leans.page[1]); };
-    // On the first page of a visit he is outside and walks in when he can. When he left the last page on his skateboard, he is outside
-    // as well and comes in on it, and else he starts where he was. Js/amr-mind.js moves him from there.
+    // On the first page of a visit his small picture stands there at once. When he left the last page on his skateboard, he is outside
+    // and comes in on it, and else he starts where he was. Js/amr-mind.js moves him from there.
     let visit = null;
     try { visit = JSON.parse(saved('sessionStorage', 'amr-visit-v1')); } catch {}
     const appear = () => host.classList.remove('amr-outside');

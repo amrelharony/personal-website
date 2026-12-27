@@ -21,6 +21,7 @@
  *   mind.interest()                      the section the visitor cared for most: a name from TOPICS, or ''
  *   mind.carry(event)                    the visitor picks him up at this place, see Js/amr-sprite.js. False if that can't be now
  *   mind.follow(x, y)                    he is carried there, and with mind.drop() put down. There he stays for the rest of the visit
+ *                                        On the edge of a card he sits down
  *   mind.step(-96, 0)                    with the keys: so far to the side and up or down. Without numbers he goes back to his corner
  *   mind.stop()
  *   AmrMind.toss(button, figure)         a sheet of paper flies from the button into his hand */
@@ -162,6 +163,7 @@
     // from: the thing or the place that gives him something to catch.
     function act(level, names, field, from) {
       const time = now(), age = mine ? time - mine.at : Infinity, pause = level === REMARK ? 1500 - 1100 * lively() : ASIDE[side]?.includes(names[0]) ? 1200 : isTurned(names[0]) ? 7000 : 20000;
+      if (sits && level <= POINT) return false;            // who sits there in peace only gets up for an answer
       if (level < POINT && (amr.playing && !(level === REMARK && isTurned(amr.playing)) || time - movedAt < 250 || time - pressedAt < 900 || time - quietSince < pause)) return false;
       // He points at the next thing when the best part of his last answer is over.
       const over = level === POINT && mine?.level === ANSWER && age > 480 && mine.name !== 'walk' && !HELPS.has(mine.name);
@@ -178,6 +180,7 @@
     // Resolves to true at the end, or to false if something else came first.
     function start(level, name, field, from) {
       if (name === 'catch' && from) see(...middle(from.getBoundingClientRect()));
+      if (sits) getUp();
       host.classList.remove('amr-outside');
       freeze(level === POINT);
       clearTimeout(timers.next);
@@ -185,7 +188,7 @@
       visit.played = [...visit.played.filter(old => old !== name), name];
       save();
       // These go on until the visitor is done.
-      const goesOn = level >= FLIGHT || HELPS.has(name) || name === 'type' && field;
+      const goesOn = level >= FLIGHT || HELPS.has(name) || name === 'sits' || name === 'type' && field;
       const played = amr.play(name, goesOn ? Infinity : 1).then(ended => {
         if (mine === own) mine = null;
         if (level < FLIGHT && !LANDS.has(name)) quietSince = now();
@@ -248,35 +251,43 @@
     }
     // Near his corner he goes all the way back to it.
     const settled = (x, y) => Math.hypot(x, y) < 44 ? [0, 0] : fits([x, y]).map(Math.round);
+    // A few steps he walks, farther he runs, and for a long way he takes his skateboard.
+    const gait = far => ({ runs: Math.abs(far) > 150, board: Math.abs(far) > 520 });
     // He walks there, and the button moves along with him. Where he can't walk, or when something else comes first, he hops.
     // name: what moves, if it is not the button. how: see amr.walk() in Js/amr-parts.js.
-    async function go(to, { name, from = at, ...how } = {}) {
-      if (!amr.walks) return hop(to, name);
+    async function go(to, { name, from = at, ...how } = gait(to - at)) {
+      const far = to - from, side = far < 0 ? 'left' : 'right';
+      if (!amr.walks(far) && !(how.board && window.AmrParts.ready('skate'))) { bring(['steps-' + side]); return hop(to, name); }
+      if (sits) getUp();
       const own = mine = { name: 'walk', level: ANSWER, at: now() };
       if (!name) goal = to;
       host.classList.remove('amr-hops');
       const size = name ? 1 : box().width / host.offsetWidth;       // while the visitor reads on a phone he is smaller, and so are his steps
-      const arrived = await amr.walk((to - from) / size, gone => put(from + gone * size, name), how);
+      if (how.runs) bring(['runs']);
+      if (!name && far < 0) bring(['steps-right']);               // for the way back
+      const arrived = await amr.walk(far / size, gone => put(from + gone * size, name), how);
       if (mine === own) mine = null;
       if (!arrived && (name || goal === to)) hop(name ? 0 : to, name);
       return arrived;
     }
     function hop(to, name) {
       if (trip) return false;
+      const far = to - (name ? outside : at), side = far < 0 ? 'left' : 'right';
+      const aside = Math.abs(far) > 12 && !amr.playing && window.AmrParts.ready('steps-' + side);       // he gathers himself first
       if (!name) goal = to;
       host.classList.add('amr-hops');
+      host.classList.toggle('amr-gathers', aside);
       put(to, name);
-      amr.nudge('leap', 64);
+      if (aside) amr.fly('hop-' + side, 0, 600); else amr.nudge('leap', 64);
       return true;
     }
-    // On the first page of a visit he walks in from outside. When he left the page before on his skateboard, he comes in on it, and else
-    // he starts where he was on that page.
+    // When he left the page before on his skateboard, he comes in on it, or he walks in. Else he starts where he was on that page.
     async function arrive() {
       if (!host.classList.contains('amr-outside')) return makeRoom();
       const rolling = visit.rides;
       visit.rides = false;
-      await bring(rolling ? ['walk', 'skate'] : ['walk', 'heads']);
       const r = box(), out = middle(r)[0] < innerWidth / 2 ? -r.right - r.width * .12 : innerWidth - r.left + r.width * .12;      // from the side he is nearer to
+      await bring(rolling ? ['skate'] : [out > 0 ? 'steps-left' : 'steps-right', 'heads']);
       put(out, '--amr-walk');
       host.classList.remove('amr-outside');
       return go(0, { name: '--amr-walk', from: out, board: rolling, rolling });
@@ -303,7 +314,7 @@
         go(-leaving, { name: '--amr-walk', from: 0, board: true, leaving: true }).then(arrived => {
           if (!arrived) { leaving = 0; host.classList.remove('amr-rides'); }              // something else came first
         });
-      } else go(goal - 96);
+      } else go(goal - 96, {});
       later('room', 6000, stayHere);
       return true;
     }
@@ -327,14 +338,14 @@
     // below him lies over one, the name goes.
     // Resolves to false if something else came first.
     async function makeRoom() {
-      if (!free() || trip || cover()) return;
+      if (!free() || trip || sits || cover()) return;
       if (amr.playing === 'walk') return later('room', 250, makeRoom);
       const [x, y] = fits(home), corner = box().left - at;
       const next = [0, -96, -192, ...x < -96 ? [96, 192] : []].map(far => x + far).find(far => corner + far > 12 && !hides(host, [far, y], .3)) ?? x;
       nameAt([next, y]);
       if (y !== lift) { host.classList.add('amr-hops'); put(y, '--amr-lift'); return hop(next); }
       if (next === goal && next === at) return;
-      return amr.playing ? hop(next) : go(next, { board: Math.abs(next - at) > 200 });
+      return amr.playing ? hop(next) : go(next);
     }
 
     // ---------------------------------------------------------------- the visitor carries him
@@ -349,7 +360,8 @@
     let trip = null;
     function carry({ clientX, clientY, pointerType }) {
       if (leaving || !amr.awake) return false;
-      for (const timer of 'next land room stay title hover look cover back wobble'.split(' ')) clearTimeout(timers[timer]);
+      if (sits) { host.style.removeProperty('--amr-seat'); sits = null; }
+      for (const timer of 'next land room stay title hover look cover back wobble sit'.split(' ')) clearTimeout(timers[timer]);
       const from = [clientX, clientY, trip ? trip.to[0] : at, trip ? trip.to[1] : lift], running = !!trip, raised = pointerType === 'touch' ? 44 : RAISED;
       trip = { from, raised, room: limits(), to: [from[2], from[3] - raised], x: at + outside, y: lift, vx: trip?.vx || 0, vy: trip?.vy || 0, time: now(), fast: 0, calm: 0, put: 0 };
       if (outside) put(0, '--amr-walk');
@@ -360,10 +372,10 @@
       amr.glanceAway();
       lean(0, 0);
       freeze(false);
-      host.classList.remove('amr-hops', 'amr-outside');
+      host.classList.remove('amr-hops', 'amr-gathers', 'amr-outside');
       host.classList.add('amr-carried');
       if (pointerType === 'touch') come(.5);
-      bring(['lifted']);
+      bring(['lifted', 'whee-right', 'sits']);
       amr.fly();
       amr.swing(0);
       hangs('lifted', 'carried');
@@ -388,9 +400,11 @@
       trip.to = home;
       const far = Math.hypot(home[0] - trip.x, home[1] - trip.y);
       if (thrown > .09 && far > 90) {
-        trip.throws = { x: trip.x, y: trip.y, ms: clamp(380 + far * .85, 460, 740), high: 26 + far * .16, name: home[0] < trip.x - 40 ? 'fly-left' : 'fly-right' };
+        trip.throws = { x: trip.x, y: trip.y, ms: clamp(380 + far * .85, 460, 740), high: 26 + far * .16, name: 'fly-down' };
         amr.swing(0);
-        hangs('whee');
+        const aside = home[0] - trip.x, right = aside > 40 && window.AmrParts.ready('whee-right');
+        if (Math.abs(aside) > 40 && (right || aside < 0)) trip.throws.name = right ? 'fly-right' : 'fly-left';
+        hangs(right ? 'whee-right' : 'whee');
       }
       goal = home[0];
       trip.put = trip.time = now();
@@ -448,17 +462,57 @@
       nameAt(home);
       visit.home = home;
       save();
+      later('sit', 60, sit);
     }
     function step(x = 0, y = 0) {
       if (trip || leaving || !free()) return false;
+      if (sits) getUp();
       const [x0, y0] = fits(home), next = x || y ? fits([(Number.isFinite(goal) ? goal : x0) + x, y0 + y]).map(Math.round) : [0, 0];
       visit.home = home = next;
       save();
       later('room', 900, () => nameAt(home));
       stir(.1);
-      if (next[1] === lift) go(next[0], { board: Math.abs(next[0] - at) > 200 });
+      if (next[1] === lift) go(next[0]);
       else { host.classList.add('amr-hops'); put(next[1], '--amr-lift'); hop(next[0]); }
       return true;
+    }
+
+    // ---------------------------------------------------------------- he sits down
+
+    // Where the visitor puts him just over the edge of a card or a picture, he sits down on it and swings his legs, until the page
+    // moves or there is something to do. SEAT and SOLES: how far down they are in his picture.
+    const SEAT = .675, SOLES = .981;
+    let sits = null;                    // where he stands again when he gets up
+    function sit() {
+      const figure = host.querySelector('.amr-figure');
+      if (trip || sits || leaving || !lift || !figure || !free() || cover() || !window.AmrParts.ready('sits')) return;
+      if (amr.playing && !LANDS.has(amr.playing)) return later('sit', 500, sit);
+      // Near the pointer he is larger. The places are those without that, and he will grow from his seat.
+      const r = figure.getBoundingClientRect(), { bottom, width } = box(), [seat, soles] = [SEAT, SOLES].map(part => bottom - (bottom - r.top - r.height * part) * host.offsetWidth / width);
+      const edge = document.elementsFromPoint(middle(r)[0], soles).filter(el => !host.contains(el) && !el.contains(host)).map(el => [el, el.getBoundingClientRect()])
+        .find(([el, { top, width, height }]) => top > seat - 12 && top < soles + 4 && width > r.width * .8 && height > 24 && hasEdge(el))?.[1];
+      const down = edge ? edge.top - seat : 0;
+      if (!edge || lift + down > 0 || hides(host, [at, lift + down], .3)) return;
+      start(REMARK, 'sits').then(() => { if (sits) getUp(); });
+      sits = { lift };
+      host.classList.remove('amr-gathers');
+      host.classList.add('amr-hops');
+      host.style.setProperty('--amr-seat', (host.offsetHeight - bottom + seat).toFixed(1) + 'px');
+      put(lift + down, '--amr-lift');
+    }
+    // Can one see where it begins?
+    function hasEdge(el) {
+      if (/^(?:img|picture|video|canvas|iframe)$/i.test(el.tagName)) return true;
+      const { backgroundColor, backgroundImage, borderTopWidth, boxShadow } = getComputedStyle(el);
+      return backgroundImage !== 'none' || boxShadow !== 'none' || Number.parseFloat(borderTopWidth) > 0 || !/^transparent$|, 0\)$/.test(backgroundColor);
+    }
+    function getUp() {
+      const { lift } = sits;
+      sits = null;
+      host.classList.add('amr-hops');
+      host.style.removeProperty('--amr-seat');
+      put(lift, '--amr-lift');
+      later('sit', 3000, sit);
     }
 
     // ---------------------------------------------------------------- the page moves
@@ -478,7 +532,8 @@
       else { const next = step / Math.max(gap, 4) * 1000; speed += (next - speed) * (1 - Math.exp(-gap / (Math.abs(next) > Math.abs(speed) ? 40 : 70))); }
       way += step;
       stir(Math.min(.04, Math.abs(step) * .1));
-      if (!aloft) { aloft = true; bring(['wind', 'air']); }
+      if (sits) start(ANSWER, 'gets-up');
+      if (!aloft) { aloft = true; bring(['wind', 'air', 'runs']); }
       if (!free()) return;
       clearTimeout(timers.hover);
       clearTimeout(timers.title);
@@ -869,6 +924,7 @@
       if (mine.name === 'doze') { freeze(true); later('nap', 40000, () => freeze(false)); }
     }
     on(window, 'resize', () => {
+      if (sits) start(ANSWER, 'gets-up');
       later('room', 180, makeRoom);
       if (Math.abs(innerWidth - wide) < 80) return;
       wide = innerWidth;
@@ -928,7 +984,7 @@
     later('tick', 5000, tick);
     later('weather', 14000, weather);
     later('room', 5000, makeRoom);
-    bring(['walk', 'heads']);
+    bring(['steps-left', 'heads']);          // from his corner he can only go to the left
     return {
       welcome, answer, interest, carry, follow, drop, step,
       stop() {
@@ -939,8 +995,8 @@
         for (const timer of Object.values(timers)) clearTimeout(timer);
         freeze(false);
         lean(0, 0);
-        host.classList.remove('amr-outside', 'amr-hops', 'amr-carried');
-        for (const name of ['--amr-near', '--amr-walk']) host.style.removeProperty(name);
+        host.classList.remove('amr-outside', 'amr-hops', 'amr-gathers', 'amr-carried');
+        for (const name of ['--amr-near', '--amr-walk', '--amr-seat']) host.style.removeProperty(name);
         put(home[0]);
         save();
       },
