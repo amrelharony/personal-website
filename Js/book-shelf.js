@@ -40,7 +40,18 @@ if (arts.length) {
   const soon = () => new IntersectionObserver((entries, seen) => {
     if (!entries.some(e => e.isIntersecting)) return;
     seen.disconnect();
-    (window.requestIdleCallback || (fn => setTimeout(fn, 300)))(start, { timeout: 2500 });
+    // Keep a still cover or portrait until the reader interacts.
+    const target = arts[0].closest('.shelf, .book-shelf, section') || arts[0].parentElement;
+    const interested = () => {
+      target.removeEventListener('pointerenter', interested);
+      target.removeEventListener('focusin', interested);
+      target.removeEventListener('pointerdown', interested);
+      (window.requestIdleCallback || (fn => setTimeout(fn, 300)))(start, { timeout: 2500 });
+    };
+    target.addEventListener('pointerenter', interested);
+    target.addEventListener('focusin', interested);
+    target.addEventListener('pointerdown', interested, {passive:true});
+    if (target.matches(':hover, :focus-within')) interested();
   }, { rootMargin: '300px' }).observe(arts[0]);
   if (document.readyState === 'complete') soon(); else addEventListener('load', soon, { once: true });
 }

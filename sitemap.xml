@@ -3,14 +3,17 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://amrelharony.com/</loc>
+    <lastmod>2026-12-26</lastmod>
     <image:image><image:loc>https://amrelharony.com/Assets/profile.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://amrelharony.com/ar</loc>
+    <lastmod>2026-12-26</lastmod>
     <image:image><image:loc>https://amrelharony.com/Assets/profile.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://amrelharony.com/books</loc>
+    <lastmod>2026-12-26</lastmod>
     <image:image><image:loc>https://amrelharony.com/Assets/the-bilingual-executive.png</image:loc></image:image>
     <image:image><image:loc>https://amrelharony.com/Assets/leading-human-ai-teams.jpg</image:loc></image:image>
     <image:image><image:loc>https://amrelharony.com/Assets/agile-at-work.webp</image:loc></image:image>
@@ -18,6 +21,7 @@
   </url>
   <url>
     <loc>https://amrelharony.com/speaking</loc>
+    <lastmod>2026-12-26</lastmod>
     <image:image><image:loc>https://amrelharony.com/Assets/Confs/2026-itida.jpg</image:loc></image:image>
     <image:image><image:loc>https://amrelharony.com/Assets/Confs/2026-launchpad.jpg</image:loc></image:image>
     <image:image><image:loc>https://amrelharony.com/Assets/Confs/2026-techne.jpg</image:loc></image:image>
@@ -46,15 +50,22 @@
   </url>
   <url>
     <loc>https://amrelharony.com/mentoring</loc>
+    <lastmod>2026-12-26</lastmod>
     <image:image><image:loc>https://amrelharony.com/Assets/profile.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://amrelharony.com/agentic-banking</loc>
+    <lastmod>2026-12-26</lastmod>
     <image:image><image:loc>https://amrelharony.com/Assets/Confs/2026-devopsdays.jpg</image:loc></image:image>
   </url>
   <url>
     <loc>https://amrelharony.com/speaker-kit</loc>
+    <lastmod>2026-12-26</lastmod>
     <image:image><image:loc>https://amrelharony.com/Assets/profile.jpg</image:loc></image:image>
     <image:image><image:loc>https://amrelharony.com/Assets/Confs/2026-devopsdays.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://amrelharony.com/agile-at-work-vol-2</loc>
+    <lastmod>2026-12-26</lastmod>
   </url>
 </urlset>

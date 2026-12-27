@@ -129,6 +129,7 @@
         {
           "@type": "Book",
           "@id": "https://bilingualexecutive.amrelharony.com/the-bilingual-executive/#book",
+          "sameAs": "https://www.amazon.com/dp/B0GKWZKFXC",
           "name": "The Bilingual Executive: How to Build the Agile Bank and Survive the Fintech Tsunami",
           "author": {
             "@id": "https://amrelharony.com/#person"
@@ -201,7 +202,7 @@
           "author": {
             "@id": "https://amrelharony.com/#person"
           },
-          "url": "https://amrelharony.com/books#agile-volume-2",
+          "url": "https://amrelharony.com/agile-at-work-vol-2",
           "position": 2,
           "inLanguage": "en",
           "isPartOf": {
@@ -243,6 +244,7 @@
     <script src="/Js/amr-sprite.js" defer></script>
     <script src="/Js/amr-answers.js" defer></script>
     <script src="/Js/mascot-assistant.js" defer></script>
+    <script defer src="/Js/ae-outcomes.js"></script>
 </head>
 <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -286,9 +288,16 @@
             <h1>Books by <em>Amr Elharony</em></h1>
             <p class="lead">Follow a loan application through a bank, or take a comic about a Cairo team into your next retrospective.</p>
             <nav class="actions" aria-label="Choose a book series"><a class="cta" href="#the-bilingual-executive">The Bilingual Executive ↓</a><a href="#agile-at-work">Agile at Work ↓</a></nav>
-            <figure class="book-stand" id="book-stand" hidden>
-                <div class="stand-view" aria-hidden="true"></div>
-                <figcaption>Pick a book to look inside.</figcaption>
+            <figure class="book-stand" id="book-stand">
+                <div class="stand-view" aria-hidden="true">
+                  <div class="stand-covers">
+                    <img src="/Assets/books/bilingual-front-small.webp" alt="">
+                    <img src="/Assets/books/human-ai-front-small.webp" alt="">
+                    <img src="/Assets/books/agile-1-front-small.webp" alt="">
+                    <img src="/Assets/books/agile-2-front-small.webp" alt="">
+                  </div>
+                </div>
+                <figcaption>Choose a book below to explore it.</figcaption>
             </figure>
         </header>
         <section class="collection" id="the-bilingual-executive">
@@ -304,7 +313,8 @@
                     <p>Start here if a customer waits weeks for a decision that takes just a few minutes of work. Follow a loan application through the teams, data and approvals that determine its fate.</p>
                     <div class="actions"><a class="cta" href="https://bilingualexecutive.amrelharony.com/the-bilingual-executive/">Explore the 10 chapters ↗</a>
                     <a href="https://bilingualexecutive.amrelharony.com/assets/book_summary.pdf">21-page summary (PDF)</a>
-                    <button type="button" hidden class="book-action" aria-label="Open The Bilingual Executive in 3D" aria-haspopup="dialog" data-book-open="bilingual">Open in 3D</button></div>
+                    <a class="book-action" href="https://www.amazon.com/dp/B0GKWZKFXC" target="_blank" rel="noopener noreferrer" aria-label="View on Amazon ↗ · The Bilingual Executive (new tab)">View on Amazon ↗</a>
+                <button type="button" hidden class="book-action" aria-label="Open in 3D · The Bilingual Executive" aria-haspopup="dialog" data-book-open="bilingual">Open in 3D</button></div>
                 </div>
             </article>
             <article>
@@ -316,8 +326,8 @@
                     <p>Start here if your team is delegating work to AI. Follow a banking investigation from the instructions an agent receives to the evidence a reviewer needs before taking action.</p>
                     <div class="actions"><a class="cta" href="https://bilingualexecutive.amrelharony.com/human-ai/">Read all 13 chapters free ↗</a>
                     <span><a href="https://bilingualexecutive.amrelharony.com/human-ai/leading-human-ai-teams.epub">Free EPUB</a> · <a href="https://bilingualexecutive.amrelharony.com/human-ai/leading-human-ai-teams.pdf">Free PDF</a></span>
-                    <button type="button" hidden class="book-action" aria-label="Open Leading Human–AI Teams in 3D" aria-haspopup="dialog" data-book-open="human-ai">Open in 3D</button>
-                    <a class="book-action" href="https://www.amazon.com/dp/B0HX13K5TC" target="_blank" rel="noopener noreferrer" aria-label="Leading Human–AI Teams on Amazon, opens in a new tab">View on Amazon ↗</a></div>
+                    <button type="button" hidden class="book-action" aria-label="Open in 3D · Leading Human–AI Teams" aria-haspopup="dialog" data-book-open="human-ai">Open in 3D</button>
+                    <a class="book-action" href="https://www.amazon.com/dp/B0HX13K5TC" target="_blank" rel="noopener noreferrer" aria-label="View on Amazon ↗ · Leading Human–AI Teams (new tab)">View on Amazon ↗</a></div>
                 </div>
             </article>
         </div>
@@ -334,8 +344,8 @@
                         <p class="subtitle">26 Stories About Working Better Together</p>
                         <p>Has your daily standup turned into a status report? Start with one comic and let the team find the habit it wants to change.</p>
                         <div class="actions"><a class="cta" href="https://agile.amrelharony.com/book">Meet the team and browse the stories ↗</a><a href="https://agile.amrelharony.com/">Open the Agile Toolkit ↗</a>
-                        <button type="button" hidden class="book-action" aria-label="Open Agile at Work, Volume 1 in 3D" aria-haspopup="dialog" data-book-open="agile-1">Open in 3D</button>
-                        <a class="book-action" href="https://www.amazon.com/dp/B0HWR9FNDK" target="_blank" rel="noopener noreferrer" aria-label="Agile at Work, Volume 1 on Amazon, opens in a new tab">View on Amazon ↗</a></div>
+                        <button type="button" hidden class="book-action" aria-label="Open in 3D · Agile at Work, Volume 1" aria-haspopup="dialog" data-book-open="agile-1">Open in 3D</button>
+                        <a class="book-action" href="https://www.amazon.com/dp/B0HWR9FNDK" target="_blank" rel="noopener noreferrer" aria-label="View on Amazon ↗ · Agile at Work, Volume 1 (new tab)">View on Amazon ↗</a></div>
                     </div>
                 </article>
                 <article id="agile-volume-2">
@@ -345,8 +355,9 @@
                         <h3>Who Invited AI to the Standup?</h3>
                         <p class="subtitle">Agile at Work, Volume 2</p>
                         <p>An AI assistant joins the team. It can write a convincing summary of the meeting. Who checks that everyone actually agreed?</p>
+                        <p>Preview available. A separate Amazon listing for Volume 2 is unconfirmed. <a href="/agile-at-work-vol-2">Explore Volume 2 →</a></p>
                         <div class="actions"><a class="cta" href="#team-exercise">Try a 15-minute retrospective ↓</a>
-                        <button type="button" hidden class="book-action" aria-label="Open Agile at Work, Volume 2 in 3D" aria-haspopup="dialog" data-book-open="agile-2">Open in 3D</button></div>
+                        <button type="button" hidden class="book-action" aria-label="Open in 3D · Agile at Work, Volume 2" aria-haspopup="dialog" data-book-open="agile-2">Open in 3D</button></div>
                     </div>
                 </article>
             </div>
@@ -358,12 +369,13 @@
                     <li><strong>7 minutes.</strong> Compare the answers. Which words turned a suggestion into a commitment? Who needs to weigh in?</li>
                     <li><strong>5 minutes.</strong> Rewrite the note together. Name one person to confirm the decision before the team shares it.</li>
                 </ol>
-                <p><a href="https://agile.amrelharony.com/decision-log">Record the decision and its owner</a> or <a href="https://agile.amrelharony.com/comics">pick another weekly comic</a> for next time.</p>
+                <p><a href="https://agile.amrelharony.com/decision-log?exercise=standup&amp;from=books">Record the decision and its owner</a> or <a href="https://agile.amrelharony.com/comics">pick another weekly comic</a> for next time.</p>
             </aside>
         </section>
         <section>
             <p class="label">A reading guide for teams</p>
             <h2>What decision is in front of you?</h2>
+            <p>For a worked example, <a href="https://fintechbilinguals.amrelharony.com/review-capacity">calculate how many payment reviews a team can handle</a> and compare your assumptions with <a href="https://bilingualexecutive.amrelharony.com/human-ai/?chapter=8">Chapter 8</a>.</p>
             <div class="rows">
                 <article><h3>Our backlog keeps growing.</h3><p>Pick a delayed request. Mark each handoff, then separate the time people worked on it from the time it spent waiting. Compare your timeline with <a href="https://bilingualexecutive.amrelharony.com/human-ai/?chapter=2">The Velocity Trap Returns</a>.</p></article>
                 <article><h3>We’re choosing a first AI pilot.</h3><p>List one repeatable rule, one judgment call and one exception. Which of the three could an agent safely handle? Work through <a href="https://bilingualexecutive.amrelharony.com/human-ai/?chapter=3">Selecting Work for AI Agents</a>.</p></article>

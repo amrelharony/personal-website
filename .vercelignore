@@ -7,6 +7,7 @@ scripts/*
 !scripts/check-static.mjs
 !scripts/check-navigation.mjs
 !scripts/check-analytics.mjs
+!scripts/check-visitor-region.mjs
 !scripts/check-mascot.mjs
 !scripts/check-voip.mjs
 !scripts/check-review-plan.mjs
