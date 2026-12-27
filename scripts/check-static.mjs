@@ -279,16 +279,21 @@ for (const path of pages) {
         !person?.sameAs?.includes(library+'amr-elharony/') ||
         !graph.some(g=>g['@type']==='ProfilePage' && g.mainEntity?.['@id']===personId)) fail('Profile identity changed. Check résumé and book bylines.');
   }
+  if (!path || path==='books' || path==='agile-at-work-vol-2') {
+    const volumeTwo = graph.find(g=>g['@id']===site+'books#agile-volume-2');
+    const amazon = 'https://www.amazon.com/dp/B0HXZ32QM4';
+    const card = Array.from(source.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g), match => match[0])
+      .find(html=>html.includes('data-book-art="agile-2"'));
+    if (volumeTwo?.sameAs !== amazon || !card?.includes('href="'+amazon+'"') || card.includes('B0HWR9FNDK')) {
+      fail(file+' missing or mismatched Amazon edition for Agile at Work, Volume 2');
+    }
+  }
   if (!path || path==='books') {
     const company = 'https://eg.linkedin.com/company/fintech-bilinguals';
     const community = graph.find(g=>g['@id']==='https://fintechbilinguals.amrelharony.com/#community');
     if (!community?.sameAs?.includes(company) || community?.founder?.['@id']!==personId ||
         (!path && !source.includes('href="'+company+'"'))) fail(file+' missing company LinkedIn or founder');
     const agile = site+'books#agile-at-work';
-    // The Amazon series currently lists Volume 1. Keep each ASIN on its own card.
-    if (graph.find(g=>g['@id']===site+'books#agile-volume-2')?.sameAs === 'https://www.amazon.com/dp/B0HWR9FNDK') {
-      fail(file+' Volume 2 must not point to Volume 1');
-    }
     const cards = Array.from(source.matchAll(/<article\b[^>]*>[\s\S]*?<\/article>/g), match => match[0]);
     for (const [bookId, title, asin] of [
       ['https://agile.amrelharony.com/book#book','https://agile.amrelharony.com/book', 'B0HWR9FNDK'],
