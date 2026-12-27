@@ -64,7 +64,7 @@
       <button type="button" class="amr-motion">${icon('phone')}<span>Enable tilt</span></button>
       <button type="button" class="amr-still-switch"></button>
       <button type="button" class="amr-again">${icon('again')}Start over</button>
-      <small class="amr-gestures">Hold the Ask Amr label on the page to meet a little bird, or focus it and press Shift+Enter. Try holding his hand or shoes twice.</small>
+      <small class="amr-gestures">Drag Amr to put him anywhere on the page. With the keyboard, focus the Ask Amr label and press Shift with an arrow key, and Shift+Home brings him back. Hold the Ask Amr label on the page to meet a little bird, or focus it and press Shift+Enter. Try holding his hand or shoes twice.</small>
     </div>
     <div class="amr-feed" role="region" aria-label="Conversation" tabindex="0">
       <div class="amr-hello">
