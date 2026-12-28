@@ -1,5 +1,5 @@
 // Ask Amr, the chat. Visitors choose a question, and Amr gives the answer that stands in Js/amr-answers.js.
-// Nothing is typed or sent. Js/amr-sprite.js moves him, and this file only tells him what happens in the conversation.
+// The prepared questions stay local. A separate, optional online panel has its own input and consent.
 (() => {
   'use strict';
   if (!window.AmrAnswers || document.querySelector('.amr-launcher')) return;
@@ -273,10 +273,49 @@
       ([motion, stillSwitch, again].find(it => !it.hidden && !it.disabled) || more).focus();
     }
   }
+  function mountOnlineChat() {
+    feed.querySelector('ask-amr-chat')?.remove();
+    const chat = document.createElement('ask-amr-chat');
+    chat.setAttribute('data-ai', '');
+    chat.dataset.title = 'Amr Elharony';
+    chat.lang = document.documentElement.lang || 'en';
+    chat.addEventListener('focusin', () => { follows = false; });
+    // Both sizes of the existing portrait move together. Do not pass text
+    // into the portrait, the prepared conversation or its analytics.
+    const poses = new Map([
+      ['listening', 'listen'], ['speaking', 'talk'],
+      ['welcome', 'hello'], ['thinking', 'think'], ['explain', 'talk'],
+      ['point', 'there'], ['encourage', 'approve'], ['unsure', 'no-answer']
+    ]);
+    let active, onlineTurn;
+    chat.addEventListener('ask-amr-gesture', ({detail}) => {
+      if (detail === 'rest') {
+        if (onlineTurn !== told) return;
+        for (const amr of [large, small]) {
+          if (amr && amr.playing === active) amr.rest();
+        }
+        answering = 0;
+        active = null;
+        return;
+      }
+      if (!panel.open || window.AmrSprite?.still || navigator.connection?.saveData ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches || !poses.has(detail)) return;
+      active = best(poses.get(detail), detail === 'unsure' ? 'listen' : 'show');
+      onlineTurn = ++told;
+      answering = performance.now() + 4800;
+      clearTimeout(aimTimer);
+      clearTimeout(lookTimer);
+      const continuous = ['explain', 'thinking', 'listening', 'speaking'].includes(detail);
+      act(active, continuous ? undefined : 1);
+      schedulePeek();
+    });
+    feed.prepend(chat);
+  }
   function openChat() {
     if (panel.open) return;
     opener = document.activeElement;
     panel.showModal();
+    mountOnlineChat();
     document.documentElement.classList.add('amr-chat-open');
     launcher.setAttribute('aria-expanded', 'true');
     sprite?.setOpen(true);
@@ -291,7 +330,11 @@
       sprite.markOffered();
     }
     resizeChat();
-    showLast();
+    // Reopening starts at the online option. A new prepared answer resumes following.
+    if (window.customElements?.get('ask-amr-chat')) {
+      follows = false;
+      feed.scrollTop = 0;
+    } else showLast();
   }
   function closeChat() {
     if (!panel.open) return;
@@ -300,6 +343,7 @@
     clearTimeout(peekTimer);
     sendAmrHome();
     document.documentElement.classList.remove('amr-chat-open');
+    feed.querySelector('ask-amr-chat')?.remove();
     panel.close();
     sprite?.setOpen(false);
     sprite?.react('goodbye');
@@ -398,6 +442,7 @@
   allow.addEventListener('click',toggleMotion);
   again.addEventListener('click', () => {
     asked.clear();
+    mountOnlineChat();
     topic = null;
     markTopic();
     messages.replaceChildren();
