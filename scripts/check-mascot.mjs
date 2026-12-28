@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { getEventListeners } from "node:events";
 import { createContext, runInContext, runInNewContext } from "node:vm";
+import { gzipSync } from "node:zlib";
 
 const file = (path) => new URL("../" + path, import.meta.url);
 const read = (path) => readFileSync(file(path), "utf8");
 const script = read("Js/amr-sprite.js"), mind = read("Js/amr-mind.js");
-const parts = JSON.parse(read("Assets/amr-natural/parts.json"));
+// What most pages need, and beside it the packs: the pictures of a sheet that comes later. Here they are all together.
+const natural = (name) => JSON.parse(read("Assets/amr-natural/" + name)), parts = natural("parts.json"), packs = Object.fromEntries(Object.keys(parts.packs).map(name => [name, natural(name + ".json").bodies]));
+Object.assign(parts.bodies, ...Object.values(packs));
 // The page itself, as far as he needs it.
 const root = () => Object.assign(new EventTarget(), {
   dataset: {}, scrollHeight: 9000,
@@ -196,7 +199,7 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   const weigh = (list) => list.reduce((sum, name) => sum + statSync(file("Assets/amr-natural/" + name)).size, 0);
   // What moves him over the page comes in one size only: the side he goes to, his run when he needs it, the rest when somebody touches him.
   const one = parts.one.map(name => name + ".webp"), two = names.filter(name => !parts.one.includes(name));
-  const large = two.map(name => name + ".webp"), small = two.map(name => name + "-small.webp"), other = ["amr.webp", "paper.webp", "parts.json"];
+  const large = two.map(name => name + ".webp"), small = two.map(name => name + "-small.webp"), other = ["amr.webp", "paper.webp", "parts.json", ...Object.keys(packs).map(name => name + ".json")];
   assert.deepEqual(readdirSync(file("Assets/amr-natural/")).sort(), [...large, ...small, ...one, ...other].sort(), "A file is missing or not used");
   const early = ["core", "heads"], visit = ["core", "ways", "more", "whole-1", "whole-2", "heads", "quick", "looks", "things", "calm"], chat = ["core", "ways", "more", "quick", "heads", "things"];
   for (const side of ["left", "right"]) assert(weigh([...early.map(name => name + "-small.webp"), "steps-" + side + ".webp"]) < 195000, "What he needs for his first steps exceeds 195 kB");
@@ -209,6 +212,13 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   assert(weigh(["carry.webp", "carry-2.webp"]) < 520000, "The pictures for carrying him exceed 520 kB");
   assert(weigh(["steps-left.webp", "steps-right.webp", "runs.webp"]) < 360000, "The pictures for walking and running exceed 360 kB");
   assert(weigh(["amr.webp"]) < 12000, "The first picture on every page exceeds 12 kB");
+  // Every page reads the first file, so the pictures of a new row belong in a pack of their own.
+  assert(gzipSync(read("Assets/amr-natural/parts.json")).length < 95000, "What every page reads about his pictures exceeds 95 kB");
+  for (const [name, list] of Object.entries(parts.packs)) {
+    assert(sheets[name], "There is no sheet for the pack " + name);
+    assert.deepEqual(Object.keys(packs[name]), list, `The pack ${name} has other pictures than parts.json says`);
+    for (const body of list) assert.equal((bodies[body].whole || bodies[body].top).sheet, name, body + " lies in another sheet than its pack");
+  }
 
   const pictures = { legs, head, ...faces, ...Object.fromEntries(Object.entries(arms).flatMap(([name, arm]) => [[name, arm], [name + ", upper arm", arm.upper || arm]])),
     ...Object.fromEntries(Object.entries(bodies).map(([name, { top, whole }]) => [name + ", body", top || whole])),
@@ -241,6 +251,68 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   for (const mouth of Object.keys(speech)) assert(mouths[mouth] || ["teeth", "pause"].includes(mouth), "He can't speak without the mouth " + mouth);
 });
 
+// The engine that moves him, with his real data and a stand-in for WebGL. more: what else is in parts.json.
+function engine(gl, { clock = performance, more = {} } = {}) {
+  const win = {}, world = createContext({
+    window: win, document: { baseURI: "https://example.test/", createElement: () => ({ getContext: () => gl }), documentElement: root() }, navigator: {}, matchMedia: () => ({}), performance: clock, URL,
+    fetch: async (url) => { const name = new URL(url).pathname.split("/").at(-1), data = natural(name); if (name === "parts.json") Object.assign(data.reels, more.reels); return { ok: true, json: async () => data }; },
+    Image: class { width = 2048; height = 2048; async decode() {} }, Path2D: class {}, setTimeout,
+  });
+  runInContext("let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;", world);
+  runInContext(read("Js/amr-parts.js"), world);
+  return win.AmrParts;
+}
+
+test("what he seldom needs comes later, and makes room again", async () => {
+  // Eight pictures make a row. film: plays it once, and he stays in the last one.
+  const row = Array.from({ length: 8 }, (_, i) => ["drop-" + (i + 1), i * 100]), textures = new Set(), clock = { time: 1000, now: () => clock.time };
+  const gl = standIn({ canvas: standIn({ width: 0, height: 0 }), createBuffer: () => ({}), createTexture: () => { const made = {}; textures.add(made); return made; }, deleteTexture: (texture) => textures.delete(texture) });
+  const { load, bring, ready, has, read: next, figure, VIEW, REST } = engine(gl, { clock, more: { reels: { dropped: row } } }), context = standIn();
+  await load();
+  assert(has("lifted") && !ready("lifted"), "Nobody who only reads loads the pictures for carrying him");
+  const amr = figure(), run = (ms) => { for (let time = 0; time < ms; time += 8) amr.step(8); amr.draw(context, VIEW, 120, 144, false); };
+  amr.aim(next(REST, "film:dropped")[0]);
+  run(400);
+  assert(!amr.uses("carry"), "He shows a picture that isn't there");
+  await bring(["lifted"]);
+  assert(ready("lifted") && ready("whee") && !ready("sits"));
+
+  const at = () => amr.now;
+  amr.arrived();
+  amr.aim(REST);
+  run(800);
+  amr.aim(next(REST, "film:dropped")[0]);
+  const seen = [];
+  for (let time = 0; time < 2400; time += 8) { amr.step(8); if (seen.at(-1) !== at()) seen.push(at()); }
+  assert.deepEqual(seen.filter(name => name.startsWith("drop-")), row.map(([name]) => name).slice(-seen.filter(name => name.startsWith("drop-")).length), "The row is not in order");
+  assert(seen.filter(name => name.startsWith("drop-")).length > 5, "He leaves out pictures of the row: " + seen);
+  assert.equal(at(), "drop-8", "He stays in the last picture");
+  amr.aim(REST);
+  run(900);
+  assert.equal(at(), "pocket");
+  // A row that goes with a hand follows it softly.
+  amr.aim(next(REST, "pose:drop-1")[0]);
+  amr.follow("dropped", 0);
+  run(500);
+  amr.follow("dropped", 700);
+  run(48);
+  const early = at();
+  run(700);
+  assert(early !== "drop-8" && at() === "drop-8", "He jumps through the row");
+  amr.fly();
+
+  // The sheet he is in stays, and of the other packs the oldest go first. What he always needs is no pack.
+  await bring(["steps-left", "heads"]);
+  const before = textures.size;
+  clock.time += 30000;
+  run(8);
+  await bring(["runs"]);
+  assert(textures.size === before && ready("carry") && ready("runs"), "Nothing is ever given back");
+  assert(!ready("steps-left") && ready("heads") && ready("core"), "The wrong pictures go");
+  await bring(["steps-left"]);
+  assert(ready("steps-left"), "They come again");
+});
+
 test("every reaction is complete and runs from beginning to end", async () => {
   // His data and all his movements are real. The pictures are stand-ins, and WebGL only looks at the numbers it gets.
   const bound = {}, drawn = new Set();
@@ -256,14 +328,8 @@ test("every reaction is complete and runs from beginning to end", async () => {
       for (const knot of order.subarray(offset / 2, offset / 2 + count)) assert(Math.abs(knots[start + knot * 5]) + Math.abs(knots[start + knot * 5 + 1]) < 5000, "loses a part of him");
     },
   });
-  const gradient = () => ({ addColorStop() {} }), win = {}, context = standIn({ createLinearGradient: gradient, createRadialGradient: gradient });
-  const world = createContext({
-    window: win, document: { baseURI: "https://example.test/", createElement: () => ({ getContext: () => gl }), documentElement: root() }, navigator: {}, matchMedia: () => ({}), performance, URL,
-    fetch: async () => ({ ok: true, json: async () => parts }), Image: class { width = 2048; height = 2048; async decode() {} }, Path2D: class {},
-  });
-  runInContext("let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;", world);
-  runInContext(read("Js/amr-parts.js"), world);
-  const { load, bring, ready, read: next, figure, VIEW, REST, EXTRAS } = win.AmrParts;
+  const gradient = () => ({ addColorStop() {} }), context = standIn({ createLinearGradient: gradient, createRadialGradient: gradient });
+  const { load, bring, ready, read: next, figure, VIEW, REST, EXTRAS } = engine(gl);
   assert.equal(await load(), true);
   await bring(Object.keys(parts.sheets));
   await new Promise(setImmediate);

@@ -23,6 +23,9 @@
  *   air.webp, wind.webp, drag.webp    how he flies, how the page moves him, and how he pushes and pulls
  *   *-small.webp               the same in half the size, for the small figure. Some sheets have only one size, see one in parts.json
  *   parts.json                 where everything is, the joints, the net of the head, and the reactions
+ *   carry.json, runs.json …    the same for the pictures of one sheet that he seldom needs. They come together with the sheet: packs
+ *                              in parts.json says which pictures are in there. New rows of pictures belong into such a pack, so that
+ *                              nobody loads them before he uses them
  *
  *   await AmrParts.load({ fine: true })   true when he can move, false if the pictures or WebGL are missing.
  *                                         fine is the large size, and all: false leaves it at the first sheet
@@ -47,6 +50,7 @@
  *   amr.fly('fly-left', .5)               he flies as in this row of pictures, see reels in parts.json. .5 is half way. Without a name
  *                                         he does what the reaction says again. amr.fly('hop-left', 0, 600) goes through the
  *                                         row by itself, in so many ms
+ *   amr.follow('fly-left', .5)            the same, but he follows softly: for a row that goes with a hand, a slider or a speed
  *   amr.point(x, y)                       his finger follows a place on the screen while he points. Without a place it stops
  *   amr.nudge('nod', 1)                   one short movement on top of whatever he is doing
  *   amr.enlarge(1.3)                      the page shows him this much larger, so he is drawn sharper
@@ -58,6 +62,7 @@
  *   left:wave right:explain       a pose of an arm. 'hang' and, on the right, 'pocket' are the poses at rest
  *   pose:jump pose:write          a picture with both arms, or of the whole body. 'pose:none' brings him back
  *   reel:run-left                 after a pose: a row of pictures that repeats, see reels in parts.json
+ *   film:sits-down                a row of pictures once and in real time. He stays in the last one until the next pose comes
  *   arms:rest                     both arms and the body as at rest
  *   eyes:happy mouth:open         parts of the face. 'face' takes them away
  *   head:left                     his whole head turns: left, up, down, right, or a place in between, see turns in parts.json.
@@ -81,7 +86,7 @@
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
   const AXIS = 513, FLOOR = 1406;
   const STAND = { tilt: 0, yaw: 0, pitch: 0, gx: 0, gy: 0, brow: 0, lean: 0, twist: 0, sway: 0, crouch: 0, rise: 0, shrug: 0, bow: 0, groove: 0, giggle: 0, shiver: 0, sleep: 0, float: 0 };
-  const REST = { body: '', reel: '', left: 'hang', right: 'pocket', eyes: '', mouth: '', head: '', wear: '', fx: '', ...STAND };
+  const REST = { body: '', reel: '', once: false, left: 'hang', right: 'pocket', eyes: '', mouth: '', head: '', wear: '', fx: '', ...STAND };
   const HANGS = [8, .32];              // how he swings while the visitor carries him
   const SPRINGS = {                    // how fast each of them follows, and how much it swings
     tilt: [9, .72], yaw: [9, .85], pitch: [10, .8], gx: [30, 1], gy: [30, 1], brow: [17, .9], lean: [7, .78], twist: [7, .8], sway: [3.6, 1], crouch: [15, .6], rise: [9, .8],
@@ -92,6 +97,11 @@
   // main pose.
   // TALKING: while he speaks nothing goes faster than this. Quick hands and lips look hectic then.
   const BRISK = 2, AWAKE = 2, LATER = .74, TALKING = 1.2;
+  // What moves quickly first gathers itself, and swings a little past its goal. GATHER: how long a hand goes back before it goes far, in ms
+  // of his own clock, and BACK_BY: how fast its upper arm and its forearm do that. SECOND: so much later comes the second hand, when
+  // both do the same. CALM and SOFT: the damping of both, and SOFT lets a
+  // hand swing out in the air. These arms meet something and go straight there.
+  const GATHER = 48, BACK_BY = [2, 4.6], SECOND = 70, CALM = [.86, .8], SOFT = [.74, .62], MEETS = new Set(['clap', 'love', 'tips', 'heart', 'chin', 'fist']);
   const TURN = .245, NOD = .19;        // a whole turn of the head and a whole nod, in radians
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   // Motion is off for everyone who wants less of it, and for those who switched him to still, see keepStill() in Js/amr-sprite.js.
@@ -111,8 +121,12 @@
   // ---------------------------------------------------------------- the pictures
 
   let data, nets, poses, frames, letters;
-  const images = { small: {}, large: {} }, coming = {}, starts = {};
+  const images = { small: {}, large: {} }, coming = {}, starts = {}, seenAt = {};       // seenAt: when a sheet was last drawn
   const there = sheet => !!(images.small[sheet] || images.large[sheet]);
+  const pictureOf = body => body.whole || body.top;
+  // Where a picture of his body lies: also when its pack has not arrived yet, see packs in parts.json.
+  const packed = new Map(), sheetOf = name => data.bodies[name] ? pictureOf(data.bodies[name]).sheet : packed.get(name);
+  const here = name => !!data.bodies[name] && there(pictureOf(data.bodies[name]).sheet);
 
   function fetchSheet(size, name) {
     const one = data?.one.includes(name);             // this sheet has only one size
@@ -120,12 +134,41 @@
     return coming[size + name] ||= (async () => {
       const image = new Image();
       image.src = file(name + (size === 'small' && !one ? '-small' : '') + '.webp');
-      await image.decode();
+      await Promise.all([image.decode(), data?.packs[name] && unpack(name)]);
       images[size][name] = image;
+      seenAt[size + name] = performance.now();
       if (painter) painter.keep(size, name); else paint();
-      for (const arrived of mounted) arrived();
+      tidy();
+      for (const { arrived } of mounted) arrived();
       return true;
     })().catch(() => { delete coming[size + name]; return false; });
+  }
+  // A pack has the joints and the nets for one sheet, in a file beside it. It is worked out in small portions, so that the page stays smooth.
+  const unpack = name => coming['pack ' + name] ||= (async () => {
+    const answer = await fetch(file(name + '.json'));
+    if (!answer.ok) throw 0;
+    const made = [];
+    let start = performance.now();
+    for (const [body, its] of Object.entries((await answer.json()).bodies)) {
+      prepareBody(body, its, net => { made.push(net); return net; });
+      if (performance.now() - start > 6) { await new Promise(done => setTimeout(done)); start = performance.now(); }
+    }
+    arrange(made);
+  })().catch(error => { delete coming['pack ' + name]; throw error; });
+  // The graphics card keeps only so many pixels of the packs, which is a little more than those for walking and carrying him. The sheet that
+  // nobody has seen for the longest time goes first, and bring() gets it again.
+  const ROOM = 10e6, UNSEEN = 20000;
+  function tidy() {
+    const kept = Object.entries(images).flatMap(([size, all]) => Object.entries(all).filter(([name]) => data.packs[name]).map(([name, { width, height }]) => ({ size, name, pixels: width * height, at: seenAt[size + name] })));
+    let much = kept.reduce((sum, { pixels }) => sum + pixels, 0);
+    for (const { size, name, pixels, at } of kept.sort((a, b) => a.at - b.at)) {
+      if (much <= ROOM || performance.now() - at < UNSEEN) return;
+      if ([...mounted].some(({ uses }) => uses(name))) continue;
+      much -= pixels;
+      delete images[size][name];
+      delete coming[size + name];
+      painter?.forget(size, name);
+    }
   }
   function load({ fine = false, all = true } = {}) {
     const size = fine ? 'large' : 'small';
@@ -152,8 +195,9 @@
     let state = REST;
     for (const [, words] of data.reactions[name].steps) {
       state = read(state, words)[0];
-      const body = data.bodies[state.body], [lips] = data.mouths[state.mouth] || [];
-      for (const picture of [body && (body.whole || body.top), data.arms[state.left], data.arms[state.right], data.faces[data.eyes[state.eyes]], data.faces[lips], data.turns[state.head], data.wear[state.wear]]) if (picture) found.add(picture.sheet);
+      const [lips] = data.mouths[state.mouth] || [];
+      for (const body of [state.body, ...(data.reels[state.reel] || []).map(([name]) => name)]) if (body) found.add(sheetOf(body));
+      for (const picture of [data.arms[state.left], data.arms[state.right], data.faces[data.eyes[state.eyes]], data.faces[lips], data.turns[state.head], data.wear[state.wear]]) if (picture) found.add(picture.sheet);
     }
     return needs[name] = [...found];
   }
@@ -169,29 +213,10 @@
     data = json;
     letters = Object.entries(json.speech).flatMap(([mouth, { of, ms }]) => of.split(' ').map(l => [l, mouth, ms])).sort((a, b) => b[0].length - a[0].length);
     const all = [], add = made => { all.push(made); return made; };
-    nets = { legs: add(net(json.legs, 38)), arms: {}, bodies: {}, faces: {} }; poses = {}; frames = {};
+    for (const [sheet, names] of Object.entries(json.packs)) for (const name of names) packed.set(name, sheet);
+    nets = { legs: add(net(json.legs, 38)), arms: {}, bodies: {}, faces: {}, order: new Uint16Array(0) }; poses = {}; frames = {};
     prepareHead(add);
-    for (const [name, body] of Object.entries(json.bodies)) {
-      const joints = body.points = points(body.joints), made = nets.bodies[name] = add(net(body.top || body.whole, body.top ? 28 : 23));
-      const uses = BONES.map((_, i) => (i < 4 || i > 9 || body.arms.includes(i < 7 ? 'left' : 'right')) && !body.hidden?.includes(i));
-      made.skin = skin(made.knots, joints, uses, body.front || [], body.whole && body.head, body.looks);
-      if (body.far) made.under = add(behind(made, body, uses));
-      if (body.thing) made.thing = held(made, body.thing);
-      if (body.whole) {
-        const [, , roll, size, hx, hy] = body.head, c = cos(roll) / size, d = sin(roll) / size, { bone, share } = made.skin;
-        made.order = layers(made, body);
-        made.back = Float32Array.from({ length: made.knots.length / 4 }, (_, i) => {
-          const x = made.knots[i * 4] - hx, y = made.knots[i * 4 + 1] - hy;
-          return bone[i * 3 + 2] === HEAD ? share[i * 3 + 2] * behindFace(x * c + y * d, y * c - x * d) : 0;
-        });
-      }
-      if (body.hem) made.low = legs(made, body.hem);
-      frames[name] = frame(body);
-      for (const side of ['left', 'right']) if (body.arms.includes(side)) {
-        const chain = body.joints[side === 'left' ? 'armL' : 'armR'].map(([x, y]) => [side === 'left' ? x : 2 * AXIS - x, y]);
-        poses[name + ':' + side] = pose(chain, '', { like: body.like?.[side] || 'hang', first: body.late || POCKETS[name], ...body.reach?.[side] }, seat(chain[0], joints, side));
-      }
-    }
+    for (const [name, body] of Object.entries(json.bodies)) prepareBody(name, body, add);
     const standing = json.bodies.free.points;
     nets.legs.skin = skin(nets.legs.knots, standing, BONES.map((_, i) => i < 2 || i > 9), []);
     nets.legs.thigh = Float32Array.from({ length: nets.legs.knots.length / 4 }, (_, i) => ease(1130, 1040, nets.legs.knots[i * 4 + 1]));
@@ -202,10 +227,45 @@
       nets.arms[name].under = arm.upper && cut(arm.upper, 'upper');          // the upper arm behind the hand
     }
     nets.floor = add({ sheet: '', knots: Float32Array.of(-1, -1, -1, -1, 1, -1, 1, -1, -1, 1, -1, 1, 1, 1, 1, 1), order: [0, 1, 2, 2, 1, 3], first: 0 });
-    let count = 0;
-    for (const made of all) { made.first = count; count += made.order.length; }
-    nets.order = new Uint16Array(count);
-    for (const made of all) nets.order.set(made.order, made.first);
+    arrange(all);
+  }
+  // The triangles of all nets lie one after the other in one long list. These come at its end.
+  function arrange(more) {
+    let count = nets.order.length;
+    for (const made of more) { made.first = count; count += made.order.length; }
+    const order = new Uint16Array(count);
+    order.set(nets.order);
+    for (const made of more) order.set(made.order, made.first);
+    nets.order = order;
+    painter?.arrange();
+  }
+  // One picture of his body: its net, what holds it to the joints, and where these are.
+  function prepareBody(name, body, add) {
+    data.bodies[name] = body;
+    if (body.moved) {
+      const moved = body.moved = Float32Array.from({ length: data.head.knots.length / 3 * 2 }, (_, i) => (body.moved[i] || 0) / (body.looks ? 1 : 2));
+      // A whole picture whose head looks like one of the others has only the small rest written down.
+      if (body.looks) for (const [turn, share] of around(...body.looks, true)) nets.turns[turn].moved.forEach((v, i) => { moved[i] += share * v; });
+    }
+    const joints = body.points = points(body.joints), made = nets.bodies[name] = add(net(pictureOf(body), body.top ? 28 : 23));
+    const uses = BONES.map((_, i) => (i < 4 || i > 9 || body.arms.includes(i < 7 ? 'left' : 'right')) && !body.hidden?.includes(i));
+    made.skin = skin(made.knots, joints, uses, body.front || [], body.whole && body.head, body.looks);
+    if (body.far) made.under = add(behind(made, body, uses));
+    if (body.thing) made.thing = held(made, body.thing);
+    if (body.whole) {
+      const [, , roll, size, hx, hy] = body.head, c = cos(roll) / size, d = sin(roll) / size, { bone, share } = made.skin;
+      made.order = layers(made, body);
+      made.back = Float32Array.from({ length: made.knots.length / 4 }, (_, i) => {
+        const x = made.knots[i * 4] - hx, y = made.knots[i * 4 + 1] - hy;
+        return bone[i * 3 + 2] === HEAD ? share[i * 3 + 2] * behindFace(x * c + y * d, y * c - x * d) : 0;
+      });
+    }
+    if (body.hem) made.low = legs(made, body.hem);
+    frames[name] = frame(body);
+    for (const side of ['left', 'right']) if (body.arms.includes(side)) {
+      const chain = body.joints[side === 'left' ? 'armL' : 'armR'].map(([x, y]) => [side === 'left' ? x : 2 * AXIS - x, y]);
+      poses[name + ':' + side] = pose(chain, '', { like: body.like?.[side] || 'hang', first: body.late || POCKETS[name], ...body.reach?.[side] }, seat(chain[0], joints, side));
+    }
   }
 
   // A net over one picture: where its knots are on the page and in the sheet.
@@ -410,7 +470,7 @@
       return { sheet, knots, order: head.order, first: 0 };
     };
     own.net = add(lay(head, [0, 0]));
-    for (const thing of [...Object.values(data.faces), ...Object.values(data.bodies)]) if (thing.moved) thing.moved = Float32Array.from({ length: count * 2 }, (_, i) => (thing.moved[i] || 0) / (thing.looks ? 1 : 2));
+    for (const face of Object.values(data.faces)) if (face.moved) face.moved = Float32Array.from({ length: count * 2 }, (_, i) => (face.moved[i] || 0) / 2);
     for (const [name, face] of Object.entries(data.faces)) {
       const made = nets.faces[name] = add(lay(face, face.turn, face.moved)), [long, tall] = data.sheets[face.sheet], [u, v, w, h] = face.at;
       for (const mask of ['eyes', 'mouth']) made[mask] = own[mask].map((v, i) => face.weak?.includes(i) ? 0 : v);      // not where that head was turned away
@@ -468,8 +528,6 @@
       const places = names.map(name => name ? turns[name].place : [0, 0]);
       return { names, parts: places.map((_, i) => { const [[ax, ay], [bx, by], [cx, cy]] = [places[i], places[(i + 1) % 3], places[(i + 2) % 3]], all = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); return [(by - cy) / all, (cx - bx) / all, (bx * cy - cx * by) / all]; }) };
     });
-    // A whole picture whose head looks like one of these has only the small rest written down.
-    for (const { looks, moved } of Object.values(data.bodies)) if (looks) for (const [name, share] of around(...looks, true)) nets.turns[name].moved.forEach((v, i) => { moved[i] += share * v; });
     for (const [name, thing] of Object.entries(wear)) nets.wear[name] = add(net(thing, 23));
   }
   // His twenty-one heads lie on a plane: how far he looks to the side, from -1 to 1, and from -1, up, to 1, down. The first one lies in
@@ -547,7 +605,6 @@
     const textures = { small: {}, large: {} }, even = n => (n & (n - 1)) === 0;
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, nets.order, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     const knot = gl.getAttribLocation(program, 'knot'), much = gl.getAttribLocation(program, 'much');
     gl.enableVertexAttribArray(knot);
@@ -556,6 +613,7 @@
     canvas.addEventListener('webglcontextlost', () => { painter = undefined; });      // the next picture starts on a new canvas
     let knots = new Float32Array(5 * 8192), used = 0, calls = [], loose = new Uint16Array(8192), torn = 0;
     const wholeNets = gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING), tornNets = gl.createBuffer();
+    const arrange = () => { gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, wholeNets); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, nets.order, gl.STATIC_DRAW); };
     const keep = (size, name) => {
       const image = images[size][name], { width, height } = image;
       gl.bindTexture(gl.TEXTURE_2D, textures[size][name] = gl.createTexture());
@@ -566,8 +624,10 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     };
+    arrange();
     painter = {
-      keep,
+      keep, arrange,
+      forget(size, name) { gl.deleteTexture(textures[size][name]); delete textures[size][name]; },
       // Every knot of the net goes where move(x, y, number) puts it, and move leaves the place in spot. mask makes it weaker there.
       // With tear, what would be pulled apart between two limbs is left out.
       put(made, move, strength = 1, shadow = 0, mask, tear) {
@@ -606,6 +666,7 @@
         for (const [made, start, strength, shadow, first, long] of calls) {
           const size = fine && textures.large[made.sheet] || !textures.small[made.sheet] ? 'large' : 'small', texture = textures[size][made.sheet];
           if (!texture && shadow >= 0) continue;
+          seenAt[size + made.sheet] = performance.now();
           if (texture) { gl.bindTexture(gl.TEXTURE_2D, texture); gl.uniform2f(place.size, images[size][made.sheet].width, images[size][made.sheet].height); }
           if (shadow === ON_FLOOR) gl.uniform4f(place.lift, 1, 1, 0, 0); else gl.uniform4f(place.lift, across, up, AXIS * (1 - across), FLOOR * (1 - up) - hop);
           gl.uniform1f(place.strength, strength);
@@ -710,8 +771,7 @@
     const next = { ...state };
     if (free && POCKETS[next.body]) Object.assign(next, { body: '', left: 'hang', right: 'hang' });
     if (free && !next.body && next.right === 'pocket') next.right = 'hang';
-    const body = data.bodies[next.body];
-    if (body && !there((body.whole || body.top).sheet)) next.body = '';
+    if (next.body && !here(next.body)) next.body = '';
     for (const side of ['left', 'right']) if (next[side] !== 'pocket' && !there(data.arms[next[side]].sheet)) next[side] = REST[side];
     const own = data.bodies[next.body]?.face || '', shown = name => name && there(data.faces[name].sheet) ? name : '';
     next.eyes = shown(next.eyes ? data.eyes[next.eyes] : own);
@@ -758,8 +818,8 @@
     function arm(name) {
       const p = poses[name];
       return {
-        pose: name, drawing: like(p), next: '', age: 0, quick: 1, way: [], after: 0, since: 0, done: 1, from: p.fore, over: 0, near: 0, aimUpper: p.upper, aimFore: p.fore, turn: 0, held: 0,
-        upper: spring(p.upper, [11.5, .86]), fore: spring(p.fore, [12.5, .8]), hand: spring(p.hand, [15, .62]),
+        pose: name, drawing: like(p), next: '', age: 0, quick: 1, way: [], after: 0, since: 0, waits: 0, lag: 1, done: 1, from: p.fore, over: 0, near: 0, aimUpper: p.upper, aimFore: p.fore, turn: 0, held: 0,
+        upper: spring(p.upper, [11.5, CALM[0]]), fore: spring(p.fore, [12.5, CALM[1]]), hand: spring(p.hand, [15, .62]),
         upperLong: spring(p.upperLong, [11, 1]), foreLong: { ...spring(p.foreLong, [11, 1]), now: p.foreLong }, handLong: spring(p.handLong, [11, 1]),
         along: spring(p.seat[0], [11.5, .95]), across: spring(p.seat[1], [11.5, .95]),
         up: spring(padded(p)[0], [11.5, .95]), out: spring(padded(p)[1], [11.5, .95]), jacket: [0, 0],
@@ -785,6 +845,22 @@
       a.since = 0;
       a.way = between(side, a.from, p.fore + a.over, [a.drawing, p.like]);
       a.after = a.way.length && a.way.at(-1)[1] + .16;
+      gather(a, p, side);
+    }
+    // Before a hand goes far it goes back a little, his knees give way, and the second hand follows the first one. Then it goes the faster,
+    // so that he answers as quickly as without it. What he does calmly, says or does on the way has none of that.
+    function gather(a, p, side) {
+      const far = p.fore + a.over - a.fore.x, up = p.upper - a.upper.x, zest = row || stroll || speech.length ? 0 : clamp((pace - 1.25) / .6) * clamp((abs(far) - .7) / .9);
+      const meets = !p.arm || p.touch || p.level || MEETS.has(p.arm), both = side === 'right' && !meets && arms.left.pose === a.pose && arms.left.since < 60;
+      [a.upper.damping, a.fore.damping] = meets || !zest ? CALM : SOFT;
+      a.waits = 0; a.lag = 1;
+      if (!zest) return;
+      if (side === 'left' || arms.left.since > 60) s.crouch.v += (p.arm === 'hang' ? 2 : p.arm ? 4 : 2.6) * zest;
+      if (!p.arm) return;                                 // the pictures of his whole body have a way of their own
+      a.waits = GATHER * zest + (both ? SECOND : 0);
+      a.lag = 1 - (meets || both ? .5 : .3) * zest;
+      a.upper.v -= sign(up) * BACK_BY[0] * zest * clamp(abs(up) / .8);
+      a.fore.v -= sign(far) * BACK_BY[1] * zest;
     }
     // The pictures that were drawn for the way of an arm: a hand that lifts off, one that opens half way up, and a loose one before it goes
     // down again. Each comes with the part of the way where it fits best.
@@ -805,7 +881,7 @@
       }
       // He walks and runs in the pictures of film().
       if (stroll) state = { ...state, eyes: '', mouth: '', much: 0 };
-      if (stroll?.board) Object.assign(state, { body: there(data.bodies[stroll.board].whole.sheet) ? stroll.board : '', left: 'hang', head: stroll.way });
+      if (stroll?.board) Object.assign(state, { body: here(stroll.board) ? stroll.board : '', left: 'hang', head: stroll.way });
       posed = state;
     }
     // While he is carried, flies or lands, one picture follows the other. He is always at a place between two of them, and his joints are in
@@ -815,6 +891,7 @@
       const { x: far, v } = hangs.all, { reels, bodies } = data, now = stance.now;
       let list = null, at = 0, name = posed?.body;
       reel = { name: posed?.reel, t: posed?.reel === reel.name ? reel.t + passed : 0 };
+      if (flight?.soft) flight.at += (flight.to - flight.at) * (1 - Math.exp(-passed / flight.soft));
       const own = stroll?.path || flight?.ms || reel.name;             // these begin from any pose
       if (stroll?.path) [name, at, list] = [stroll.path, stroll.t, stroll.path];
       else if (flight) {
@@ -823,9 +900,9 @@
       } else if (swings !== null && bodies[name]?.air && (row?.name === 'swing' ? abs(far) > .07 || abs(v) > .25 : abs(far) > .12)) {
         if (abs(v) > .25) goesOut = v * far > 0;
         [name, at] = ['swing', far];
-      } else if (reel.name) [name, at] = [reel.name, reel.t % reels[reel.name].at(-1)[1]];
+      } else if (reel.name) { const long = reels[reel.name].at(-1)[1]; [name, at] = [reel.name, posed.once ? Math.min(reel.t, long) : reel.t % long]; }
       list ||= name === 'swing' ? reels[goesOut ? 'swing-out' : 'swing-back'] : reels[name] || [[name, 0]];
-      if (!bodies[list[0][0]]?.air || !there(bodies[list[0][0]].top.sheet)) { if (row) { row = null; state = posed; } return; }
+      if (!bodies[list[0][0]]?.air || !list.every(([body]) => here(body))) { if (row) { row = null; state = posed; } return; }
       const next = list.findIndex(([, place]) => place > at), k = next < 0 ? list.length - 1 : next, before = list[next < 0 ? k : Math.max(0, k - 1)], after = list[k];
       const t = clamp((at - before[1]) / (after[1] - before[1] || 1)), leaves = row && (row.name === name || row.much < 1 && now === row.leaves.body) ? row.leaves : (own || bodies[now].air) && now !== name && snapshot(now);
       if (leaves) leaves.age += passed;
@@ -1115,8 +1192,12 @@
       const p = drawnAs(side), aside = p.arm in AIMS && target ? toward(a, p, side) : 0, to = p.fore + a.over + aside;
       a.since += ms;
       const rises = to > a.from + 1.2, sinks = to < a.from - 1.2 && poses[a.pose].fore > 0;      // elbow first on the way up, upper arm first on the way down
-      a.aimUpper += (p.upper + aside * .4 - a.aimUpper) * (row ? 1 : 1 - Math.exp(-ms / (rises ? 130 : 50)));
-      a.aimFore += (to - a.aimFore) * (row ? 1 : 1 - Math.exp(-ms / (rises ? 45 : sinks ? 120 : 75)));
+      if (a.waits > 0 && !row) a.waits -= ms;             // see gather()
+      else {
+        const lag = ms / a.lag;
+        a.aimUpper += (p.upper + aside * .4 - a.aimUpper) * (row ? 1 : 1 - Math.exp(-lag / (rises ? 130 : 50)));
+        a.aimFore += (to - a.aimFore) * (row ? 1 : 1 - Math.exp(-lag / (rises ? 45 : sinks ? 120 : 75)));
+      }
       const beat = beats[side], hanging = p.arm === 'hang', wave = (period, start = 0) => sin(time / period * 2 * PI + start + (side === 'left' ? 0 : 2));
       follow(beat, 0, dt);
       let swing = 0, clap = 0;
@@ -1572,6 +1653,9 @@
       step, draw,
       aim(next) { asked = next; if (next.busy && flight?.ms) flight = null; settle(); },
       arrived: settle,
+      get now() { return stance.now; },
+      // Does he show anything from this sheet?
+      uses: sheet => [stance.now, stance.before, base.now].some(name => name && sheetOf(name) === sheet) || ['left', 'right'].some(side => [arms[side].drawing, arms[side].next].some(name => name && data.arms[name].sheet === sheet)),
       // Straight to the pose, for visitors who switched motion off: he stands still and looks at them.
       jump() {
         const now = time;
@@ -1617,6 +1701,7 @@
       hurry(times) { tempo = times; },
       swing(angle) { swings = angle ?? null; wakeUp(400); },
       fly(name, at = 0, ms = 0) { flight = name ? { name, at, ms } : null; wakeUp(400); },
+      follow(name, to, soft = 90) { flight = { name, to, soft, at: flight?.name === name ? flight.at : to }; wakeUp(400); },
       beside(on) { beside = on; if (on) glance = [0, 0], glimpse.until = 0; },
       point(place, side = [0, 0]) { target = place; targetSide = side; settle(); },
       // He walks so far to the left or to the right, in the pixels of his pictures. gone: how far he is.
@@ -1832,7 +1917,8 @@
       else if (word === 'stand') Object.assign(next, STAND, { head: '' });
       else if (name === 'arms') Object.assign(next, { body: '', reel: '', left: REST.left, right: REST.right });
       else if (name === 'pose') Object.assign(next, { body: value === 'none' ? '' : value, reel: '' });
-      else if (name === 'reel') next.reel = value;
+      else if (name === 'reel') Object.assign(next, { reel: value, once: false });
+      else if (name === 'film') Object.assign(next, { body: data.reels[value].at(-1)[0], reel: value, once: true });
       else if (name === 'left' || name === 'right') Object.assign(next, { [name]: value, body: '', reel: '' });
       else if (['eyes', 'mouth', 'fx', 'head', 'wear'].includes(name)) next[name] = value === 'none' ? '' : value;
       else if (name in STAND) next[name] = Number(value);
@@ -2022,8 +2108,8 @@
       amr.look(0, 0, 0, 0);
       rest();
     }
-    const arrived = () => { amr.arrived(); if (quiet()) amr.jump(); refresh(); };
-    mounted.add(arrived);
+    const mine = { arrived() { amr.arrived(); if (quiet()) amr.jump(); refresh(); }, uses: amr.uses };
+    mounted.add(mine);
     reduced.addEventListener?.('change', motionChanged);
     window.addEventListener('amr:still', motionChanged);
     motionChanged();
@@ -2035,11 +2121,12 @@
       ride: speed => { if (!quiet()) { amr.ride(speed); refresh(); } },
       swing: angle => { amr.swing(angle); refresh(); },
       fly: (name, at, ms) => { if (ms && quiet()) return; amr.fly(name, at, ms); refresh(); },
+      follow: (name, at, ms) => { if (!quiet()) { amr.follow(name, at, ms); refresh(); } },
       nudge: (what, much) => { if (!quiet()) { amr.move(what, much); refresh(); } },
       enlarge: times => { size = times; refresh(); },
       rest: () => { ++run; cancelPlay(); rest(); },
       hush: () => amr.hush(),
-      destroy: () => { disposed = true; mounted.delete(arrived); reduced.removeEventListener?.('change', motionChanged); window.removeEventListener('amr:still', motionChanged); ++run; cancelPlay(); cancelAnimationFrame(frame); watch?.disconnect(); canvas.remove(); },
+      destroy: () => { disposed = true; mounted.delete(mine); reduced.removeEventListener?.('change', motionChanged); window.removeEventListener('amr:still', motionChanged); ++run; cancelPlay(); cancelAnimationFrame(frame); watch?.disconnect(); canvas.remove(); },
     };
   }
 
