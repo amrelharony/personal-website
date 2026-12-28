@@ -8,8 +8,12 @@ import { calm, comfortable, possible, strained } from './webgl-ready.js';
 export const theme = () => document.documentElement.dataset.amrTheme === 'dark' ? 'dark' : 'light';
 const able = () => possible() && !strained() && !navigator.connection?.saveData && !(navigator.deviceMemory < 3);
 
+// While something is loading Ask Amr waits with the visitor, see Js/amr-mind.js.
+export const tell = (figure, what) => figure.dispatchEvent(new CustomEvent('amr:' + what, { bubbles: true }));
+
 // Shows the figure and calls start once it is near. Leaves it hidden for data saving, weak devices or missing WebGL.
-export function whenNear(figure, start) {
+// asks: start begins to load only when the visitor wants something from the figure, and then it says so itself.
+export function whenNear(figure, start, asks) {
   if (!able()) return;
   // Take up the space straight away, so the page doesn't jump when the scene arrives.
   figure.hidden = false;
@@ -18,6 +22,7 @@ export function whenNear(figure, start) {
     seen.disconnect();
     // Let the page finish loading first.
     const ready = document.readyState === 'complete' ? Promise.resolve() : new Promise(done => addEventListener('load', done, { once: true }));
+    if (!asks) tell(figure, 'loading');
     ready.then(start).catch(error => {
       figure.hidden = true;
       console.warn('3D scene unavailable, the page still works.', error);
@@ -57,7 +62,7 @@ export function hostScene(figure, view, canvas, scene, enter) {
     if (!entered) {
       entered = true;
       enter(performance.now(), moves());
-      figure.dispatchEvent(new CustomEvent('amr:scene', { bubbles: true }));      // Ask Amr presents it, see Js/amr-mind.js
+      tell(figure, 'scene');            // Ask Amr presents it
     }
     wake();
   }
@@ -92,7 +97,7 @@ export function hostScene(figure, view, canvas, scene, enter) {
   layout.observe(view);
   sight.observe(view);
   // The first frame would freeze the page while the shaders are prepared, so get them ready first.
-  scene.compile().catch(() => {}).then(() => { ready = true; begin(); });
+  scene.compile().catch(() => {}).then(() => { ready = true; tell(figure, 'loaded'); begin(); });
   themes.observe(document.documentElement, { attributeFilter: ['data-amr-theme'] });
   // live: whether the scene has been seen yet. moving: whether a change should be animated.
   return { on, wake, place, live: () => entered && !off.signal.aborted, moving: () => moves() && visible };

@@ -62,6 +62,44 @@
 .amr-gathers { --amr-wait: .1s }
 .amr-carried, .amr-carried * { cursor: grabbing }
 .amr-carried .amr-caption { opacity: 0 }
+/* On a card he belongs to the page, so the page takes him along. Js/amr-mind.js says where on it that is. The room beside him for what
+   he holds may reach over the edge of the page then, and that doesn't make the page wider. */
+body:has(> .amr-pinned) { overflow-x: clip }
+.amr-launcher.amr-pinned {
+  position: absolute;
+  top: 0;
+  bottom: auto;
+  translate: calc(var(--amr-shift, 0px) + var(--amr-page-x, 0px)) calc(var(--amr-lift, 0px) + var(--amr-page-y, 0px));
+}
+/* While he plays, his name shows the count, and nobody picks him up by mistake. */
+.amr-plays { pointer-events: none }
+.amr-launcher.amr-plays .amr-caption { min-width: 34px; text-align: center; opacity: 1; font-variant-numeric: tabular-nums; scale: .72 }
+/* The crumpled paper and the padel ball of Js/amr-games.js. The paper is small, and the place where it can be taken is not. */
+.amr-ball {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 97;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+  transition: opacity .25s;
+  filter: drop-shadow(0 2px 2px #0003);
+}
+.amr-ball svg { display: block }
+.amr-ball-ball { pointer-events: auto; cursor: grab; touch-action: none; user-select: none; -webkit-tap-highlight-color: transparent }
+.amr-ball-ball::after { content: ''; position: absolute; inset: -20px; border-radius: 50% }
+.amr-ball-lies { touch-action: auto }
+.amr-ball-lies::after { inset: 0 }
+/* Whoever misses the paper has not meant to select the text behind it. */
+.amr-ball-game { user-select: none }
+.amr-ball-ball:active { cursor: grabbing }
+.amr-ball-padel { width: 14px; height: 14px }
+.amr-ball[hidden] { display: none }
+.amr-ball-gone { opacity: 0 }
 /* On the way to another page he stays where he is instead of fading with the rest, see the end of Css/editorial.css.
    The next page brings him a moment later, so the picture of the last page stays until then. On his skateboard he rolls out of it
    instead, while his name stays, and on the next page Js/amr-mind.js lets him roll in. */
@@ -99,12 +137,12 @@
    On a dark page a soft light behind him keeps his black hair visible. */
 .amr-figure {
   position: absolute;
-  left: 50%;
+  left: calc(50% + var(--amr-aside, 0px));
   bottom: 0;
   height: 100%;
   aspect-ratio: 1206/1446;
   translate: calc(-50% + var(--amr-walk, 0px));
-  transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), opacity .25s;
+  transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), left .22s ease-out, opacity .25s;
   pointer-events: none;
 }
 /* On the first page of a visit he is still outside, and walks in. */
@@ -284,6 +322,14 @@
 #amr-chat .amr-starters button:hover { background: var(--amr-hover); border-color: var(--amr-accent) }
 #amr-chat .amr-starters svg:first-child { color: var(--amr-accent) }
 #amr-chat .amr-starters svg:last-child { color: var(--amr-muted); width: 17px }
+/* The games, where there is room for them. */
+#amr-chat .amr-games { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+#amr-chat .amr-games span { flex-basis: 100%; color: var(--amr-muted); font-size: 13px }
+#amr-chat .amr-games button { gap: 7px; min-height: 44px; padding: 7px 13px 7px 10px; border: 1px solid var(--amr-border); border-radius: 22px; background: var(--amr-card); font-size: 13.5px }
+#amr-chat .amr-games button:hover { background: var(--amr-hover); border-color: var(--amr-accent) }
+#amr-chat .amr-games svg { color: var(--amr-accent); width: 18px }
+#amr-chat :is(.amr-games, .amr-games button)[hidden], #amr-chat .amr-hello:has(.amr-offer:not([hidden])) .amr-games { display: none }
+@container (max-height: 550px) { #amr-chat .amr-games { display: none } }
 #amr-chat .amr-message { margin: 0 0 12px; outline-offset: 4px; border-radius: 8px; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; user-select: text }
 #amr-chat .amr-answer :is(p, ul, ol) { margin: 0; padding: 0; color: inherit; font: inherit }
 #amr-chat .amr-answer > :is(p, ul, ol) + * { margin-top: 8px }
@@ -357,8 +403,8 @@
   .amr-caption { padding: 4px 9px; font-size: 12px }
   /* Once the visitor is reading, he steps back into the corner so he covers less of the page. */
   .amr-launcher { transition: transform .35s cubic-bezier(.2, .8, .3, 1), translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1) }
-  .amr-aside.amr-launcher:not(:focus-visible) { transform: translateY(28px) scale(.74) }
-  .amr-aside.amr-launcher:not(:focus-visible) .amr-caption { opacity: 0; pointer-events: none }
+  .amr-aside.amr-launcher:not(:focus-visible, .amr-plays) { transform: translateY(28px) scale(.74) }
+  .amr-aside.amr-launcher:not(:focus-visible, .amr-plays) .amr-caption { opacity: 0; pointer-events: none }
 }
 @media (prefers-reduced-motion: reduce) { .amr-launcher, .amr-figure, .amr-caption { transition: none } }
 @media (max-width: 560px), (max-height: 500px) and (pointer: coarse) {

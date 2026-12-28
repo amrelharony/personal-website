@@ -31,8 +31,8 @@
     headline.textContent = quantity(required) + ' of review per day';
     output.replaceChildren(headline, balance + '. Estimated capacity at this mix is ' +
       format.format(count) + (count === 1 ? ' case' : ' cases') + ' a day.');
-    // Ask Amr is glad when it fits, see Js/amr-mind.js.
-    form.dispatchEvent(new CustomEvent('amr:review', { bubbles: true, detail: delta }));
+    // Ask Amr carries the pile and is glad when it fits, see Js/amr-mind.js.
+    form.dispatchEvent(new CustomEvent('amr:review', { bubbles: true, detail: { spare: delta, load: hours ? required / hours : 2 } }));
   }
 
   form.addEventListener('submit', event => event.preventDefault());

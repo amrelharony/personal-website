@@ -21,6 +21,7 @@
  *   carry.webp                 the visitor carries him: picked up, swinging to both sides, falling, thrown, and back on his feet
  *   carry-2.webp               thrown to the right, and sitting on the edge of a card
  *   air.webp, wind.webp, drag.webp    how he flies, how the page moves him, and how he pushes and pulls
+ *   amr-291.webp to amr-415.webp      125 movements of eight drawings each, one movement in each sheet. See films in parts.json and unroll()
  *   *-small.webp               the same in half the size, for the small figure. Some sheets have only one size, see one in parts.json
  *   parts.json                 where everything is, the joints, the net of the head, and the reactions
  *   carry.json, runs.json …    the same for the pictures of one sheet that he seldom needs. They come together with the sheet: packs
@@ -30,10 +31,13 @@
  *   await AmrParts.load({ fine: true })   true when he can move, false if the pictures or WebGL are missing.
  *                                         fine is the large size, and all: false leaves it at the first sheet
  *   AmrParts.has('hello'), .ready('hello')    true when this reaction exists, and when all its pictures or this sheet have arrived
+ *   AmrParts.drawn('limbo'), .room('limbo')   how large its pictures are if it was drawn as a whole movement, and how far he reaches in it
  *   AmrParts.bring(['glide', 'runs'])     loads what these reactions or sheets need. Only the first five sheets come by themselves
- *   const amr = AmrParts.mount(host, { fine: true })      above: 640 leaves room over his head for the umbrella
+ *   const amr = AmrParts.mount(host, { fine: true })      above: 640 leaves room over his head for the umbrella, aside: 190 beside him
  *   amr.play('hello')                     resolves to true at the end, or to false if something newer took over
- *   amr.play('wait', 4)                   a reaction that repeats ends after so many rounds. Without a number it goes on
+ *   amr.play('wait', 4)                   a reaction that repeats ends after so many rounds. Without a number it goes on, and with 0
+ *                                         it ends where it would begin to repeat. amr.play('hello', 1, .4) begins a film where .4 of it is over,
+ *                                         and amr.share says how much of the present one is
  *   amr.hold(true), amr.hold(false)       he stays in the main pose, for as long as a finger rests on him
  *   amr.say('Hello there')                he speaks these letters, calmly, and moves calmly meanwhile. Returns how many ms it takes
  *   amr.look(x, y), amr.glanceAway()      eyes and head follow a point on the screen while he rests
@@ -42,7 +46,7 @@
  *                                         far he is, and moves him there, so that his feet stay where he puts them. false if
  *                                         something else came first. Where he can't walk, see amr.walks(-96), he is there at once.
  *                                         { runs: true } lets him run, and { board: true } takes his skateboard. With rolling he comes in on it, and with leaving
- *                                         he is on it at once
+ *                                         he is on it at once. { gait: 'sneak' } or 'moonwalk': see gaits in parts.json
  *   amr.lean(x, y)                        he keeps his balance when the phone is tilted, both from -1 to 1
  *   amr.ride(speed)                       the page moves past him, in screens per second: he is lifted, pressed down, and lands
  *   amr.swing(.4)                         the visitor carries him: he hangs from his jacket, and how far his legs swing to the left, in
@@ -51,6 +55,10 @@
  *                                         he does what the reaction says again. amr.fly('hop-left', 0, 600) goes through the
  *                                         row by itself, in so many ms
  *   amr.follow('fly-left', .5)            the same, but he follows softly: for a row that goes with a hand, a slider or a speed
+ *   amr.shift(0, 749)                     the page has moved him, and he stays where he was: all his joints move by so much at once, in
+ *                                         the pixels of his pictures
+ *   amr.place('head')                     where that is on the screen, and how large a pixel of his pictures is there: 'head', 'left' and
+ *                                         'right' for his hands, 'left-foot' and 'right-foot'
  *   amr.point(x, y)                       his finger follows a place on the screen while he points. Without a place it stops
  *   amr.nudge('nod', 1)                   one short movement on top of whatever he is doing
  *   amr.enlarge(1.3)                      the page shows him this much larger, so he is drawn sharper
@@ -80,7 +88,7 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '17';                // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '18';                // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'ways', 'more', 'whole-1', 'whole-2'];          // in this order they come. The others come when they are needed, see bring()
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
@@ -107,7 +115,7 @@
   // Motion is off for everyone who wants less of it, and for those who switched him to still, see keepStill() in Js/amr-sprite.js.
   const quiet = () => reduced.matches || !!navigator.connection?.saveData || document.documentElement.classList.contains('amr-still');
   const file = name => new URL(name + '?v=' + VERSION, FOLDER).href;
-  const clamp = (x, low = 0, high = 1) => Math.min(high, Math.max(low, x));
+  const clamp = (x, low = 0, high = 1) => x < low ? low : x > high ? high : x;
   const ease = (from, to, x) => { const t = clamp((x - from) / (to - from)); return t * t * (3 - 2 * t); };
   const mix = (a, b, t) => a + (b - a) * t;
   const { sin, cos, PI, hypot, atan2, abs, sign } = Math;
@@ -116,7 +124,8 @@
   const NECK = 0, WAIST = 1, PELVIS = 2, ARM = { left: 3, right: 7 }, LEG = { left: 11, right: 15 };
   const BONES = [[2, 1, 150], [1, 0, 160], [0, 3, 60], [0, 7, 60], [3, 4, 50], [4, 5, 50], [5, 6, 72], [7, 8, 50], [8, 9, 50], [9, 10, 72],
     [11, 12, 74], [12, 13, 58], [13, 14, 50], [15, 16, 74], [16, 17, 58], [17, 18, 50]];
-  const HEAD = 16, BACK = 28, ROOTS = new Set([4, 7, 10, 13]);     // upper arms and thighs begin softly inside the body
+  const HEAD = 16, PLACE = 17, BACK = 28, ROOTS = new Set([4, 7, 10, 13]);     // upper arms and thighs begin softly inside the body
+  // PLACE is no bone: what hangs on it stays where it is, like the door he walks through or the chair he sits on.
 
   // ---------------------------------------------------------------- the pictures
 
@@ -131,6 +140,7 @@
   function fetchSheet(size, name) {
     const one = data?.one.includes(name);             // this sheet has only one size
     if (one) size = 'small';
+    if (images[size][name]) seenAt[size + name] = performance.now();      // somebody wants it, so it stays for a while
     return coming[size + name] ||= (async () => {
       const image = new Image();
       image.src = file(name + (size === 'small' && !one ? '-small' : '') + '.webp');
@@ -157,7 +167,7 @@
   })().catch(error => { delete coming['pack ' + name]; throw error; });
   // The graphics card keeps only so many pixels of the packs, which is a little more than those for walking and carrying him. The sheet that
   // nobody has seen for the longest time goes first, and bring() gets it again.
-  const ROOM = 10e6, UNSEEN = 20000;
+  const ROOM = 12e6, UNSEEN = 20000;
   function tidy() {
     const kept = Object.entries(images).flatMap(([size, all]) => Object.entries(all).filter(([name]) => data.packs[name]).map(([name, { width, height }]) => ({ size, name, pixels: width * height, at: seenAt[size + name] })));
     let much = kept.reduce((sum, { pixels }) => sum + pixels, 0);
@@ -203,14 +213,68 @@
   }
   // Are all pictures for this reaction here, or is this sheet? He plays it in any case, but with his arms at rest where one is missing.
   const ready = name => has(name) ? sheetsOf(name).every(there) : there(name);
+  // Was this reaction drawn as a whole movement? Then how large its pictures are: 1 is as large as he is in his own measure, see VIEW.
+  const drawn = name => data?.reactions[name]?.drawn || 0;
+  // How far he reaches to both sides in it, in the pixels of his pictures. null for what isn't a film.
+  const wide = {};
+  function room(name) {
+    if (!drawn(name) || !ready(name)) return null;
+    return wide[name] ||= (data.reels[data.reactions[name].steps[0][1].match(/(?:film|reel):(\S+)/)?.[1]] || [[data.reactions[name].key || data.reactions[name].steps[0][1].slice(5)]]).reduce(([left, right], [body]) => {
+      const { from: [x], at: [, , long], scale } = data.bodies[body].whole;
+      return [Math.min(left, x), Math.max(right, x + long / scale)];
+    }, [Infinity, -Infinity]);
+  }
   // Loads the pictures for these reactions, or whole sheets. Most of the new ones are for one place of the site only.
   function bring(names, fine = !images.small.core && !!images.large.core) {
     const sheets = new Set(data ? names.flatMap(name => has(name) ? sheetsOf(name) : data.sheets[name] ? [name] : []) : []);
     return Promise.all([...sheets].map(sheet => fetchSheet(fine ? 'large' : 'small', sheet)));
   }
 
+  // The films of one sheet with eight drawings each are written down in one short line, see films in parts.json. This makes the pack, the
+  // rows and the reactions of it. A film stays for a moment in a drawing that is meant to be seen longer, and then goes on softly.
+  //   film    a movement once, 1 to 8. With stays he keeps the last drawing until something else comes, as said in then, and
+  //           'name-back' takes him back
+  //   loop    a movement that repeats
+  //   follow  a hand, a distance or a speed decides which drawing is seen, see amr.follow()
+  //   stills  eight single drawings: 'name-1' to 'name-8'
+  // The digits after that say how far each drawing can be bent towards the next one, and that one towards it, in tenths of the way, before
+  // it tears. Where that is less than half, as when he turns round, the picture changes at once. large: how large he is drawn, for those
+  // that he also shows beside the conversation, see drawn().
+  function unroll(json) {
+    for (const [name, [sheet, size, ms, kind, bends, { stays, then = '', back, key, gait, steps, from = 1, to = 8, large = .25 } = {}]] of Object.entries(json.films || {})) {
+      const pack = 'amr-' + sheet, all = ms.map((_, i) => `${sheet}-${i + 1}`), total = list => list.reduce((sum, t) => sum + t, 0);
+      if (!json.packs[pack]) { json.packs[pack] = all; json.sheets[pack] = size; json.one.push(pack); }
+      const bend = {};
+      if (bends) for (const [i, at] of [[0, 16], [7, 17]]) (json.ends ||= {})[all[i]] = bend[all[i]] = bends[at] / 10;                 // the last two: the first and the last drawing, from and to standing
+      if (bends) for (let i = 0; i < 8; i++) { const [a, b] = [all[i], all[(i + 1) % 8]], [x, y] = bends.slice(i * 2).split('').map(v => v / 10); if (y >= 0) bend[a + ' ' + b] = [x, y], bend[b + ' ' + a] = [y, x]; }
+      const row = (order, times) => {
+        const list = [];
+        let t = 0;
+        order.forEach((body, i) => {
+          list.push([body, t]);
+          const rest = times[i] - (times[i] < 170 ? times[i] : Math.min(240, 144 + (times[i] - 170) * .35));
+          if (rest > 0) list.push([body, t + rest]);
+          t += times[i];
+        });
+        return [list, t];
+      };
+      if (kind === 'stills') { all.forEach((body, i) => { json.reactions[`${name}-${i + 1}`] = { steps: [[0, 'pose:' + body]], end: ms[i], pace: 'calm', drawn: large }; }); continue; }
+      const order = all.slice(from - 1, to), times = ms.slice(from - 1, to), made = (id, [list, end], keeps) => {
+        json.reels[id] = kind === 'loop' ? [...list, [order[0], end]] : [...list, [list.at(-1)[0], end]];
+        json.reels[id].film = bend;
+        json.reactions[id] = kind === 'loop' ? { steps: [[0, `pose:${order[0]} reel:${id}`]], end, loop: 0, pace: 'calm' }
+          : keeps ? { steps: [[0, 'film:' + id], [end, then]], end: end + 1800, loop: 1, pace: 'calm' } : { steps: [[0, 'film:' + id]], end, pace: 'calm' };
+        Object.assign(json.reactions[id], { key: all[(key || 1 + times.indexOf(Math.max(...times))) - 1], drawn: large });
+      };
+      if (kind === 'follow') { made(name, [order.map((body, i) => [body, total(times.slice(0, i))]), total(times)]); json.reels[name] = order.map((body, i) => [body, i / (order.length - 1)]); json.reels[name].film = bend; json.reels[name + '-film'] = [...order.map((body, i) => [body, total(times.slice(0, i))]), [order.at(-1), total(times)]]; json.reels[name + '-film'].film = bend; json.reactions[name].steps[0][1] = `film:${name}-film`; } else made(name, row(order, times), stays);
+      if (gait) { json.gaits[gait] = { round: all.map((body, i) => [body, ms[(i + 7) % 8], steps[(i + 7) % 8]]) }; json.gaits[gait].film = bend; }        // how long it takes from the drawing before, and how far he gets
+      if (back) made(name + '-back', row([...order].reverse(), [...times].reverse()), kind === 'loop');
+    }
+    return json;
+  }
+
   function prepare(json) {
-    data = json;
+    data = unroll(json);
     letters = Object.entries(json.speech).flatMap(([mouth, { of, ms }]) => of.split(' ').map(l => [l, mouth, ms])).sort((a, b) => b[0].length - a[0].length);
     const all = [], add = made => { all.push(made); return made; };
     for (const [sheet, names] of Object.entries(json.packs)) for (const name of names) packed.set(name, sheet);
@@ -247,12 +311,14 @@
       // A whole picture whose head looks like one of the others has only the small rest written down.
       if (body.looks) for (const [turn, share] of around(...body.looks, true)) nets.turns[turn].moved.forEach((v, i) => { moved[i] += share * v; });
     }
-    const joints = body.points = points(body.joints), made = nets.bodies[name] = add(net(pictureOf(body), body.top ? 28 : 23));
+    const joints = body.points = points(body.joints), made = nets.bodies[name] = add(net(pictureOf(body), body.mesh || (body.top ? 28 : 23)));
     const uses = BONES.map((_, i) => (i < 4 || i > 9 || body.arms.includes(i < 7 ? 'left' : 'right')) && !body.hidden?.includes(i));
     made.skin = skin(made.knots, joints, uses, body.front || [], body.whole && body.head, body.looks);
     if (body.far) made.under = add(behind(made, body, uses));
     if (body.thing) made.thing = held(made, body.thing);
+    stay(made);
     if (body.whole) {
+      body.back ||= [0, 0];
       const [, , roll, size, hx, hy] = body.head, c = cos(roll) / size, d = sin(roll) / size, { bone, share } = made.skin;
       made.order = layers(made, body);
       made.back = Float32Array.from({ length: made.knots.length / 4 }, (_, i) => {
@@ -269,11 +335,11 @@
   }
 
   // A net over one picture: where its knots are on the page and in the sheet.
-  // cells, where the data has them: 0 where the picture is empty, 1 at its edge, and 2 inside.
+  // cells, where the data has them: 0 where the picture is empty, 1 at its edge, 2 inside, and 3 where there is something that stands still.
   function net({ sheet, at: [u, v, wide, high], from: [x, y], scale, cells }, size) {
     const [long, tall] = data.sheets[sheet], width = wide / scale, height = high / scale;
     const across = Math.max(1, Math.round(width / size)), down = Math.max(1, Math.round(height / size));
-    const knots = new Float32Array((across + 1) * (down + 1) * 4), solid = new Uint8Array(knots.length / 4), order = [];
+    const knots = new Float32Array((across + 1) * (down + 1) * 4), solid = new Uint8Array(knots.length / 4), still = new Int8Array(solid.length), order = [];
     let k = 0;
     for (let j = 0; j <= down; j++) for (let i = 0; i <= across; i++) {
       knots.set([x + width * i / across, y + height * j / down, (u + wide * i / across) / long, (v + high * j / down) / tall], k);
@@ -282,9 +348,9 @@
       if (cell === '0') continue;
       const a = j * (across + 1) + i, b = a + across + 1;
       order.push(a, a + 1, b, b, a + 1, b + 1);
-      if (cell === '2') for (const corner of [a, a + 1, b, b + 1]) solid[corner] = 1;
+      for (const corner of [a, a + 1, b, b + 1]) { if (cell > '1') solid[corner] = 1; still[corner] += cell === '3' ? 1 : -1; }
     }
-    return { sheet, knots, order, solid, across, first: 0 };
+    return { sheet, knots, order, solid, still: cells?.includes('3') && still, across, first: 0 };
   }
 
   function points({ spine: [neck, pelvis], armL, armR, legL, legR }) {
@@ -331,18 +397,22 @@
 
   // When he walks, one leg goes behind the other. It is a net of its own under all the rest, and goes on a little behind the other leg,
   // so that both can move without pulling at each other. Between the two nets the picture changes over softly.
-  function behind(made, { far, front, points }, uses) {
+  function behind(made, { far, front = [], points, whole, head, looks }, uses) {
     const { knots, order, across, skin: { bone, share } } = made, count = knots.length / 4, leg = k => (far === 'left' ? k > 9 && k < 13 : k > 12), wide = across + 1;
     const shares = (i, which) => [0, 1, 2].reduce((sum, n) => sum + (which(bone[i * 3 + n]) ? share[i * 3 + n] : 0), 0), its = Float32Array.from({ length: count }, (_, i) => ease(.3, .7, shares(i, leg)));
     const around = i => Math.max(...[-1, 0, 1].flatMap(y => [-1, 0, 1].map(x => { const k = i + y * wide + x; return abs(k % wide - i % wide) < 2 && its[k] || 0; })));
     const only = mask => { const list = []; for (let i = 0; i < order.length; i += 6) if ([0, 1, 2, 5].some(k => mask[order[i + k]] > 0)) list.push(...order.slice(i, i + 6)); return list; };
     const mask = its.map((own, i) => Math.max(ease(0, .15, own), around(i) * (1 - ease(.1, .4, shares(i, k => k > 3 && k < 10)))));          // but no hand goes with it
     made.mask = its.map(v => 1 - v);
-    made.skin = skin(knots, points, uses.map((use, k) => use && !leg(k)), front);
+    made.skin = skin(knots, points, uses.map((use, k) => use && !leg(k)), front, whole && head, looks);
     made.order = only(made.mask);
     return { ...made, mask, order: only(mask), skin: skin(knots, points, BONES.map((_, k) => k < 2 || leg(k)), []) };
   }
 
+  // A door, a chair or a stool doesn't move with him.
+  function stay({ still, skin: { bone, share } }) {
+    if (still) still.forEach((much, i) => { if (much >= 0) { bone[i * 3] = PLACE; share.set([1, 0, 0], i * 3); } });
+  }
   // What he holds over his head, inside of this line, moves with his left hand alone.
   function held({ knots, skin: { bone, share } }, line) {
     return Uint8Array.from({ length: knots.length / 4 }, (_, i) => {
@@ -356,13 +426,13 @@
 
   // Which part of a net is drawn first, for when limbs cross: a leg behind the other one, then the body, the head and what is in front.
   function layers({ order, skin: { bone, share } }, { rear = [], front = [] }) {
-    const cells = [], power = new Float32Array(HEAD + 1), corners = [0, 1, 2, 5];
+    const cells = [], power = new Float32Array(PLACE + 1), corners = [0, 1, 2, 5];
     for (let i = 0; i < order.length; i += 6) {
       power.fill(0);
       for (const k of corners) for (let n = order[i + k] * 3, end = n + 3; n < end; n++) power[bone[n]] += share[n];
       let most = 0;
-      for (let k = 1; k <= HEAD; k++) if (power[k] > power[most]) most = k;
-      cells.push([rear.includes(most) ? 0 : most === HEAD ? 2 : front.includes(most) ? 3 : 1, order.slice(i, i + 6)]);
+      for (let k = 1; k <= PLACE; k++) if (power[k] > power[most]) most = k;
+      cells.push([most === PLACE || rear.includes(most) ? 0 : most === HEAD ? 2 : front.includes(most) ? 3 : 1, order.slice(i, i + 6)]);
     }
     return cells.sort((a, b) => a[0] - b[0]).flatMap(cell => cell[1]);
   }
@@ -446,8 +516,9 @@
   // the head has moved behind the face, because more of his hair can be seen when he bends his head.
   const PACE = [[10.5, .86], [10.5, .86], [10, .84], [12, .95], ...Array(4).fill([11, 1]), ...Array(4).fill([11.5, .86]), ...Array(4).fill([12.5, .92]), ...Array(4).fill([13, .88]),
     [10, .84], [10, .84], [9.5, .76], [9, 1], [9, .85], [10, .85], [12, 1], [12, 1], [11, 1], [11, 1]];
-  function frame({ points: j, head, feet = 'LR', back = [0, 0] }) {
-    const at = i => [j[i * 2], j[i * 2 + 1]], [nx, ny] = at(NECK), [px, py] = at(PELVIS), away = i => { const [x, y] = at(i); return [x - px, y - py]; };
+  // feetTo: so far his left and his right foot go to stand exactly where they stood in the drawing before.
+  function frame({ points: j, head, feet = 'LR', back = [0, 0], feetTo = [0, 0] }) {
+    const at = i => [j[i * 2] + (i > 12 && i < 15 ? feetTo[0] : i > 16 ? feetTo[1] : 0), j[i * 2 + 1]], [nx, ny] = at(NECK), [px, py] = at(PELVIS), away = i => { const [x, y] = at(i); return [x - px, y - py]; };
     const [yaw, pitch, roll, size, hx, hy] = head || [0, 0, 0, 1, ...data.head.middle];
     return [px, py, atan2(nx - px, py - ny), hypot(nx - px, ny - py), ...away(LEG.left), ...away(LEG.right), ...at(LEG.left + 1), ...at(LEG.right + 1),
       ...at(LEG.left + 2), ...at(LEG.right + 2), ...at(LEG.left + 3), ...at(LEG.right + 3), hx - nx, hy - ny, roll, size, yaw, pitch, Number(feet.includes('L')), Number(feet.includes('R')), ...back];
@@ -699,7 +770,8 @@
 
   // One matrix for each bone, from where it was drawn to where it is now. The chest gets a little wider with every breath.
   function bones(from, to, headFrom, headTo, wider) {
-    const m = new Float32Array(17 * 6);
+    const m = new Float32Array(18 * 6);
+    m[PLACE * 6] = m[PLACE * 6 + 3] = 1;
     BONES.forEach(([a, b], k) => {
       const ax = from[a * 2], ay = from[a * 2 + 1], bx = to[a * 2], by = to[a * 2 + 1];
       let ux = from[b * 2] - ax, uy = from[b * 2 + 1] - ay, vx = to[b * 2] - bx, vy = to[b * 2 + 1] - by;
@@ -833,24 +905,28 @@
     }
     function send(a, name, side) {
       if (a.pose === name) return;
-      const old = poses[a.pose], p = poses[name], turn = 2 * PI, round = turn * Math.round((a.fore.x - old.fore) / turn);
-      a.fore.x -= round;
+      const old = poses[a.pose], p = poses[name], turn = 2 * PI, drawn = row?.drawn || data.bodies[a.pose.split(':')[0]]?.firm;
+      a.fore.x -= turn * Math.round((a.fore.x - old.fore) / turn);
+      a.hand.x = closest(a.hand.x, p.hand);                // in a film the angles are counted on, sometimes all the way round
+      // Out of a film a raised arm goes down beside the body, and not across his face.
+      if (drawn) { a.upper.x = closest(a.upper.x, PI); if (a.upper.x > 2.6 && a.fore.x < 1) a.fore.x += turn; }
       a.aimFore = a.fore.x;
       a.aimUpper = a.upper.x;
       // From one raised hand to another the way leads past his face, not down and up again.
       a.over = old.fore > 4 && p.fore < 0 ? turn : old.fore < 0 && p.fore > 4 ? -turn : 0;
       a.from = a.fore.x;
       a.near = Math.max(p.near, old.near);
+      const was = a.pose.split(':')[0];
       a.pose = name;
       a.since = 0;
       a.way = between(side, a.from, p.fore + a.over, [a.drawing, p.like]);
       a.after = a.way.length && a.way.at(-1)[1] + .16;
-      gather(a, p, side);
+      gather(a, p, side, was);
     }
     // Before a hand goes far it goes back a little, his knees give way, and the second hand follows the first one. Then it goes the faster,
     // so that he answers as quickly as without it. What he does calmly, says or does on the way has none of that.
-    function gather(a, p, side) {
-      const far = p.fore + a.over - a.fore.x, up = p.upper - a.upper.x, zest = row || stroll || speech.length ? 0 : clamp((pace - 1.25) / .6) * clamp((abs(far) - .7) / .9);
+    function gather(a, p, side, old) {
+      const far = p.fore + a.over - a.fore.x, up = p.upper - a.upper.x, zest = row || stroll || speech.length || data.bodies[old]?.firm ? 0 : clamp((pace - 1.25) / .6) * clamp((abs(far) - .7) / .9);
       const meets = !p.arm || p.touch || p.level || MEETS.has(p.arm), both = side === 'right' && !meets && arms.left.pose === a.pose && arms.left.since < 60;
       [a.upper.damping, a.fore.damping] = meets || !zest ? CALM : SOFT;
       a.waits = 0; a.lag = 1;
@@ -872,17 +948,21 @@
     // Something happens, so for a while his clock goes faster.
     const wakeUp = ms => { awakeUntil = Math.max(awakeUntil, time + ms); };
     // The pose that was asked for, as far as its pictures are here. He points up and down with other arms than to the side, and a walk goes first.
-    function settle() {
+    // A film goes on where it is, and so does a row that follows a hand. fresh: he begins it again.
+    function settle(fresh) {
+      const { body } = state, was = posed || {};
       state = possible(asked, loose);
-      row = null;
       if (target && there('things')) for (const side of ['left', 'right']) if (state[side] === 'point') {
         state[side] = pointing(side);
         if (state.head) state.head = 'target';
       }
       // He walks and runs in the pictures of film().
       if (stroll) state = { ...state, eyes: '', mouth: '', much: 0 };
-      if (stroll?.board) Object.assign(state, { body: here(stroll.board) ? stroll.board : '', left: 'hang', head: stroll.way });
+      if (stroll?.reel) Object.assign(state, { body: data.reels[stroll.reel][0][0], reel: stroll.reel, once: false, head: '' });
+      else if (stroll?.board) Object.assign(state, { body: here(stroll.board) ? stroll.board : '', left: 'hang', head: stroll.way });
       posed = state;
+      if (row && (row.name === (stroll?.path || flight?.name) || !fresh && row.drawn && !stroll && was.reel && ['reel', 'body', 'once'].every(key => was[key] === posed[key]))) state = { ...state, body };
+      else row = null;
     }
     // While he is carried, flies or lands, one picture follows the other. He is always at a place between two of them, and his joints are in
     // between as well, so no picture is bent farther than half the way to the next one. When he swings, the place is how far he swings, and
@@ -892,7 +972,7 @@
       let list = null, at = 0, name = posed?.body;
       reel = { name: posed?.reel, t: posed?.reel === reel.name ? reel.t + passed : 0 };
       if (flight?.soft) flight.at += (flight.to - flight.at) * (1 - Math.exp(-passed / flight.soft));
-      const own = stroll?.path || flight?.ms || reel.name;             // these begin from any pose
+      const own = stroll?.path || flight?.ms || flight && reels[flight.name]?.film || reel.name;             // these begin from any pose
       if (stroll?.path) [name, at, list] = [stroll.path, stroll.t, stroll.path];
       else if (flight) {
         [name, at] = [flight.name, flight.at];
@@ -902,36 +982,78 @@
         [name, at] = ['swing', far];
       } else if (reel.name) { const long = reels[reel.name].at(-1)[1]; [name, at] = [reel.name, posed.once ? Math.min(reel.t, long) : reel.t % long]; }
       list ||= name === 'swing' ? reels[goesOut ? 'swing-out' : 'swing-back'] : reels[name] || [[name, 0]];
+      const drawn = list.film;                           // a film of eight drawings, see unroll()
       if (!bodies[list[0][0]]?.air || !list.every(([body]) => here(body))) { if (row) { row = null; state = posed; } return; }
       const next = list.findIndex(([, place]) => place > at), k = next < 0 ? list.length - 1 : next, before = list[next < 0 ? k : Math.max(0, k - 1)], after = list[k];
-      const t = clamp((at - before[1]) / (after[1] - before[1] || 1)), leaves = row && (row.name === name || row.much < 1 && now === row.leaves.body) ? row.leaves : (own || bodies[now].air) && now !== name && snapshot(now);
-      if (leaves) leaves.age += passed;
-      row = { name, a: before[0], b: after[0], t, leaves, much: leaves ? ease(0, 120, leaves.age) : 1, turn: name === 'swing' ? mix(before[1], after[1], t) : 0 };
-      const { a, b, much } = row, edge = turns(a, b), to = t < edge + (state.body === a ? .08 : state.body === b ? -.08 : 0) ? a : b, body = leaves && much < Math.min(.6, turns(leaves.body, to)) ? leaves.body : to;
+      const t = clamp((at - before[1]) / (after[1] - before[1] || 1)), leaves = row && (row.name === name || row.much < 1 && (now === row.leaves.body || now === row.leaves.from)) ? row.leaves : (own || bodies[now].air) && now !== name && snapshot(now, list.film && POCKETS[now] ? 'free' : now);
+      if (leaves) { leaves.age += passed; if (!leaves.ms) distance(leaves, (drawn || bodies[before[0]].firm) && before[0], drawn?.[before[0]]); }
+      row = { name, a: before[0], b: after[0], t, leaves, much: leaves ? ease(0, leaves.ms, leaves.age) : 1, turn: name === 'swing' ? mix(before[1], after[1], t) : 0, drawn };
+      if (drawn) {                                       // the drawings before and after these two, for a movement without corners
+        const long = list.length - 1, i = list.indexOf(before), k = list.indexOf(after), round = list[0][0] === list[long][0] && !posed.once, span = after[1] - before[1] || 1;
+        const first = i > 0 ? list[i - 1] : round ? [list[long - 1][0], list[0][1] - list[long][1] + list[long - 1][1]] : null, last = k < long ? list[k + 1] : round ? [list[1][0], list[long][1] + list[1][1] - list[0][1]] : null;
+        Object.assign(row, { p: first && first[0], n: last && last[0], in: first ? span / (after[1] - first[1]) : 0, out: last ? span / (last[1] - before[1]) : 0 });
+      }
+      if (stroll?.path) { const i = list.indexOf(before); stroll.gone = (stroll.far < 0 ? -1 : 1) * stroll.wide * curve(drawn && i > 0 ? list[i - 1][2] : null, before[2], after[2], drawn && list[i + 2] ? list[i + 2][2] : null); }
+      const { a, b, much } = row, bend = drawn && drawn[a + ' ' + b], cut = bend && bend[0] + bend[1] < .95, edge = cut ? .5 : drawn ? .5 : turns(a, b);
+      if (cut) { row.t = t < .5 ? 2 * t * bend[0] : 1 - 2 * (1 - t) * bend[1]; row.cut = stance.now !== (t < .5 ? a : b); if (much === 1) { state = { ...posed, body: t < .5 ? a : b }; return; } }
+      if (leaves?.far != null && much < 1) row.much = much < .5 ? much * leaves.gives * 2 : 1 - (1 - much) * leaves.far * 2;
+      const to = t < edge + (cut ? 0 : state.body === a ? .08 : state.body === b ? -.08 : 0) ? a : b, body = leaves && much < (leaves.far != null ? .5 : Math.min(.6, turns(leaves.body, to))) ? leaves.body : to;
       if (state.body !== body) state = { ...posed, body };
-      if (stroll?.path) stroll.gone = (stroll.far < 0 ? -1 : 1) * stroll.wide * mix(before[2], after[2], t);
+    }
+    // From one drawing to the next without a corner in the movement. It never goes past the two, so a foot that stands stays where it is.
+    function curve(p, a, b, n) {
+      const way = b - a, t = row.t;
+      if (!row.drawn || abs(way) < 1e-6) return a + way * t;
+      const slope = (from, to, much) => { const v = (to - from) * much; return v * way <= 0 ? 0 : sign(way) * Math.min(abs(v), 3 * abs(way)); };
+      const v0 = p === null || (a - p) * way <= 0 ? 0 : slope(p, b, row.in), v1 = n === null || (n - b) * way <= 0 ? 0 : slope(a, n, row.out), u = t * t, w = u * t;
+      return a + way * (3 * u - 2 * w) + v0 * (w - 2 * u + t) + v1 * (w - u);
+    }
+    // How long he takes from where he is to the first drawing of a film: longer when it is far. And when it is very far, he bends only a
+    // little way, see bends.
+    function distance(leaves, body, most = .5) {
+      leaves.ms = 120;
+      if (!body) return;
+      const { frame, left, right } = leaves, to = frames[body], far = Math.max(...[0, 1, 8, 9, 10, 11, 12, 13, 14, 15].map(i => abs(frame[i] - to[i]))), turns = Math.max(...[['left', left], ['right', right]].map(([side, arm]) => { const p = poses[body + ':' + side]; return Math.max(abs(closest(p.upper, arm.upper) - arm.upper), abs(closest(p.fore, arm.fore) - arm.fore)); }));
+      leaves.ms = clamp(100 + far * .5 + turns * 55, 120, 260);
+      const gives = data.ends?.[leaves.body] ?? .5;            // and the one he leaves, such as with his hands on his knees
+      const wide = far > 170 || turns > 1.9;
+      leaves.far = most < .5 ? most : wide || gives < .5 ? .12 : null;
+      leaves.gives = Math.min(wide ? .15 : .3, gives);
     }
     // Where on the way from one picture to the next the picture changes: half way. near: arms that are drawn towards the visitor are short, so
     // such a picture only bends that far, and the other one takes the rest of the way.
     const turns = (from, to) => .5 + (data.bodies[from].near ?? .5) - (data.bodies[to].near ?? .5);
     const LONG = ['upperLong', 'foreLong', 'handLong'];
-    function snapshot(body) {
+    function snapshot(from, body = from) {
       const arm = ({ upper, fore, hand, along, across, ...a }) => ({ upper: upper.x, fore: fore.x, hand: hand.x, seat: [along.x, across.x], ...Object.fromEntries(LONG.map(name => [name, a[name].x])) });
-      return { body, age: 0, frame: carried.map(c => c.x), left: arm(arms.left), right: arm(arms.right) };
+      return { body, from, age: 0, frame: carried.map(c => c.x), left: arm(arms.left), right: arm(arms.right) };
     }
     // Where the springs of his body and of an arm go.
     function goal(i) {
       if (!row) return frames[bodyOf(state)][i];
-      const to = mix(frames[row.a][i], frames[row.b][i], row.t);
+      const to = curve(row.p ? frames[row.p][i] : null, frames[row.a][i], frames[row.b][i], row.n ? frames[row.n][i] : null);
       return row.much < 1 ? mix(row.leaves.frame[i], to, row.much) : to;
     }
     function drawnAs(side) {
       const p = poses[arms[side].pose];
       if (!row) return p;
-      const { a, b, t, leaves, much } = row, from = poses[a + ':' + side], to = poses[b + ':' + side], old = leaves?.[side] || {}, whole = (x, y, z) => { const v = mix(x, y, t); return much < 1 ? mix(z, v, much) : v; };
+      const { a, b, t, leaves, much } = row, of = body => body ? poses[body + ':' + side] : null, from = of(a), to = of(b), old = leaves?.[side] || {}, whole = (x, y, z) => { const v = mix(x, y, t); return much < 1 ? mix(z, v, much) : v; };
+      if (row.drawn) return onFilm(p, arms[side], of(row.p), from, to, of(row.n), old);
       const next = { ...p, seat: from.seat.map((v, i) => whole(v, to.seat[i], old.seat?.[i])) };
       for (const name of ['upper', 'fore', ...LONG]) next[name] = whole(from[name], to[name], old[name]);
       next.hand = whole(closest(from.hand, p.hand), closest(to.hand, p.hand), closest(old.hand ?? 0, p.hand));
+      return next;
+    }
+    // The same for the drawings of a film: every angle goes the short way round, counted on from where the arm is.
+    function onFilm(p, arm, before, from, to, after, old) {
+      const { much } = row, angle = name => {
+        const a = from[name], b = closest(to[name], a), v = curve(before && closest(before[name], a), a, b, after && closest(after[name], b));
+        return much < 1 ? mix(old[name], closest(v, old[name]), much) : closest(v, arm[name].x);
+      }, plain = pick => { const v = curve(before && pick(before), pick(from), pick(to), after && pick(after)); return much < 1 ? mix(pick(old), v, much) : v; };
+      const next = { ...p, upper: angle('upper'), fore: angle('fore'), seat: [0, 1].map(i => plain(pose => pose.seat[i])) };
+      for (const name of LONG) next[name] = plain(pose => pose[name]);
+      const bend = pose => closest(pose.hand, from.hand), v = curve(before && bend(before), from.hand, bend(to), after && bend(after));
+      next.hand = much < 1 ? mix(old.hand, closest(v, old.hand), much) : closest(v, arm.hand.x);
       return next;
     }
     function pointing(side) {
@@ -1020,7 +1142,7 @@
       if (since > 200) blinks = 0;
       for (const layer of [eyes, mouth, stance, base, shown_]) layer.age += ms;
       // --- the body: springs first, then everything that comes on top
-      if (stroll?.path) march(dt); else carried.forEach((c, i) => follow(c, goal(i), tight));
+      if (stroll?.path || row?.drawn) march(dt); else carried.forEach((c, i) => follow(c, goal(i), tight));
       for (const side of ['left', 'right']) moveArm(side, ms, tight, dance);
       stand(ms);
       carry();
@@ -1115,8 +1237,15 @@
     // parts.json. Each one knows how long it takes from the one before, and how far he gets meanwhile. That is as far as the foot on the
     // floor goes back in the pictures, so it stays where it is on the page. He can stop on either foot, and the way that fits best is
     // taken. The rest is made up by steps that are a little longer or shorter, see wide.
-    function route(far, runs) {
-      const way = far < 0 ? 'left' : 'right', { start, round, ends } = data.gaits[(runs ? 'run-' : 'walk-') + way], long = list => list.reduce((sum, [, , more]) => sum + more, 0);
+    // Other gaits, such as how he sneaks, are a round of eight and nothing else.
+    function route(far, gait) {
+      const way = far < 0 ? 'left' : 'right', { start, round, ends, film } = data.gaits[gait + '-' + way], long = list => list.reduce((sum, [, , more]) => sum + more, 0);
+      if (film) {
+        const path = [[round[0][0], 0, 0]];
+        while (path.length < 3 || path.at(-1)[2] < abs(far) - 60) { const [name, ms, more] = round[path.length % round.length], [, t, at] = path.at(-1); path.push([name, t + ms, at + more]); }
+        path.film = film;
+        return { way, far, path, wide: abs(far) / path.at(-1)[2], t: 0, gone: 0 };
+      }
       let best = null, went = long(start);
       for (let n = 0; ; went += round[n++ % round.length][2]) {
         const end = ends.find(([after]) => n === after || n && after && n % round.length === after);
@@ -1132,8 +1261,8 @@
     // Every joint is exactly where the pictures have it, without any spring.
     function march(dt) {
       const to = carried.map((_, i) => goal(i));
-      for (const knee of [8, 10]) { const more = (to[knee + 4] - to[0]) * (stroll.wide - 1) * row.much; to[knee] += more / 2; to[knee + 4] += more; to[knee + 8] += more; }
-      carried.forEach((c, i) => { c.v = (to[i] - c.x) / dt; c.x = to[i]; });
+      if (stroll?.path && row) for (const knee of [8, 10]) { const more = (to[knee + 4] - to[0]) * (stroll.wide - 1) * row.much; to[knee] += more / 2; to[knee + 4] += more; to[knee + 8] += more; }
+      carried.forEach((c, i) => { c.v = row?.cut ? 0 : (to[i] - c.x) / dt; c.x = to[i]; });
     }
     function walkOn(ms) {
       const it = stroll;
@@ -1143,7 +1272,8 @@
     }
     // On his skateboard he pushes off softly and stops softly, or he comes rolling in. The board waits until he stands on it.
     function roll(it) {
-      if (stance.now !== it.board && it.t < 700) { it.since = it.t; return; }
+      if (!it.rolls && (it.reel ? !row?.drawn || row.much < 1 : stance.now !== it.board) && it.t < 700) { it.since = it.t; return; }
+      it.rolls = true;
       const t = clamp((it.t - it.since) / it.ms);
       it.gone = it.far * (it.rolling ? 1 - (1 - t) ** 2.4 : t * t * (3 - 2 * t));
       if (t < 1) return;
@@ -1189,8 +1319,9 @@
     function moveArm(side, ms, dt, dance) {
       const a = arms[side];
       send(a, wanted(side), side);
-      const p = drawnAs(side), aside = p.arm in AIMS && target ? toward(a, p, side) : 0, to = p.fore + a.over + aside;
+      const p = drawnAs(side), aside = p.arm in AIMS && target ? toward(a, p, side) : 0, to = p.fore + (row?.drawn ? 0 : a.over) + aside;
       a.since += ms;
+      if (row?.drawn) return exactly(a, p, side, dt);
       const rises = to > a.from + 1.2, sinks = to < a.from - 1.2 && poses[a.pose].fore > 0;      // elbow first on the way up, upper arm first on the way down
       if (a.waits > 0 && !row) a.waits -= ms;             // see gather()
       else {
@@ -1237,6 +1368,19 @@
       }
     }
 
+    // In a film his arms are where they were drawn, and only breathe.
+    function exactly(a, p, side, dt) {
+      const set = (s, to) => { s.v = row.cut ? 0 : (to - s.x) / dt; s.x = to; }, idle = sin(time / 4300 * 2 * PI + (side === 'left' ? 0 : 2)) * .008;
+      a.aimUpper = p.upper; a.aimFore = p.fore; a.from = p.fore; a.over = a.waits = 0; a.done = 1; a.next = ''; a.held = 0; a.way = [];
+      set(a.upper, p.upper + idle); set(a.fore, p.fore + idle * 1.6); set(a.hand, p.hand);
+      for (const part of LONG) set(a[part], p[part]);
+      set(a.along, p.seat[0]); set(a.across, p.seat[1]);
+      const [up, out] = padded(p);
+      follow(a.up, up, dt); follow(a.out, out, dt);
+      follow(beats[side], 0, dt);
+      a.foreLong.now = a.foreLong.x;
+    }
+
     // Are his hips, his shoulders and his head nearly where they are in this picture? Else its net would be torn between them.
     function close(name) {
       if (!data.bodies[name].whole) return true;
@@ -1257,7 +1401,7 @@
       const want = through ? 'free' : final;
       if (want === now) { waiting = 0; return; }
       waiting += ms;
-      if (stance.age < stance.ms * (quickly ? 1 : 1.6)) return;
+      if (!row?.drawn && stance.age < stance.ms * (quickly ? 1 : 1.6)) return;
       const settled = side => { const a = arms[side], p = poses[a.pose], near = POCKETS[want] ? POCKETS[now] ? .5 : .16 : data.bodies[want].front ? .2 : .3; return abs(a.fore.x - p.fore - a.over) < near && abs(a.upper.x - p.upper) < near && abs(a.fore.v) < near * 15; };
       if (first(want) ? waiting < 620 && !(data.bodies[want].arms.every(settled) && close(want)) : !first(now) && !flies && !data.bodies[now].firm && waiting < 80) return;
       // His arms come out of the picture with the hands they had in it, or already with the next ones if they are well on the way.
@@ -1267,6 +1411,10 @@
       }
       if (!through) waiting = 0;
       change(stance, want, through ? 60 : quickly ? stroll || reel.name ? 26 : 40 : 90);
+      // Where a drawing would tear on the way to the next one, there is no moment with both of them. That is also so where he goes on by more
+      // than one drawing at once.
+      const film = row?.drawn && row.much === 1 && data.bodies[now].firm, near = film && row.drawn[now + ' ' + want];
+      if (row?.cut || row?.much < 1 && row.leaves.far != null || film && !(near && near[0] + near[1] >= .95)) stance.age = 1e9;
     }
 
     // The joints of back, hips, legs and head: where the springs are, and then breath, sway, lean and the rest.
@@ -1569,8 +1717,9 @@
         // The back of his head comes from where it was on the picture before.
         const made = nets.bodies[name], move = flow(made.skin, m), at = slide(carried[24].x, carried[25].x), goal = slide(own.head[0], own.head[1]);
         const [x, y] = at.map((v, i) => v - goal[i] + carried[BACK + i].x - own.back[i]), c = cos(head.roll) * head.size, d = sin(head.roll) * head.size, across = x * c - y * d, down = x * d + y * c;
+        if (made.under) brush.put(made.under, flow(made.under.skin, m), strength, 0, made.under.mask, true);
         const place = made.thing ? unfolded(own, made, name === stance.now ? ease(0, 230, stance.age) + .1 * sin(clamp((stance.age - 150) / 300) * PI) : 1 - ease(0, 110, stance.age), move) : move;
-        brush.put(made, (x, y, i) => { place(x, y, i); spot.x += across * made.back[i]; spot.y += down * made.back[i]; }, strength, 0, null, true);
+        brush.put(made, (x, y, i) => { place(x, y, i); spot.x += across * made.back[i]; spot.y += down * made.back[i]; }, strength, 0, made.mask, true);
         if (own.moved) drawFace(brush, strength, own);
         wearing(brush, strength);
       };
@@ -1651,11 +1800,13 @@
 
     return {
       step, draw,
-      aim(next) { asked = next; if (next.busy && flight?.ms) flight = null; settle(); },
-      arrived: settle,
+      aim(next, from) { asked = next; if (next.busy && flight?.ms) flight = null; settle(from != null); if (from != null) reel = { name: from && posed.reel, t: from * (data.reels[posed.reel]?.at(-1)[1] || 0) }; },
+      // How much of his film is over.
+      get share() { return reel.name && data.reels[reel.name] ? Math.min(1, reel.t / data.reels[reel.name].at(-1)[1]) : 0; },
+      arrived: () => settle(),
       get now() { return stance.now; },
-      // Does he show anything from this sheet?
-      uses: sheet => [stance.now, stance.before, base.now].some(name => name && sheetOf(name) === sheet) || ['left', 'right'].some(side => [arms[side].drawing, arms[side].next].some(name => name && data.arms[name].sheet === sheet)),
+      // Does he show anything from this sheet, or will he before this movement is over?
+      uses: sheet => [stance.now, stance.before, base.now, ...(stroll?.path || data.reels[flight?.name || reel.name] || []).map(([name]) => name)].some(name => name && sheetOf(name) === sheet) || ['left', 'right'].some(side => [arms[side].drawing, arms[side].next].some(name => name && data.arms[name].sheet === sheet)),
       // Straight to the pose, for visitors who switched motion off: he stands still and looks at them.
       jump() {
         const now = time;
@@ -1706,15 +1857,16 @@
       point(place, side = [0, 0]) { target = place; targetSide = side; settle(); },
       // He walks so far to the left or to the right, in the pixels of his pictures. gone: how far he is.
       // board: he goes by skateboard. rolling: he comes in on it. leaving: he is on it at once, because there is no time to lose.
-      stroll(far, done, { board, runs, rolling, leaving } = {}) {
+      stroll(far, done, { board, runs, rolling, leaving, gait } = {}) {
         if (far && board) {
           const way = far < 0 ? 'left' : 'right', name = 'skate-' + way;
-          stroll = { board: name, way, far, rolling, ms: 420 + abs(far) / 1.7, t: 0, since: 0, gone: 0, done };
+          const reel = 'pushes-the-skateboard-' + way, pushes = !rolling && !leaving && data.reels[reel]?.every(([body]) => here(body));       // over a longer way he pushes himself on
+          stroll = { board: name, reel: pushes ? reel : '', way, far, rolling, ms: 420 + abs(far) / (pushes ? 2.1 : 1.7), t: 0, since: 0, gone: 0, done };
           settle();
           if (rolling || leaving) stepOn(name);
           return;
         }
-        stroll = far ? { ...route(far, runs), done } : null;
+        stroll = far ? { ...route(far, gait || (runs ? 'run' : 'walk')), done } : null;
         settle();
       },
       get gone() { return stroll?.gone ?? 0; },
@@ -1735,6 +1887,20 @@
         return between(LEG.left, LEG.left + 2, 80) || between(LEG.right, LEG.right + 2, 80) ? 'shoes' : '';
       },
       get head() { return [head.x, head.y - body.hop]; },
+      // Where his head, a hand or a foot is: 'head', 'left', 'right', 'left-foot', 'right-foot', in the pixels of his pictures.
+      place(part) {
+        if (part === 'head') return this.head;
+        const [side, foot] = part.split('-'), i = foot ? LEG[side] + 2 : ARM[side] + 2, mid = foot ? .6 : .7;
+        return [0, 1].map(k => mix(live[i * 2 + k], live[i * 2 + 2 + k], mid) - k * body.hop);
+      },
+      // All his joints go so far to the side and down in his pictures, at once.
+      shift(x, y) {
+        const add = list => { for (const i of [0, 8, 10, 12, 14, 16, 18]) { list(i, x); list(i + 1, y); } };
+        add((i, much) => { carried[i].x += much; });
+        if (row?.leaves) add((i, much) => { row.leaves.frame[i] += much; });
+        carry();
+        for (const side of ['left', 'right']) joints(side);
+      },
       // How far anything has moved since the last picture, in the pixels of his pictures. Then a small figure that only breathes is seldom drawn again.
       get moved() {
         if (fx.name || leaving || stroll || worn.leaves || speech.length || [eyes, mouth, stance, base, shown_].some(layer => layer.age < 200) || arms.left.next || arms.right.next) return 99;
@@ -1946,13 +2112,13 @@
   }
 
   const mounted = new Set();
-  function mount(host, { fine = false, above = 0 } = {}) {
-    const canvas = document.createElement('canvas'), context = canvas.getContext('2d'), view = [VIEW[0], VIEW[1] - above, VIEW[2], VIEW[3] + above];
+  function mount(host, { fine = false, above = 0, aside = 0 } = {}) {
+    const canvas = document.createElement('canvas'), context = canvas.getContext('2d'), view = [VIEW[0] - aside, VIEW[1] - above, VIEW[2] + 2 * aside, VIEW[3] + above];
     canvas.setAttribute('aria-hidden', 'true');
-    canvas.style.cssText = `display:block;top:auto;width:100%;height:auto;aspect-ratio:${view[2]}/${view[3]};pointer-events:none`;
+    canvas.style.cssText = `display:block;top:auto;width:${100 * view[2] / VIEW[2]}%;max-width:none;left:${-100 * aside / VIEW[2]}%;right:auto;height:auto;aspect-ratio:${view[2]}/${view[3]};pointer-events:none`;
     host.append(canvas);
     const amr = figure();
-    let home = 'rest', playing = '', run = 0, disposed = false, frame = 0, last = 0, cost = 0, slow = 0, sharp = 3, stepTimer, finishPlay, held = false, goOn, seen, size = 1, moveOn;
+    let home = 'rest', playing = '', run = 0, disposed = false, frame = 0, last = 0, cost = 0, slow = 0, sharp = 3, stepTimer, finishPlay, held = false, goOn, seen, size = 1, moveOn, must = false;
     const shown = new Promise(done => { seen = done; });
 
     function tick(now) {
@@ -1963,7 +2129,8 @@
       if (!quiet()) {
         refresh();
         // A calm breath needs fewer pictures than a movement. A slow device gets time for the rest of the page, and fewer pixels.
-        if (gap < Math.max(playing || amr.awake ? 7 : 24, cost * 1.4)) return;
+        if (!must && gap < Math.max(playing || amr.awake ? 7 : 24, cost * 1.4)) return;
+        must = false;
         for (let left = Math.min(gap, 160); left > 0; left -= 8) amr.step(Math.min(8, left));
         moveOn?.(amr.gone);
       }
@@ -1980,8 +2147,8 @@
       if (slow > 15 && sharp > 1) { sharp = Math.max(1, Math.min(sharp, devicePixelRatio || 1) / 1.5); slow = 0; }
     }
     const refresh = () => { frame ||= requestAnimationFrame(tick); };
-    function aim(state) {
-      amr.aim(state);
+    function aim(state, from) {
+      amr.aim(state, from);
       if (quiet()) amr.jump();
       refresh();
     }
@@ -2009,7 +2176,7 @@
       if (home === 'beside') bring([home], fine);
       if (!playing) rest();
     }
-    function play(name, rounds = Infinity) {
+    function play(name, rounds = Infinity, from = 0) {
       const id = ++run, reaction = data?.reactions[name];
       cancelPlay();
       if (disposed) return Promise.resolve(false);
@@ -2019,20 +2186,20 @@
       const { steps, end, loop = null, still = 0, mixed, pace } = reaction, talks = amr.talks, quick = mixed || pace === 'calm' ? 1 : talks ? TALKING : BRISK;
       // Quickly to the main pose, and then there is time: when each step comes, and how fast he moves then.
       const main = steps[still][0], later = quick === 1 || talks || pace === 'steady' ? 1 : LATER, at = time => Math.min(time, main) / quick + Math.max(0, time - main) * later;
-      let now = { ...REST, busy: !!playing };
+      let now = { ...REST, busy: !!playing }, begun = 0;
       const poses = steps.map(([, words], i) => { const [next, moves] = read(now, words); if (!mixed || !i) now = next; return [next, moves]; });
       return new Promise(done => {
         finishPlay = done;
         const finish = () => { finishPlay = undefined; done(true); if (id === run) rest(); };
         if (quiet()) {                 // one still picture for visitors who switched motion off
-          aim(poses[still][0]);
+          aim(reaction.key ? { ...poses[still][0], body: reaction.key, reel: '' } : poses[still][0]);
           stepTimer = setTimeout(finish, 1600);
           return;
         }
         const show = i => {
           const [state, moves] = poses[i], final = i === steps.length - 1;
           amr.hurry(i > still ? Math.min(quick, AWAKE) : playing ? quick : 1);
-          aim(state);
+          aim(state, i || begun++ ? undefined : from);
           for (const [what, much] of moves) amr.move(what, much);
           const after = () => {
             if (held && i === still) goOn = after;
@@ -2040,11 +2207,12 @@
               let next = loop + Math.floor(Math.random() * (steps.length - loop));
               if (next === i) next = next + 1 < steps.length ? next + 1 : loop;
               show(next);
-            } else if (!final) show(i + 1);
+            } else if (!final && !(rounds < 1 && i + 1 === loop)) show(i + 1);
             else if (loop !== null && --rounds > 0) show(loop);
             else finish();
           };
-          stepTimer = setTimeout(after, at(final ? end : steps[i + 1][0]) - at(steps[i][0]));
+          const lasts = at(final ? end : steps[i + 1][0]) - at(steps[i][0]);
+          stepTimer = setTimeout(after, begun === 1 && !i ? lasts * (1 - from) : lasts);
         };
         show(0);
       });
@@ -2053,9 +2221,10 @@
     // Can he go there now? runs: are the pictures of his run there as well? Otherwise walk() puts him there at once, or he walks.
     const walks = (far, runs) => !disposed && !quiet() && !!data && there('steps-' + (far < 0 ? 'left' : 'right')) && (!runs || there('runs'));
     // He walks so far, in pixels of the screen, or he runs, or he takes his skateboard. For every picture move() is told how far he is.
-    function walk(far, move, { board = false, runs = false, rolling = false, leaving = false } = {}) {
-      const scale = canvas.clientWidth / view[2], rides = board && !quiet() && there('skate');
-      if (!rides && !walks(far) || !(abs(far) > 60 * scale)) { move(far); return Promise.resolve(true); }
+    function walk(far, move, { board = false, runs = false, rolling = false, leaving = false, gait = '' } = {}) {
+      const scale = canvas.clientWidth / view[2], side = far < 0 ? 'left' : 'right', rides = board && !quiet() && (there('skate') || !rolling && !leaving && ready('pushes-the-skateboard-' + side));
+      if (gait && !data?.gaits[gait + '-' + side]?.round.every(([body]) => here(body))) gait = '';
+      if (!rides && !(gait ? !quiet() : walks(far)) || !(abs(far) > 60 * scale)) { move(far); return Promise.resolve(true); }
       const id = ++run;
       cancelPlay();
       playing = 'walk';
@@ -2064,7 +2233,7 @@
         aim({ ...REST, busy: true });
         amr.hurry(AWAKE);
         moveOn = gone => move(gone * scale);
-        amr.stroll(far / scale, () => { moveOn = finishPlay = undefined; move(far); done(true); if (id === run) rest(); }, { board: rides, runs: (runs || board) && walks(far, true), rolling, leaving });
+        amr.stroll(far / scale, () => { moveOn = finishPlay = undefined; move(far); done(true); if (id === run) rest(); }, { board: rides, runs: (runs || board) && walks(far, true), rolling, leaving, gait });
         refresh();
       });
     }
@@ -2116,12 +2285,16 @@
     return {
       play, hold, say, look, point, partAt, shown, walk, walks, beside,
       get playing() { return playing; },
+      get share() { return amr.share; },
       glanceAway: () => amr.look(0, 0, 0, 0),
       lean: (x, y) => { if (!quiet()) amr.lean(x, y); },
       ride: speed => { if (!quiet()) { amr.ride(speed); refresh(); } },
       swing: angle => { amr.swing(angle); refresh(); },
       fly: (name, at, ms) => { if (ms && quiet()) return; amr.fly(name, at, ms); refresh(); },
       follow: (name, at, ms) => { if (!quiet()) { amr.follow(name, at, ms); refresh(); } },
+      // The page has moved him so far, and in this very picture he stays where he was: he climbs on a card and stands there.
+      shift: (x, y) => { amr.shift(x, y); must = true; refresh(); },
+      place: part => { const at = amr.place(part), r = canvas.getBoundingClientRect(), scale = r.width / view[2]; return at && [r.left + (at[0] - view[0]) * scale, r.top + (at[1] - view[1]) * scale, scale]; },
       nudge: (what, much) => { if (!quiet()) { amr.move(what, much); refresh(); } },
       enlarge: times => { size = times; refresh(); },
       rest: () => { ++run; cancelPlay(); rest(); },
@@ -2130,5 +2303,5 @@
     };
   }
 
-  window.AmrParts = Object.freeze({ load, has, ready, bring, mount, figure, read, VIEW, REST, EXTRAS: Object.keys(EXTRAS) });
+  window.AmrParts = Object.freeze({ load, has, ready, drawn, room, bring, mount, figure, read, unroll, VIEW, REST, EXTRAS: Object.keys(EXTRAS) });
 })();

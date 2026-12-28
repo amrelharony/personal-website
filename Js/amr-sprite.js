@@ -7,6 +7,7 @@
  *
  *   AmrSprite.mount(launcher)                   the figure in the corner
  *   AmrSprite.portrait(host, { fine: true })    only the figure, large and sharp: wake, play, say, look and so on
+ *   AmrSprite.mount(launcher).play('ball')      a game with the visitor: 'ball', 'padel' or 'light', see Js/amr-games.js
  *   AmrSprite.keepStill(true)                   he stands still, here and in the chat, until the visitor wants him to move again */
 (() => {
   'use strict';
@@ -95,23 +96,34 @@
 
   // ---------------------------------------------------------------- his answers
 
-  // What a press on him does, and what comes when the same place is pressed again.
+  // What a press on him does, and what comes when the same place is pressed again. The first ones are here before anybody presses him.
   const TOUCHES = {
-    hair: ['pat', 'shades', 'shy', 'salute', 'joke'],
-    face: ['boop', 'wink', 'peekaboo', 'sneeze', 'joke'],
-    hand: ['high-five', 'fist-bump', 'guns', 'snap', 'clap'],
-    jacket: ['jacket', 'hips', 'strong', 'love', 'thanks'],
-    shoes: ['shoes', 'jump', 'dance', 'tiptoe', 'slip', 'run'],
-    label: ['bird', 'celebrate', 'headphones', 'ta-da', 'coffee', 'sit-read', 'stretch'],
+    hair: ['pat', 'the-doctors-cap', 'shades', 'shy', 'salute', 'joke'],
+    face: ['boop', 'laughs-out-loud', 'wink', 'peekaboo', 'bless-you', 'joke'],
+    hand: ['handshake', 'high-five', 'your-turn', 'fist-bump', 'guns', 'snap', 'clap'],
+    jacket: ['bow-hand-on-heart', 'jacket', 'safe-in-the-jacket', 'from-the-inner-pocket', 'hips', 'strong', 'love', 'thanks'],
+    shoes: ['jumps-for-real', 'shoes', 'dance', 'tiptoe', 'slip', 'run'],
+    label: ['bird', 'opens-his-arms', 'dances-on-the-beat', 'celebrate', 'headphones', 'ta-da', 'coffee', 'sit-read', 'a-good-stretch'],
   };
-
-  // In Ramadan he drinks nothing during the day. The calendar is that of Js/holiday-engine.js, which only the homepage has.
-  const DRINKS = ['coffee', 'wait'];
-  function fasting(date = new Date()) {
-    if (date.getHours() < 4 || date.getHours() > 18) return false;
-    try { return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric' }).formatToParts(date).some(({ type, value }) => type === 'month' && value === '9'); } catch { return false; }
+  // The next one for this place that he has the pictures for. What is missing is loaded for the next press. last: what he did for the
+  // press before. fits(): whether there is room for it.
+  function answerTo(zone, times, last = '', fits = () => true) {
+    const all = TOUCHES[zone].filter(name => may(name) && fits(name)), turn = times % all.length, list = [...all.slice(turn), ...all.slice(0, turn)], ready = name => window.AmrParts?.ready(name);
+    if (!ready(list[0])) window.AmrParts?.bring([list[0]]);
+    return list.find(name => name !== last && ready(name)) || list[0];
   }
-  const may = name => !DRINKS.includes(name) || !fasting();
+
+  // The calendar is that of Js/holiday-engine.js, which only the homepage has.
+  function season(date = new Date()) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric', day: 'numeric' }).formatToParts(date), [month, day] = ['month', 'day'].map(name => Number(parts.find(({ type }) => type === name)?.value));
+      return month === 9 ? 'ramadan' : month === 10 && day <= 3 ? 'eid-fitr' : month === 12 && day >= 10 && day <= 13 ? 'eid-adha' : '';
+    } catch { return ''; }
+  }
+  // In Ramadan he eats and drinks nothing during the day.
+  const FOOD = ['coffee', 'wait', 'a-glass-of-tea', 'biscuits-for-the-feast'];
+  const fasting = (date = new Date()) => date.getHours() >= 4 && date.getHours() <= 18 && season(date) === 'ramadan';
+  const may = name => !FOOD.includes(name) || !fasting();
 
   // ---------------------------------------------------------------- how the phone moves
 
@@ -438,17 +450,18 @@
       document.head.append(script);
     }).then(() => window[name], () => { delete scripts[name]; });
   }
-  // also: more reactions or sheets than those that come by themselves, see bring() in Js/amr-parts.js.
-  async function loadParts({ fine = false, all = true, also } = {}) {
+  // also: more reactions or sheets than those that come by themselves, see bring() in Js/amr-parts.js. waits: until those are here as well.
+  async function loadParts({ fine = false, all = true, also, waits = false } = {}) {
     if (saving()) return false;
     const engine = await bring('AmrParts', '/Js/amr-parts.js'), large = fine && !slow(), ready = !!engine && await engine.load({ fine: large, all });
-    if (ready && also) engine.bring(also, large);
+    const more = ready && also && engine.bring(also, large);
+    if (waits) await more;
     return ready;
   }
 
   // Amr as one small picture, who moves as soon as his parts are here. What he is asked for until then, he does afterwards.
-  // above: how much room he needs over his head, in the pixels of his pictures.
-  function portrait(host, { fine = false, above = 0 } = {}) {
+  // above and aside: how much room he needs over his head and beside him, in the pixels of his pictures.
+  function portrait(host, { fine = false, above = 0, aside = 0 } = {}) {
     const figure = document.createElement('span'), picture = document.createElement('img');
     figure.className = 'amr-figure';
     figure.setAttribute('aria-hidden', 'true');
@@ -467,7 +480,7 @@
       return waking ||= loadParts(parts).then(ready => {
         waking = null;
         if (!ready || gone || saving()) return false;
-        amr = window.AmrParts.mount(figure, { fine, above });
+        amr = window.AmrParts.mount(figure, { fine, above, aside });
         amr.shown.then(() => picture.remove());
         if (asked) amr.play(asked.name, asked.rounds).then(asked.done);
         asked = null;
@@ -498,6 +511,9 @@
       ride: speed => amr?.ride(speed),
       swing: angle => amr?.swing(angle),
       fly: (name, at, ms) => amr?.fly(name, at, ms),
+      follow: (name, at, ms) => amr?.follow(name, at, ms),
+      shift: (x, y) => amr?.shift(x, y),
+      place: part => amr?.place(part) || null,
       walk: (far, move, how) => amr ? amr.walk(far, move, how) : Promise.resolve(false),
       walks: far => !!amr?.walks(far),
       point: (x, y) => amr?.point(x, y),
@@ -514,15 +530,15 @@
   // ---------------------------------------------------------------- in the corner of the page
 
   // What he does when the phone moves. For everything else he keeps his balance.
-  const MOVED = { pickup: 'hello', 'pickup-again': 'read', peek: 'peek', spin: 'dizzy', twist: 'dizzy', 'look-around': 'look', shake: 'startle' };
-  const INVITES = ['hello', 'ask-me', 'come', 'wink', 'idea', 'ask-you'];
+  const MOVED = { pickup: 'hello', 'pickup-again': 'read', peek: 'peek', spin: ['spins-round', 'dizzy'], twist: ['spins-round-back', 'dizzy'], 'look-around': 'look', shake: 'startle' };
+  const INVITES = ['greets-you', 'ask-me', 'come', 'wink', 'your-question-please', 'idea', 'ask-you'];
   // What an invitation may interrupt.
   const CALM = ['there', 'show', 'this-one', 'tiptoe', 'look-low', 'lean-in', 'turned-left', 'turned-right', 'aside-left', 'aside-right', 'folded', 'lean', 'joined', 'behind'];
 
   function mount(host) {
     mounted.get(host)?.destroy();
-    // Over his head there is room for his umbrella and his balloons.
-    const amr = portrait(host, { above: 640 });
+    // Over his head there is room for his umbrella and his balloons, and beside him for a door and a skateboard.
+    const amr = portrait(host, { above: 640, aside: 190 });
     const abort = new AbortController(), opts = { signal: abort.signal, passive: true };
     let disposed = false, visible = false, open = false, hold = null, sensors = null, wish = null, mind = null, noticed = false;
     let lastScroll = -Infinity, releaseUntil = 0, sweeps = 0;
@@ -554,7 +570,7 @@
     async function rise(parts) {
       const thoughts = quiet() ? null : bring('AmrMind', '/Js/amr-mind.js'), mindful = await amr.wake(parts) && await thoughts;
       if (disposed || !amr.awake) return false;
-      if (!quiet()) mind ||= mindful?.watch(host, amr, { free, load: () => loadParts(), lean: lean('page'), may });
+      if (!quiet()) mind ||= mindful?.watch(host, amr, { free, load: () => loadParts(), lean: lean('page'), may, season, games: () => bring('AmrGames', '/Js/amr-games.js') });
       return true;
     }
     // He wakes when the page itself is done, and gets the rest of his pictures a little later, or as soon as the visitor does something.
@@ -596,6 +612,7 @@
     function react(name) {
       if (disposed) return;
       if (name === 'rest') { wish = null; amr.rest(); }
+      else if (mind?.plays) return;
       else if (!live() || !amr.awake) wish = name;
       else { appear(); amr.play(name, 1); }
     }
@@ -608,8 +625,8 @@
       const box = host.getBoundingClientRect(), y = (event.clientY - box.top) / box.height;
       return y < .2 ? 'hair' : y < .4 ? 'face' : y < .68 ? 'jacket' : y < 1 ? 'shoes' : 'label';
     }
-    let lastZone = '', lastRelease = -Infinity, times = 0;
-    const touched = zone => { const answers = TOUCHES[zone].filter(may); return answers[times % answers.length]; };
+    let lastZone = '', lastRelease = -Infinity, times = 0, did = '';
+    const touched = zone => did = answerTo(zone, times, times ? did : '');
     function endHold(cancel = false) {
       if (!hold) return;
       const { active, listeners, since, carried } = hold;
@@ -640,7 +657,7 @@
       const options = { signal: listeners.signal, passive: true, capture: true };
       amr.look(event.clientX, event.clientY);
       amr.nudge('dip', 1);
-      window.AmrParts?.bring(['lifted']);
+      window.AmrParts?.bring(['lifted', 'holds-on-to-your-finger', TOUCHES[zone][0]]);
       hold = { listeners, active: false, since: now() };
       later('parts', 120, () => { if (hold) call(); });         // a short tap opens the chat, which brings the large pictures
       later('hold', 220, () => {
@@ -678,13 +695,13 @@
       if (event.pointerType !== 'mouse' || event.buttons || quiet()) return;
       amr.nudge('notice', 1);
       call();
-      window.AmrParts?.bring(['lifted']);                      // perhaps he is picked up now
-      loadParts({ fine: true, all: false });      // the chat may be next
-      later('hover', 110, invite);
+      window.AmrParts?.bring(['lifted', 'holds-on-to-your-finger']);                      // perhaps he is picked up now
+      loadParts({ fine: true, all: false, also: ['comes-closer'] });      // the chat may be next
+      later('hover', 420, invite);          // if he isn't stroked
     }
     function invite() {
       if (!host.matches(':hover') || now() < nextInvite) return;
-      if (amr.playing && !CALM.includes(amr.playing)) later('hover', 300, invite);
+      if (mind?.busy || amr.playing && !CALM.includes(amr.playing)) later('hover', 300, invite);
       else if (mind?.answer(INVITES)) nextInvite = now() + 7000;
     }
 
@@ -692,9 +709,11 @@
     function syncMotion() {
       if (decision === 'on' && live() && motionAvailable()) {
         if (!sensors) early();
-        sensors ||= followDevice(lean('phone'), name => {
+        // When the phone is tilted far enough the floor tips, and he slides.
+        const feel = lean('phone');
+        sensors ||= followDevice((x, y) => mind?.tips(x) ? feel(0, 0) : feel(x, y), name => {
           if (now() - lastScroll < 480 || amr.playing && !['pickup', 'pickup-again', 'shake'].includes(name)) return;
-          mind?.answer([MOVED[name] || (++sweeps % 4 ? 'balance' : 'slip')]);
+          mind?.answer([MOVED[name] || (++sweeps % 4 ? 'balance' : 'slip')].flat());
         }, () => !hold && now() - lastScroll > 500 && !editing());
       } else {
         sensors?.stop();
@@ -773,14 +792,14 @@
     host.addEventListener('pointerenter', early, opts);
     host.addEventListener('focus', early, opts);
     host.addEventListener('click', e => {
-      if (e.detail && now() < releaseUntil) { e.preventDefault(); e.stopImmediatePropagation(); }
+      if (e.detail && (now() < releaseUntil || mind?.claps(e.clientX, e.clientY))) { e.preventDefault(); e.stopImmediatePropagation(); }
     }, { capture: true, signal: abort.signal });
     // A finger that holds him or carries him doesn't move the page.
     host.addEventListener('touchmove', e => { if (hold && (hold.active || hold.carried) && e.cancelable) e.preventDefault(); }, { passive: false, signal: abort.signal });
     host.addEventListener('contextmenu', e => { if (hold) e.preventDefault(); }, { signal: abort.signal });
     host.addEventListener('pointerenter', onHover, opts);
     host.addEventListener('pointerleave', () => clearTimeout(timers.hover), opts);
-    host.addEventListener('focus', () => { if (host.matches(':focus-visible')) mind?.answer(['hello']); }, opts);
+    host.addEventListener('focus', () => { if (host.matches(':focus-visible')) mind?.answer(['greets-you', 'hello']); }, opts);
     window.addEventListener('scroll', () => {
       lastScroll = now();
       sensors?.settle();
@@ -793,12 +812,25 @@
     reduced.addEventListener?.('change', reset, opts);
     for (const type of ['amr:data-mode', 'amr:still']) window.addEventListener(type, reset, opts);
 
-    const controller = { react, setOpen, interest: () => mind?.interest() || '', enableMotion, disableMotion, motionStatus, markOffered, destroy };
+    // He may still be asleep, such as when the visitor has come straight from the chat. While that was open he was not on the page, and it
+    // takes a moment until the browser says that he is there again.
+    async function play(kind) {
+      if (quiet() || !await rise()) return false;
+      for (let i = 0; i < 30 && !live(); i++) {
+        if (open || disposed) return false;
+        await new Promise(done => setTimeout(done, 40));
+      }
+      if (!live() || !mind) return false;
+      greeted = true;
+      clearTimeout(timers.greet);
+      return mind.play(kind);
+    }
+    const controller = { react, setOpen, play, interest: () => mind?.interest() || '', enableMotion, disableMotion, motionStatus, markOffered, destroy };
     mounted.set(host, controller);
     announceMotion();
     if (observer) observer.observe(host);
     else { visible = true; reset(); }
     return controller;
   }
-  window.AmrSprite = Object.freeze({ mount, portrait, loadParts, keepStill, may, TOUCHES, get still() { return still(); } });
+  window.AmrSprite = Object.freeze({ mount, portrait, loadParts, keepStill, may, season, TOUCHES, answerTo, get still() { return still(); } });
 })();
