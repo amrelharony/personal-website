@@ -42,6 +42,13 @@ test('Location lookup stays on this site and never forwards visitor headers', ()
   const api = readFileSync(new URL('../api/visitor-region.js', import.meta.url), 'utf8');
   assert.doesNotMatch(api, /\bfetch\s*\(|x-forwarded-for|x-real-ip|request\.body/i);
 });
+test('The page that uses the location data credits DB-IP beside the globe, not in the footer', () => {
+  const html = readFileSync(new URL('../_index.html', import.meta.url), 'utf8');
+  const credits = [...html.matchAll(/<a href="https:\/\/db-ip\.com\/"[^>]*>IP Geolocation by DB-IP<\/a>/g)];
+  assert.equal(credits.length, 1, 'The licence of the free location data asks for this link');
+  const doors = html.indexOf('class="live-doors"');
+  assert.ok(doors > 0 && credits[0].index > doors && credits[0].index < html.indexOf('</div>', doors));
+});
 const tilt = source.slice(source.indexOf('let pageTilt='), source.indexOf('function oG('));
 const contact = source.slice(source.indexOf('let contactRevealed='), source.indexOf('function flashSection'));
 const settle = () => new Promise(resolve => setImmediate(resolve));
