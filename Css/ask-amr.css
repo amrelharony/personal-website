@@ -288,6 +288,39 @@
   margin: 4px 0 18px auto;
 }
 #amr-chat .amr-message:focus:not(:focus-visible) { outline: 0 }
+#amr-chat [dir=auto] { text-align: start }
+#amr-chat .amr-waiting, #amr-chat .amr-answer .amr-trouble { color: var(--amr-muted) }
+#amr-chat .amr-answer a { color: var(--amr-accent); text-decoration: underline; text-underline-offset: 2px }
+#amr-chat .amr-answer a svg { display: inline; width: 14px; height: 14px; vertical-align: -2px }
+#amr-chat .amr-compose { margin: 0; padding: 6px 16px 8px }
+#amr-chat .amr-compose > div {
+  display: flex;
+  align-items: flex-end;
+  padding: 5px;
+  border: 1px solid var(--amr-border);
+  border-radius: 19px;
+  background: var(--amr-card);
+}
+#amr-chat .amr-compose > div:focus-within { border-color: var(--amr-accent) }
+#amr-chat textarea {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  max-height: max(44px, min(150px, 24cqh));
+  margin: 0;
+  padding: 11px 4px 11px 10px;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--amr-text);
+  font: 400 16px/22px var(--amr-font);
+  resize: none;
+}
+#amr-chat textarea::placeholder { color: var(--amr-muted); opacity: 1 }
+#amr-chat .amr-send, #amr-chat .amr-send:enabled:hover { border-radius: 14px; background: var(--amr-accent); color: var(--amr-inverse) }
+#amr-chat .amr-compose small { display: block; margin-top: 6px; color: var(--amr-muted); font-size: 11.5px; line-height: 1.35; text-align: center; text-wrap: balance }
+/* With the keyboard of a phone open there is only room for what the visitor writes. */
+@container (max-height: 550px) { #amr-chat:has(textarea:focus) .amr-topics { display: none } }
 #amr-chat .amr-message:focus-visible { outline: 1px solid var(--amr-accent) }
 #amr-chat .amr-links { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 11px }
 #amr-chat .amr-links a {
@@ -307,6 +340,7 @@
 #amr-chat .amr-links svg { width: 15px; height: 15px; margin-right: -3px }
 #amr-chat .amr-tools { margin: 2px 0 0 -13px; display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--amr-muted) }
 #amr-chat .amr-tools svg { width: 16px }
+#amr-chat .amr-by-ai { padding-left: 13px }
 #amr-chat .amr-unhelpful { padding: 0 10px; margin-left: -6px; font-size: 12.5px; font-weight: 500 }
 #amr-chat .amr-related { display: flex; gap: 7px; flex-wrap: wrap }
 #amr-chat .amr-related button { border: 1px solid var(--amr-border); padding: 6px 14px; border-radius: 30px; font-size: 13px; color: var(--amr-accent) }
@@ -373,6 +407,8 @@
   #amr-chat .amr-host { width: 60px; height: 98px }
   #amr-chat .amr-starters { gap: 7px }
   #amr-chat .amr-starters button { min-height: 46px; padding-block: 10px }
+  #amr-chat .amr-compose { padding-block: 2px 5px }
+  #amr-chat .amr-compose small { margin-top: 3px }
   #amr-chat .amr-topics { padding-block: 3px }
   #amr-chat .amr-topics button { min-height: 44px; gap: 1px; padding-block: 2px }
 }
@@ -423,7 +459,7 @@
 @container (min-width: 600px) and (min-height: 280px) and (max-height: 520px) {
   #amr-chat.amr-full .amr-host { display: none }
   #amr-chat.amr-full .amr-stage { display: block; left: 19cqw; height: min(100cqh - 14px, 45cqw); translate: -50% }
-  #amr-chat.amr-full :is(.amr-top, .amr-feed, .amr-hint, .amr-topics) { margin-left: 38cqw }
+  #amr-chat.amr-full :is(.amr-top, .amr-feed, .amr-hint, .amr-compose, .amr-topics) { margin-left: 38cqw }
 }
 
 /* Reserve a separate lane for the daily challenge and achievement toasts. */

@@ -12,6 +12,7 @@ scripts/*
 !scripts/check-voip.mjs
 !scripts/check-review-plan.mjs
 !scripts/stage-public.mjs
+!scripts/ask-amr-notes.mjs
 !scripts/deployment.mjs
 Assets/mascot-hq/
 Assets/mascot.glb

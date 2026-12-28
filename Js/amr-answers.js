@@ -1,4 +1,5 @@
-/* What Amr answers in the chat, see Js/mascot-assistant.js. Every answer stands here and is shown word for word.
+/* What Amr answers in the chat, see Js/mascot-assistant.js. Every answer to a question on a button stands here and is shown word for
+ * word. The AI, which answers typed questions, knows them as well.
  *
  *   ask      the question on its button
  *   answer   what he says. \n starts a new line, and lines that start with • or 1. become a list. **Two stars** make words bold
@@ -173,5 +174,8 @@ window.AmrAnswers = (() => {
     mentoring: ['mentoring', 'prepare'], review: ['agents'], pilot: ['agents'], kit: ['kit', 'invite'],
   };
 
-  return Object.freeze({ questions, topics, pages, liked });
+  // Who answers typed questions: the AI service that all of Amr's sites share. Without this address there is no box to type in.
+  const ai = 'https://chat.amrelharony.com/ask/portfolio';
+
+  return Object.freeze({ questions, topics, pages, liked, ai });
 })();

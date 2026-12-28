@@ -1,8 +1,9 @@
 // Vercel builds /api separately. Publish only browser files, never the
 // validation scripts, database migrations, configuration or source notes.
-import { copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { notes } from './ask-amr-notes.mjs';
 import { sourceAsset } from './deployment.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -43,7 +44,7 @@ mkdirSync(out, { recursive: true });
 // delete unexpected output, even if it predates this build.
 for (const file of readdirSync(out, { recursive: true })) {
   const stat = lstatSync(join(out, file));
-  if (!stat.isDirectory() && (!stat.isFile() || !files.has(file))) {
+  if (!stat.isDirectory() && (!stat.isFile() || !files.has(file) && file !== 'ask-amr.txt')) {
     throw new Error('Unexpected file in dist, use a clean output directory: ' + file);
   }
 }
@@ -54,4 +55,5 @@ for (const file of files) {
   copyFileSync(join(root, file), target);
   bytes += lstatSync(target).size;
 }
+writeFileSync(join(out, 'ask-amr.txt'), notes());          // what the AI in Ask Amr knows
 console.log('Staged ' + files.size + ' public portfolio files (' + bytes + ' bytes).');
