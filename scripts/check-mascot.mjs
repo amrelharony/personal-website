@@ -53,7 +53,7 @@ function mount(granted = true, reduced = false) {
 // What he answers in the chat, see Js/amr-answers.js.
 test("every answer in the chat has a button, a reaction and links that work", () => {
   const win = {}, open = () => {}, document = { querySelector: () => null };
-  const files = Object.fromEntries(["/", "/books", "/speaking", "/mentoring", "/agentic-banking", "/speaker-kit", "/ar"].map(path => [path, read((path.slice(1) || "_index") + ".html")]));
+  const files = Object.fromEntries(["/", "/books", "/agile-at-work-vol-2", "/speaking", "/mentoring", "/agentic-banking", "/speaker-kit", "/ar"].map(path => [path, read((path.slice(1) || "_index") + ".html")]));
   runInNewContext(read("Js/portfolio-context.js") + read("Js/amr-answers.js"), { window: win, document, open });
   const { questions, topics, pages, liked } = win.AmrAnswers, site = Object.values(files).join("\n"), chat = read("Js/mascot-assistant.js");
   const listed = new Set(topics.flatMap(topic => topic.questions));
@@ -504,7 +504,7 @@ test("the site only asks for reactions he knows", () => {
 
 test("he knows every section and every career entry of the site", () => {
   const { TOPICS, PAGES, ROLES, AFTER } = visitor().mind;
-  const pages = ["_index", "books", "speaking", "mentoring", "agentic-banking", "speaker-kit", "ar"].map(name => read(name + ".html")).join("\n");
+  const pages = ["_index", "books", "agile-at-work-vol-2", "speaking", "mentoring", "agentic-banking", "speaker-kit", "ar"].map(name => read(name + ".html")).join("\n");
   const there = (selector) => selector.split(",").every(part => {
     const [, kind, name] = part.trim().match(/^([.#])([\w-]+)$/);
     return kind === "#" ? pages.includes(`id="${name}"`) || pages.includes(`id=${name}`) : new RegExp(`class="[^"]*(?<![\\w-])${name}(?![\\w-])`).test(pages);
@@ -526,6 +526,8 @@ test("the words on a link tell him what it is", () => {
     "Leading Human–AI Teams on Amazon, opens in a new tab": "thanks", "Invite Amr to speak ↓": "meet", "دعوة للتحدث": "meet", "Book a mentoring session": "watch",
     "تواصل معي على لينكدإن": "call", "Listen on Spotify ↗": "headphones", "Watch on YouTube ↗": "look", "See 3 photos": "photo", "50%": "count", "Newsletters": "mail",
     "Try a 15-minute retrospective ↓": "sticky", "Read all 13 chapters free ↗": "read", "اقرأ الشرح بالعربية": "read", "LinkedIn": "love", "Bookmark": "catch", "Agile at Work": "sticky",
+    "Calculate review time": "count", "Where should an AI agent stop?": "stop", "Chapter 8 to plan human review": "stop", "Recommendations": "shy",
+    "AI & DevOps: Powering the Next Wave": "nothing", "Open in 3D · Agile at Work, Volume 2": "present", "Try the toolkit": "sticky",
     "View certificate": "medal", "Search the articles": "search", "Look inside": "present", "Mentoring": "watch", "Overview": "nothing",
   })) assert.equal(said(words), name, words);
 });
@@ -590,8 +592,14 @@ test("he answers what is pressed, and has manners", async () => {
   assert.equal(played().at(-1), "ears", "So many clicks are too loud for him");
   await pass(8000);
 
-  world.document.activeElement = control("", "input");
+  const field = world.document.activeElement = control("", "input");
+  world.document.dispatchEvent(Object.defineProperty(new Event("input"), "target", { value: field }));
+  await pass(3000);
   assert.equal(tell(["wow"]), false, "He keeps still while somebody types");
+  await pass(1200);
+  assert.equal(tell(["idea"]), true, "But not for as long as the cursor stands in a field");
+  await pass(5000);
+  played();
   world.document.activeElement = null;
   world.document.elementFromPoint = () => control("A viewer lies over him");
   assert.equal(tell(["wow"]), false, "Nobody would see him");
@@ -626,11 +634,16 @@ test("he remembers on the next page, and what he remembers stays small", async (
   second.watching.stop();
   assert.deepEqual(Object.keys(second.store.session), ["amr-visit-v1"]);
   assert.deepEqual(Object.keys(second.store.local), ["amr-visitor-v1"]);
-  assert.deepEqual(Object.keys(JSON.parse(second.store.local["amr-visitor-v1"])), ["day"]);
-  const later = visitor({ store: { session: {}, local: { "amr-visitor-v1": JSON.stringify({ day: "Mon Dec 21 2026" }) } } });
+  const kept = JSON.parse(second.store.local["amr-visitor-v1"]);
+  assert.deepEqual(Object.keys(kept), ["day", "played"], "Only the day, and what he has done already");
+  assert(kept.played.includes("hello") && kept.played.at(-1) === "microphone" && new Set(kept.played).size === kept.played.length);
+  const later = visitor({ store: { session: {}, local: { "amr-visitor-v1": JSON.stringify({ day: "Mon Dec 21 2026", played: ["read", "books"] }) } } });
   later.watching.welcome();
   await later.pass(3000);
   assert.deepEqual(later.played(), ["welcome-back"]);
+  assert.equal(later.tell(["read", "books", "thumbs"]), true);
+  assert.deepEqual(later.played(), ["thumbs"], "The next visit goes on with what he has not done yet");
+  await later.pass(3000);
   later.watching.stop();
   assert.equal(await later.pass(60000), 0, "Nothing goes on after he has stopped");
 });
@@ -776,6 +789,54 @@ test("the visitor carries him, and he stays where he is put", async () => {
     await last.pass(3000);
     assert.deepEqual(at(), where);
   }
+});
+
+test("on the Arabic page he stands on the left", async () => {
+  const store = { session: { "amr-visit-v1": '{"greeted":true,"seen":["me"],"home":[-240,-100]}' }, local: {} };
+  const { pass, control, world, host, watching } = visitor({ path: "/ar", rtl: true, store });
+  const place = () => ["--amr-shift", "--amr-lift"].map((name) => Number.parseFloat(host.style.kept[name] || 0));
+  const button = { ...control("احجز"), getBoundingClientRect: () => ({ left: 34, right: 78, top: 580, bottom: 624, width: 44, height: 44 }) };
+  Object.assign(button, { closest: () => button });
+  world.document.elementsFromPoint = (x, y) => x > 34 && x < 78 && y > 580 && y < 624 ? [host, button] : [host];
+  await pass(8000);
+  assert.deepEqual(place(), [96, 0], "He steps aside to the middle, and what was his place on the other pages doesn't count here");
+  world.document.elementsFromPoint = () => [host];
+  world.window.dispatchEvent(new Event("resize"));
+  await pass(2500);
+  assert.deepEqual(place(), [0, 0]);
+  watching.step(-96, 0);
+  await pass(1000);
+  assert.deepEqual(place(), [-14, 0], "Farther to the left he would leave the screen");
+  watching.step(214, 0);
+  await pass(1000);
+  world.window.dispatchEvent(new Event("pagehide"));
+  const { left, at, home, homeLeft } = JSON.parse(store.session["amr-visit-v1"]);
+  assert.deepEqual({ left, at, home, homeLeft }, { left: true, at: 200, home: [-240, -100], homeLeft: [200, 0] }, "He has a place on each side");
+  watching.stop();
+});
+
+test("he judges a sum when it is done, and is glad about trophies that can be seen", async () => {
+  const { pass, played, world } = visitor({ path: "/agentic-banking" }), { document: doc, window: win } = world;
+  const sum = (detail) => { win.dispatchEvent(new Event("keydown")); doc.dispatchEvent(new CustomEvent("amr:review", { detail })); };
+  await pass(12000);
+  played();
+  for (const detail of [4, -2, 3, -9]) { sum(detail); await pass(300); }
+  assert.deepEqual(played(), [], "Nobody wants a verdict on every digit");
+  await pass(500);
+  assert.deepEqual(played(), ["oops"]);
+  await pass(5000);
+  win.dispatchEvent(new CustomEvent("AmrOS:AchievementUnlocked", { detail: { id: "explorer_certs" } }));
+  await pass(1000);
+  assert.deepEqual(played(), [], "This trophy came without a word");
+  win.dispatchEvent(new Event("amr:prize"));
+  assert.deepEqual(played(), ["cheer"]);
+});
+
+test("in Ramadan he drinks nothing during the day", () => {
+  const { fasting, may } = runInNewContext(between("const TOUCHES", "  // -----") + "({ fasting, may })");
+  for (const [date, fasts] of [[[2027, 1, 7, 12], false], [[2027, 1, 8, 12], true], [[2027, 1, 20, 9], true], [[2027, 1, 20, 3], false], [[2027, 1, 20, 20], false], [[2027, 2, 9, 12], false]]) assert.equal(fasting(new Date(...date)), fasts, String(new Date(...date)));
+  assert.equal(may("hello"), true);
+  for (const name of Object.keys(parts.reactions)) if (/coffee|:sip/.test(JSON.stringify(parts.reactions[name].steps)) && name !== "headphones") assert(between("const DRINKS", ";").includes(`'${name}'`), name + " drinks as well");
 });
 
 test("over the edge of a card he sits down, until the page moves or he has something to do", async () => {
@@ -944,7 +1005,7 @@ test("nobody has to wait for his answer", async () => {
 });
 
 // A visitor on a page without a browser. The test turns the clock with pass(), and a stand-in for Amr writes down what he is asked for.
-function visitor({ path = "/", height = 9000, store = { session: {}, local: {} } } = {}) {
+function visitor({ path = "/", height = 9000, rtl = false, store = { session: {}, local: {} } } = {}) {
   let time = 1000, serial = 0, timers = [], log = [], end = null;
   const setTimer = (action, ms = 0) => { timers.push({ id: ++serial, at: time + ms, action }); return serial; };
   const clearTimer = (id) => { timers = timers.filter(timer => timer.id !== id); };
@@ -974,7 +1035,7 @@ function visitor({ path = "/", height = 9000, store = { session: {}, local: {} }
     },
     rest() { log.push("rest"); amr.playing = ""; end?.(false); end = null; },
   };
-  const box = { left: 900, top: 560, right: 978, bottom: 692, width: 78, height: 132 };
+  const box = { left: rtl ? 22 : 900, top: 560, right: rtl ? 100 : 978, bottom: 692, width: 78, height: 132 };
   // Something on the page: a link, unless it is said to be a field. It has the words that the visitor reads.
   const control = (words, tag = "a") => ({
     textContent: words, title: "", type: tag === "input" ? "text" : "", isConnected: true, parentElement: null,
@@ -991,10 +1052,10 @@ function visitor({ path = "/", height = 9000, store = { session: {}, local: {} }
   const keeper = (kept) => ({ getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; } });
   const win = Object.assign(new EventTarget(), { AmrParts: { bring: async () => [], has: () => true, ready: () => true }, sessionStorage: keeper(store.session), localStorage: keeper(store.local) });
   const doc = Object.assign(new EventTarget(), {
-    documentElement: Object.assign(root(), { scrollHeight: height }), body: { append() {} }, hidden: false, activeElement: null, elementFromPoint: () => host, elementsFromPoint: () => [host],
+    documentElement: Object.assign(root(), { scrollHeight: height, dir: rtl ? "rtl" : "" }), body: { append() {} }, hidden: false, activeElement: null, elementFromPoint: () => host, elementsFromPoint: () => [host],
     querySelectorAll: () => [], getSelection: () => null, createElement: () => ({}),
   });
-  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame: (action) => setTimer(action, 16), getComputedStyle: () => ({ right: "22px", bottom: "108px" }), AbortController });
+  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame: (action) => setTimer(action, 16), getComputedStyle: () => ({ right: rtl ? "900px" : "22px", bottom: "108px" }), AbortController });
   Object.assign(world, { host, free: true });
   runInContext(mind, world);
   const watching = win.AmrMind.watch(host, amr, { free: () => world.free, load() {}, lean() {} });

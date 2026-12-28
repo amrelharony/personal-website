@@ -510,6 +510,8 @@
     if (xp) meta.push('+' + xp + ' XP');
     if (level) meta.push('Level ' + level.level + ', ' + getLevelInfo(level.level).name);
     showNotice(title, meta.join(' · '), best || ACHV_MAP[level ? 'collector' : 'dedicated']);
+    // Ask Amr is glad with the visitor, see Js/amr-mind.js.
+    if (best || level) window.dispatchEvent(new Event('amr:prize'));
     if (window._haptic && window._userHasInteracted) {
       if (level) window._haptic.levelUp();
       else if (best && RARITY_META[best.rarity].order > 1) window._haptic.trophyRare();

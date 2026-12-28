@@ -206,7 +206,7 @@
   function schedulePeek() {
     clearTimeout(peekTimer);
     peekTimer = setTimeout(() => {
-      if (panel.open && !document.hidden) act(inTurn('ask-me', 'cuff', 'peek', 'joined', 'whistle', 'peekaboo', 'wait'), 1);
+      if (panel.open && !document.hidden) act(inTurn(...['ask-me', 'cuff', 'peek', 'joined', 'whistle', 'peekaboo', 'wait'].filter(window.AmrSprite.may)), 1);
     }, 20000);
   }
   // The pictures for an answer that may come next.
@@ -580,7 +580,15 @@
   } catch {}
 
   window.addEventListener('AmrOS:Suspended', () => sprite?.react('rest'));
-  window.addEventListener('AmrOS:Revived', () => { if (!panel.open) sprite?.react('listen'); });
+  // Who comes back to this tab is welcome. On the page that is up to Js/amr-mind.js.
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) hiddenAt = performance.now();
+    else if (panel.open && performance.now() - hiddenAt > 5000) {
+      act(inTurn('welcome-back', 'hello', 'ta-da'), 1);
+      schedulePeek();
+    }
+  });
   if (document.getElementById('topBtns') && !window._peripheralsShown) {
     launcher.hidden = true;
     window.addEventListener('AmrOS:PeripheralsReady', () => { launcher.hidden = false; }, { once: true });

@@ -13,9 +13,11 @@
  *   What the visitor does comes first. A remark of his own never interrupts anything and never comes often, see the levels below.
  *   While somebody types he only types along, and he keeps still while something lies over him.
  *   He says nothing. He only moves.
- *   What he remembers stays on the device: the sections of this visit, and the day of the last one.
+ *   What he remembers stays on the device: the sections of this visit, the day of the last one, and what he has done already, so
+ *   that the next visit doesn't begin with the same.
  *
- *   const mind = AmrMind.watch(host, amr, { free, load, lean })
+ *   const mind = AmrMind.watch(host, amr, { free, load, lean, may })
+ *                                        may(name): whether this is the time for it, such as coffee
  *   mind.welcome()                       he walks in and greets, or rides over from the page before and goes on with what this one is about
  *   mind.answer(['approve', 'nod'])      he does the one he has not done for the longest time. False if something keeps him from it
  *   mind.interest()                      the section the visitor cared for most: a name from TOPICS, or ''
@@ -37,7 +39,7 @@
   const TOPICS = {
     me: { at: '.author-hero, #bio, #about', stays: ['me', 'hips', 'jacket'], press: ['boop', 'wink', 'joke', 'me'] },
     books: { at: '.book-shelf, #books, #the-bilingual-executive', stays: ['books', 'read', 'show'], press: ['read', 'books', 'thumbs', 'love', 'show'] },
-    comics: { at: '#agile-at-work', stays: ['sticky', 'joke', 'juggle'], press: ['sticky', 'guns', 'joke', 'idea'] },
+    comics: { at: '#agile-at-work, #agile-volume-2', stays: ['sticky', 'joke', 'juggle'], press: ['sticky', 'guns', 'joke', 'idea'] },
     podcast: { at: '#podcast', stays: ['headphones', 'whistle', 'hum', 'dance'], press: ['headphones', 'dance', 'whistle', 'hum'] },
     talks: { at: '.tour, #sessions, #topics, #speaking', stays: ['microphone', 'ta-da', 'photo', 'lecture', 'clap'], press: ['clap', 'photo', 'impressed', 'microphone', 'lecture', 'snap'] },
     career: { at: '.career', stays: ['hips', 'proud', 'strong'], press: ['proud', 'hips', 'jacket'] },
@@ -51,13 +53,13 @@
     kit: { at: '#introductions, #resources', stays: ['after-you', 'sticky', 'noted'], press: ['noted', 'salute', 'sticky', 'approve'] },
   };
   // What a page is about where none of these sections is.
-  const PAGES = { '/books': 'books', '/speaking': 'talks', '/mentoring': 'mentoring', '/agentic-banking': 'review', '/speaker-kit': 'kit', '/ar': 'me' };
+  const PAGES = { '/books': 'books', '/agile-at-work-vol-2': 'comics', '/speaking': 'talks', '/mentoring': 'mentoring', '/agentic-banking': 'review', '/speaker-kit': 'kit', '/ar': 'me' };
 
   // What a link or a button says, and what that means to him. The first line that fits counts, and an empty one is only a small sign.
   const MEANINGS = [
     [/\b(?:remove|unsave|unbookmark|close|hide|cancel)\b|إغلاق/i, []],
     [/\b(?:download|copy|print|pdf|epub|txt|jpg|png|bookmark|save)\b|تحميل|تنزيل|نسخ|طباعة|احفظ/i, ['catch']],
-    [/\b(?:next|previous|prev|earlier|later)\b|السابق|التالي/i, []],
+    [/^\W*(?:next|previous|prev|earlier|later)\b|السابق|التالي/i, []],
     [/\b(?:amazon|buy|order|kindle)\b/i, ['thanks', 'thumbs', 'celebrate', 'love']],
     [/\b(?:newsletters?|subscribe|e-?mail)\b|النشرة|اشترك/i, ['mail']],
     [/\b(?:call|contact|phone|whatsapp)\b|تواصل/i, ['call', 'mail']],
@@ -68,12 +70,14 @@
     [/\b(?:talks?|keynotes?|speaking|speaker|stage)\b|محاضر|متحدث/i, ['microphone', 'ta-da', 'clap']],
     [/\b(?:watch|youtube|video|see)\b|يوتيوب/i, ['look', 'clap']],
     [/\b(?:certificates?|certifications?|credentials?|badges?)\b|شهاد/i, ['medal', 'hips', 'proud']],
-    [/\b(?:recommendations?|testimonials?|reviews?)\b/i, ['shy', 'thanks']],
+    [/\b(?:human review|agent (?:should )?stop)\b/i, ['stop', 'focus', 'think']],
+    [/\b(?:recommendations?|testimonials?)\b/i, ['shy', 'thanks']],
     [/\b(?:search|find|filter|browse)\b|ابحث|تصف/i, ['search', 'find']],
-    [/\b(?:calculat\w*|scenario|completion rate)\b|\d%|حاسب/i, ['count', 'focus', 'think']],
+    [/\b(?:calculat\w*|scenario|completion rate|review (?:time|capacity))\b|\d%|حاسب/i, ['count', 'focus', 'think']],
+    [/\b3d\b/i, ['present', 'ta-da']],
     [/\b(?:toolkit|agile at work|boards?|templates?|checklist|retrospective)\b/i, ['sticky', 'noted']],
     [/\b(?:exercise|prepare|prompt|decision|reset)\b|تمرين/i, ['noted', 'idea']],
-    [/\b(?:open|look inside|explore|3d|preview|discover)\b|افتح|استكشف/i, ['present', 'ta-da', 'after-you']],
+    [/\b(?:open|look inside|explore|preview|discover)\b|افتح|استكشف/i, ['present', 'ta-da', 'after-you']],
     [/\b(?:chapters?|e?books?|read|articles?|stor(?:y|ies)|guide|comics?|writing|thoughts)\b|كتاب|كتب|اقرأ|قصة/i, ['read', 'books', 'idea']],
     [/\b(?:linkedin|follow|share)\b|لينكدإن/i, ['love', 'guns', 'thanks']],
   ];
@@ -100,8 +104,8 @@
   const SEARCH = 'input[type=search],input.lb-search-bar,input.blog-search';
   const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
   const meaning = words => MEANINGS.find(([said]) => said.test(words))?.[1];
-  const wordsOf = thing => [thing.getAttribute('aria-label') || thing.textContent, thing.title, thing.hasAttribute('download') && 'download',
-    thing.matches('[href^="tel:"],[href^="mailto:"]') && 'contact', thing.matches('[data-turn]') && 'next'].filter(Boolean).join(' ');
+  const wordsOf = thing => [thing.matches('[data-turn]') && 'next', thing.getAttribute('aria-label') || thing.textContent, thing.title, thing.hasAttribute('download') && 'download',
+    thing.matches('[href^="tel:"],[href^="mailto:"]') && 'contact'].filter(Boolean).join(' ');
   const middle = r => [r.left + r.width / 2, r.top + r.height / 2];
   const recall = (store, key, start) => { try { return { ...start, ...JSON.parse(window[store].getItem(key)) }; } catch { return start; } };
   const keep = (store, key, value) => { try { window[store].setItem(key, JSON.stringify(value)); } catch {} };
@@ -125,15 +129,21 @@
     way.onfinish = way.oncancel = () => sheet.remove();
   }
 
-  function watch(host, amr, { free, load, lean }) {
+  function watch(host, amr, { free, load, lean, may = () => true }) {
     const off = new AbortController(), timers = {}, now = () => performance.now(), page = location.pathname.replace(/\.html$|\/$/g, '');
     const later = (name, ms, action) => { clearTimeout(timers[name]); timers[name] = setTimeout(action, ms); };
     const on = (target, types, action, capture = false) => { for (const type of types.split(' ')) target.addEventListener(type, action, { signal: off.signal, passive: true, capture }); };
     const box = () => host.getBoundingClientRect();
-    // This visit: the sections he has remarked on, how long the visitor stayed in each, what he did last, where he stood on the page
-    // before, where the visitor has put him, and whether he left it on his skateboard.
-    const visit = recall('sessionStorage', 'amr-visit-v1', { seen: [], liked: {}, played: [], at: 0, home: [0, 0], rides: false });
+    // What he knows from the visits before, and this visit: the sections he has remarked on, how long the visitor stayed in each,
+    // what he did last, where he stood on the page before and from which corner that counts, where the visitor has put him, and whether
+    // he left it on his skateboard.
+    const visitor = recall('localStorage', 'amr-visitor-v1', { day: '', played: [] });
+    const visit = recall('sessionStorage', 'amr-visit-v1', { seen: [], liked: {}, played: visitor.played, at: 0, left: false, home: [0, 0], homeLeft: [0, 0], rides: false });
     const save = () => keep('sessionStorage', 'amr-visit-v1', visit);
+    // For the next visit, once he has greeted this visitor.
+    const remember = () => { if (visit.greeted) keep('localStorage', 'amr-visitor-v1', { day: visitor.day, played: visit.played }); };
+    // On a page that is read from right to left his corner is on the left, where the lines end. INWARD: from there to the middle.
+    const LEFT = document.documentElement.dir === 'rtl', HOME = 'home' + (LEFT ? 'Left' : ''), INWARD = LEFT ? 1 : -1;
     // He loads the pictures for these reactions, or whole sheets.
     const bring = names => window.AmrParts.bring(names);
 
@@ -152,7 +162,9 @@
       const over = document.elementFromPoint(...middle(box()));
       return host.contains(over) ? null : over || document.body;
     }
-    const typing = field => document.activeElement !== field && !!document.activeElement?.matches?.(TEXT);
+    // Whoever has stopped for a few seconds only has the cursor there. field: the one it may be.
+    let typedAt = -Infinity;
+    const typing = field => now() - typedAt < 4000 && document.activeElement !== field && !!document.activeElement?.matches?.(TEXT);
     // Turned to the side he only stands there, so he has time for a remark.
     const isTurned = name => SIDEWAYS.has(name);
 
@@ -206,7 +218,7 @@
     }
     // The one he has not done for the longest time. If its pictures are still on their way, the next one has to do.
     function pick(names) {
-      const known = names.filter(name => window.AmrParts?.has(name)).sort((a, b) => visit.played.indexOf(a) - visit.played.indexOf(b));
+      const known = names.filter(name => may(name) && window.AmrParts?.has(name)).sort((a, b) => visit.played.indexOf(a) - visit.played.indexOf(b));
       const missing = known.filter(name => !window.AmrParts.ready(name));
       if (missing.length) bring(missing);
       return known.find(name => window.AmrParts.ready(name));
@@ -232,7 +244,7 @@
 
     // How far he is from his corner, to the side and up, and where he belongs, all in pixels of the page.
     // home: where the visitor has put him. outside: how far his figure is from the button while he walks in or out.
-    let at = Number.parseFloat(host.style.getPropertyValue('--amr-shift')) || 0, goal = at, home = visit.home, lift = home[1], outside = 0;
+    let at = Number.parseFloat(host.style.getPropertyValue('--amr-shift')) || 0, goal = at, home = visit[HOME], lift = home[1], outside = 0;
     visit.at = 0;
     const put = (x, name = '--amr-shift') => {
       if (name === '--amr-shift') at = x;
@@ -264,7 +276,7 @@
       host.classList.remove('amr-hops');
       const size = name ? 1 : box().width / host.offsetWidth;       // while the visitor reads on a phone he is smaller, and so are his steps
       if (how.runs) bring(['runs']);
-      if (!name && far < 0) bring(['steps-right']);               // for the way back
+      if (!name && far * INWARD > 0) bring([LEFT ? 'steps-left' : 'steps-right']);               // for the way back
       const arrived = await amr.walk(far / size, gone => put(from + gone * size, name), how);
       if (mine === own) mine = null;
       if (!arrived && (name || goal === to)) hop(name ? 0 : to, name);
@@ -318,7 +330,7 @@
       later('room', 6000, stayHere);
       return true;
     }
-    on(window, 'pagehide', () => { visit.rides = !!leaving; visit.at = Math.round(at); visit.home = home; save(); });
+    on(window, 'pagehide', () => { Object.assign(visit, { rides: !!leaving, at: Math.round(at), left: LEFT, [HOME]: home }); save(); remember(); });
 
     // Whether this part of him would lie over a button or a link if he stood there, and over how much of it.
     const area = r => Math.max(0, r.right - r.left) * Math.max(0, r.bottom - r.top);
@@ -340,8 +352,9 @@
     async function makeRoom() {
       if (!free() || trip || sits || cover()) return;
       if (amr.playing === 'walk') return later('room', 250, makeRoom);
-      const [x, y] = fits(home), corner = box().left - at;
-      const next = [0, -96, -192, ...x < -96 ? [96, 192] : []].map(far => x + far).find(far => corner + far > 12 && !hides(host, [far, y], .3)) ?? x;
+      const [x, y] = fits(home), { left, right } = box();
+      const next = [0, 96, 192, ...x * INWARD > 96 ? [-96, -192] : []].map(far => x + far * INWARD)
+        .find(to => (LEFT ? right - at + to < innerWidth - 12 : left - at + to > 12) && !hides(host, [to, y], .3)) ?? x;
       nameAt([next, y]);
       if (y !== lift) { host.classList.add('amr-hops'); put(y, '--amr-lift'); return hop(next); }
       if (next === goal && next === at) return;
@@ -460,7 +473,7 @@
       put(y, '--amr-lift');
       goal = x;
       nameAt(home);
-      visit.home = home;
+      visit[HOME] = home;
       save();
       later('sit', 60, sit);
     }
@@ -468,7 +481,7 @@
       if (trip || leaving || !free()) return false;
       if (sits) getUp();
       const [x0, y0] = fits(home), next = x || y ? fits([(Number.isFinite(goal) ? goal : x0) + x, y0 + y]).map(Math.round) : [0, 0];
-      visit.home = home = next;
+      visit[HOME] = home = next;
       save();
       later('room', 900, () => nameAt(home));
       stir(.1);
@@ -538,7 +551,7 @@
       clearTimeout(timers.hover);
       clearTimeout(timers.title);
       amr.ride(speed);
-      if (gap > 200 || time - headed > 90) { headed = time; see(middle(box())[0] + (at < -innerWidth / 2 ? 240 : -240), innerHeight + lift + (step < 0 ? -600 : 240)); }        // he looks the way the page goes
+      if (gap > 200 || time - headed > 90) { headed = time; const [x] = middle(box()); see(x + (x < innerWidth / 2 ? 240 : -240), innerHeight + lift + (step < 0 ? -600 : 240)); }        // he looks the way the page goes
       if (Math.abs(speed) > .7 && Math.abs(way) > .2 && time - began > 60 && time > nextFlight) fly(Math.abs(speed), speed < 0, time);
       later('land', flight ? Math.max(230, (flight.fast ? 640 : 400) - (time - flight.off)) : 110, land);       // so long that it can be seen, and not between two turns of the wheel
     });
@@ -813,12 +826,14 @@
     let short = false;
     on(document, 'amr:career', e => { if (now() - activeAt < 1500) told(ROLES[e.detail] || TOPICS.career.press); });
     on(window, 'amr:book', e => told(e.detail > 2 ? ['love', 'clap', 'cheer'] : ['wink', 'approve', 'nod']));
+    // The calculator has a new result with every digit, and he only judges the last one.
     on(document, 'amr:review', e => {
+      const meant = now() - activeAt < 1500;
       toldAt = now();
-      later('sum', 110, () => {
+      later('sum', 550, () => {
         const was = short;
         short = e.detail < 0;
-        if (now() - activeAt < 1500) told(short ? ['oops', 'hair', 'stop', 'doubt', 'no', 'hot'] : was ? ['phew'] : ['impressed', 'approve', 'thumbs', 'snap']);
+        if (meant) told(short ? ['oops', 'hair', 'stop', 'doubt', 'no', 'hot'] : was ? ['phew'] : ['impressed', 'approve', 'thumbs', 'snap']);
       });
     });
     on(window, 'amr:theme', () => {
@@ -826,11 +841,15 @@
       later('theme', 30, () => told(document.documentElement.dataset.amrTheme === 'dark' ? ['torch', 'light'] : ['shades', 'shade']));
     });
     on(window, 'amr:scene-open', () => told(['ta-da', 'present', 'wow']));
-    let nextPrize = 0;                    // several of them can come at once, and they never interrupt him
-    on(window, 'AmrOS:AchievementUnlocked', function prize() {
-      if (now() < nextPrize) return;
-      if (amr.playing) later('prize', 350, prize);
-      else if (answer(['cheer', 'thumbs', 'clap'])) nextPrize = now() + 30000;
+    // He is glad about a trophy while its message is there. That never interrupts him.
+    let nextPrize = 0;
+    on(window, 'amr:prize', () => {
+      const gone = now() + 3600, prize = () => {
+        if (now() < nextPrize || now() > gone) return;
+        if (amr.playing) later('prize', 300, prize);
+        else if (answer(['cheer', 'thumbs', 'clap'])) nextPrize = now() + 30000;
+      };
+      prize();
     });
     on(window, 'offline', () => told(['hair', 'oops', 'sorry']));
     on(window, 'online', () => told(['approve']));
@@ -854,6 +873,7 @@
     // From the second letter on he types along, for as long as letters come, but not for more than a few seconds. In a search field he
     // takes his magnifying glass.
     let typist = 0, keys = 0, value = null;
+    on(document, 'input focusin', e => { if (e.target.matches?.(TEXT)) typedAt = now(); }, true);
     on(document, 'input', e => {
       const field = e.target;
       stir(.03);
@@ -917,7 +937,7 @@
       stay();
       if (side && still < 8 && time - sideSince > 8000 && time > nextTurn && act(PASTIME, TURNED[side])) nextTurn = time + 45000;
       if (time > nextAlong && still < 25 && time - pressedAt > 25000 && lively() < .6 && act(PASTIME, ['folded', 'behind', 'lean', 'joined', 'shh', 'read-along'])) nextAlong = time + 60000;
-      const list = [[16, ['overhead', 'joined', 'behind', 'cuff']], [40, ['lean', 'folded']], [75, [night || hour >= 18 ? 'yawn' : 'stretch']], [120, [night ? 'doze' : hour < 11 ? 'coffee' : 'sit-read']], [170, ['watch', 'cuff', 'whistle']], [210, ['juggle']], [270, [night ? 'sneeze' : 'doze']], [350, ['knock', 'ask-me']]];
+      const list = [[16, ['overhead', 'joined', 'behind', 'cuff']], [40, ['lean', 'folded']], [75, [night || hour >= 18 ? 'yawn' : 'stretch']], [120, [night ? 'doze' : hour < 11 && may('coffee') ? 'coffee' : 'sit-read']], [170, ['watch', 'cuff', 'whistle']], [210, ['juggle']], [270, [night ? 'sneeze' : 'doze']], [350, ['knock', 'ask-me']]];
       const [after, names] = list[pastime] || [Infinity];
       if (still < after || !act(PASTIME, names)) return;
       pastime++;
@@ -934,7 +954,7 @@
     });
     let hiddenAt = 0;
     on(document, 'visibilitychange', () => {
-      if (document.hidden) { hiddenAt = now(); save(); return; }
+      if (document.hidden) { hiddenAt = now(); save(); remember(); return; }
       const away = now() - hiddenAt;
       activeAt = now();
       if (away > 5000) later('back', 90, () => answer(left ? ['welcome-back', 'ta-da', 'peekaboo', 'hello'] : ['peekaboo', 'ta-da', 'welcome-back']));
@@ -944,7 +964,7 @@
     // Back on a page that the browser had kept: other pages have added to the memory since then.
     on(window, 'pageshow', e => {
       if (!e.persisted) return;
-      Object.assign(visit, recall('sessionStorage', 'amr-visit-v1', visit), { at: 0, home, rides: false });
+      Object.assign(visit, recall('sessionStorage', 'amr-visit-v1', visit), { at: 0, [HOME]: home, rides: false });
       later('room', 700, stayHere);
     });
 
@@ -971,11 +991,11 @@
         if (answer(fresh ? TOPICS[PAGES[page]].stays : hour < 6 || hour >= 21 ? ['yawn', 'nod', 'wink'] : hour < 10 ? ['coffee', 'salute', 'nod'] : ['salute', 'nod', 'wink']) && fresh) visit.seen.push(PAGES[page]);
         return;
       }
-      const visitor = recall('localStorage', 'amr-visitor-v1', { day: '' });
       visit.greeted = answer(visitor.day && visitor.day !== day ? ['welcome-back', 'ta-da', 'hello'] : ['hello']);
       if (!visit.greeted) return again();
       save();
-      keep('localStorage', 'amr-visitor-v1', { day });
+      visitor.day = day;
+      remember();
       const holiday = window._holidayEngine?.detect?.()?.name || '';
       const festive = /ramadan|eid/i.test(holiday) ? 'lantern' : ['1-1', '12-31'].includes(today) || /new-year|christmas/i.test(holiday) ? 'celebrate' : '';
       if (festive) later('festive', 5500, () => answer([festive]));
@@ -984,7 +1004,7 @@
     later('tick', 5000, tick);
     later('weather', 14000, weather);
     later('room', 5000, makeRoom);
-    bring(['steps-left', 'heads']);          // from his corner he can only go to the left
+    bring([LEFT ? 'steps-right' : 'steps-left', 'heads']);          // from his corner he can only go to one side
     return {
       welcome, answer, interest, carry, follow, drop, step,
       stop() {
@@ -999,6 +1019,7 @@
         for (const name of ['--amr-near', '--amr-walk', '--amr-seat']) host.style.removeProperty(name);
         put(home[0]);
         save();
+        remember();
       },
     };
   }

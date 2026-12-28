@@ -80,7 +80,7 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '16';                // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '17';                // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'ways', 'more', 'whole-1', 'whole-2'];          // in this order they come. The others come when they are needed, see bring()
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction

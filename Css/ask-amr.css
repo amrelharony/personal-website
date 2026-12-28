@@ -51,6 +51,13 @@
   transform-origin: 100% var(--amr-seat, 100%);
   transition: transform-origin var(--amr-hop, 0s), translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1) var(--amr-wait, 0s), scale .18s ease-out;
 }
+/* On a page that is read from right to left he stands on the left, where the lines end, and hides less of the text. */
+[dir=rtl] .amr-launcher {
+  right: auto;
+  left: max(22px, env(safe-area-inset-left));
+  translate: min(var(--amr-shift, 0px), 100vw - 100px) max(var(--amr-lift, 0px), 206px - 100vh);
+  transform-origin: 0 var(--amr-seat, 100%);
+}
 .amr-hops { --amr-hop: .36s }
 .amr-gathers { --amr-wait: .1s }
 .amr-carried, .amr-carried * { cursor: grabbing }
@@ -145,6 +152,8 @@
   color-scheme: dark;
   container-type: size;
 }
+/* The chat opens where he stood. */
+:where([dir=rtl]) #amr-chat { inset: calc(var(--amr-top, 0px) + var(--amr-height, 100dvh) - 20px) auto auto max(20px, env(safe-area-inset-left)) }
 .light-mode #amr-chat { color-scheme: light }
 #amr-chat::backdrop { background: #02081063; backdrop-filter: blur(3px) }
 #amr-chat *, #amr-chat *::before, #amr-chat *::after { box-sizing: border-box }
@@ -339,6 +348,7 @@
     right: max(13px, env(safe-area-inset-right));
     bottom: calc(40px + env(safe-area-inset-bottom));
   }
+  [dir=rtl] .amr-launcher { left: max(13px, env(safe-area-inset-left)) }
   .amr-caption { padding: 4px 9px; font-size: 12px }
   /* Once the visitor is reading, he steps back into the corner so he covers less of the page. */
   .amr-launcher { transition: transform .35s cubic-bezier(.2, .8, .3, 1), translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1) }
@@ -395,6 +405,7 @@
 @media (prefers-reduced-motion: reduce) { #amr-chat .amr-stage { animation: none } }
 @media (min-width: 761px) and (min-height: 501px), (min-width: 761px) and (min-height: 320px) and (pointer: fine) {
   #amr-chat.amr-full { overflow: visible }
+  [dir=rtl] #amr-chat.amr-full { left: min(371px, 100vw - 440px) }
   #amr-chat.amr-full .amr-host { display: none }
   #amr-chat.amr-full .amr-stage { display: block; right: calc(100% - 66px); height: min(500px, 100cqh - 24px, (100vw - 382px)*1.19) }
   #amr-chat.amr-full .amr-stage::before {

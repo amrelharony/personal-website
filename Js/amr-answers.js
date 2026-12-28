@@ -66,6 +66,11 @@ window.AmrAnswers = (() => {
       answer: 'It’s a comic about a team in Cairo, with **26 stories in each volume**. Pick a familiar moment and ask your colleagues what they would do next.\nIn Volume 2 an AI assistant joins the team. It can write a convincing summary of the meeting. But who checks that everyone actually agreed?',
       links: [['See both volumes', '/books#agile-at-work'], ['Try the 15-minute exercise', '/books#team-exercise']],
     },
+    volume2: {
+      ask: 'What happens in Agile at Work, Volume 2?', pose: 'doubt',
+      answer: 'It’s called **Who Invited AI to the Standup?** An AI assistant joins the team and can write a convincing summary of the meeting. It says Friday’s release is a done deal. But **who actually agreed to it?**\nThe book has 26 stories.',
+      links: [['View on Amazon', 'https://www.amazon.com/dp/B0HXZ32QM4'], ['Try the 15-minute exercise', '/books#team-exercise'], ['See both volumes', '/books#agile-at-work']],
+    },
 
     // ---------------------------------------------------------------- podcast and writing
     podcast: {
@@ -149,7 +154,7 @@ window.AmrAnswers = (() => {
   // The buttons at the bottom of the chat. Each opens with its first question and offers the others afterwards.
   const topics = [
     { name: 'About', icon: 'user', questions: ['who', 'career', 'work', 'education', 'certificates', 'cv'] },
-    { name: 'Books', icon: 'book', questions: ['books', 'first', 'ebook', 'comics'] },
+    { name: 'Books', icon: 'book', questions: ['books', 'first', 'ebook', 'comics', 'volume2'] },
     { name: 'Podcast', icon: 'radio', questions: ['podcast', 'community', 'writing'] },
     { name: 'Talks', icon: 'microphone', questions: ['topics', 'sessions', 'recent', 'invite', 'kit', 'agents'] },
     { name: 'Mentoring', icon: 'calendar', questions: ['skills', 'prepare', 'mentoring', 'interview'] },
@@ -160,6 +165,7 @@ window.AmrAnswers = (() => {
   const pages = {
     '': ['What would you like to know?', ['who', 'books', 'mentoring']],
     '/books': ['Let’s find your next read.', ['books', 'ebook', 'comics']],
+    '/agile-at-work-vol-2': ['Reading with your team?', ['volume2', 'comics', 'agents']],
     '/speaking': ['Planning a talk or panel?', ['topics', 'invite', 'sessions']],
     '/mentoring': ['Let’s plan your next career move.', ['skills', 'prepare', 'mentoring']],
     '/speaker-kit': ['Preparing an event?', ['kit', 'invite', 'topics']],
