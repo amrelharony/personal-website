@@ -105,6 +105,14 @@
     label: ['bird', 'celebrate', 'headphones', 'ta-da', 'coffee', 'sit-read', 'stretch'],
   };
 
+  // In Ramadan he drinks nothing during the day. The calendar is that of Js/holiday-engine.js, which only the homepage has.
+  const DRINKS = ['coffee', 'wait'];
+  function fasting(date = new Date()) {
+    if (date.getHours() < 4 || date.getHours() > 18) return false;
+    try { return new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric' }).formatToParts(date).some(({ type, value }) => type === 'month' && value === '9'); } catch { return false; }
+  }
+  const may = name => !DRINKS.includes(name) || !fasting();
+
   // ---------------------------------------------------------------- how the phone moves
 
   // Keep the full three-axis pose independent of the occasional long gesture.
@@ -516,7 +524,7 @@
     // Over his head there is room for his umbrella and his balloons.
     const amr = portrait(host, { above: 640 });
     const abort = new AbortController(), opts = { signal: abort.signal, passive: true };
-    let disposed = false, visible = false, open = false, hold = null, sensors = null, wish = null, mind = null;
+    let disposed = false, visible = false, open = false, hold = null, sensors = null, wish = null, mind = null, noticed = false;
     let lastScroll = -Infinity, releaseUntil = 0, sweeps = 0;
     const timers = {};
     const later = (name, ms, action) => { clearTimeout(timers[name]); timers[name] = setTimeout(action, ms); };
@@ -528,22 +536,25 @@
     const leans = { phone: [0, 0], page: [0, 0] };
     const lean = by => (x, y) => { leans[by] = [x, y]; amr.lean(leans.phone[0] + leans.page[0], leans.phone[1] + leans.page[1]); };
     // On the first page of a visit his small picture stands there at once. When he left the last page on his skateboard, he is outside
-    // and comes in on it, and else he starts where he was. Js/amr-mind.js moves him from there.
+    // and comes in on it, and else he starts where he was. Js/amr-mind.js moves him from there. On the Arabic page he has another corner.
     let visit = null;
     try { visit = JSON.parse(saved('sessionStorage', 'amr-visit-v1')); } catch {}
     const appear = () => host.classList.remove('amr-outside');
+    const left = page.dir === 'rtl', [aside, high] = visit?.[left ? 'homeLeft' : 'home'] || [0, 0];          // where the visitor has put him
+    let at = aside;
     if (!quiet() && !slow()) {
       // Keep the small poster in place while the articulated figure loads.
       if (visit?.rides) host.classList.add('amr-outside');
-      if (visit?.at) host.style.setProperty('--amr-shift', visit.at + 'px');
-    } else if (visit?.home?.[0]) host.style.setProperty('--amr-shift', visit.home[0] + 'px');
-    if (visit?.home?.[1]) host.style.setProperty('--amr-lift', visit.home[1] + 'px');         // where the visitor has put him
+      if (visit && !!visit.left === left) at = visit.at;
+    }
+    if (at) host.style.setProperty('--amr-shift', at + 'px');
+    if (high) host.style.setProperty('--amr-lift', high + 'px');
 
     // His body comes first, and then his mind. Resolves to true when he can move.
     async function rise(parts) {
       const thoughts = quiet() ? null : bring('AmrMind', '/Js/amr-mind.js'), mindful = await amr.wake(parts) && await thoughts;
       if (disposed || !amr.awake) return false;
-      if (!quiet()) mind ||= mindful?.watch(host, amr, { free, load: () => loadParts(), lean: lean('page') });
+      if (!quiet()) mind ||= mindful?.watch(host, amr, { free, load: () => loadParts(), lean: lean('page'), may });
       return true;
     }
     // He wakes when the page itself is done, and gets the rest of his pictures a little later, or as soon as the visitor does something.
@@ -559,11 +570,16 @@
           later('more', 9000, () => { if (live()) loadParts(); });
         });
       };
-      // A first visit can be a short read. Start earlier on intent or saved tilt.
-      const schedule = () => { if (!amr.awake) later('wake', decision === 'on' || visit ? 60 : 5500, start); };
+      // A first visit can be a short read. Start earlier on intent or saved tilt. Whoever moves on the page is there and sees him.
+      const schedule = () => { if (!amr.awake) later('wake', decision === 'on' || visit ? 60 : noticed ? 250 : 5500, start); };
       if (document.readyState !== 'complete') window.addEventListener('load', schedule, { once: true, signal: abort.signal });
       else schedule();
     }
+    for (const type of ['scroll', 'pointermove', 'pointerdown', 'keydown']) window.addEventListener(type, () => {
+      if (noticed) return;
+      noticed = true;
+      if (document.readyState === 'complete') wake();
+    }, { ...opts, once: true });
     // Somebody wants something from him: wake him if he sleeps, and get all his pictures.
     function call() {
       rise();
@@ -593,6 +609,7 @@
       return y < .2 ? 'hair' : y < .4 ? 'face' : y < .68 ? 'jacket' : y < 1 ? 'shoes' : 'label';
     }
     let lastZone = '', lastRelease = -Infinity, times = 0;
+    const touched = zone => { const answers = TOUCHES[zone].filter(may); return answers[times % answers.length]; };
     function endHold(cancel = false) {
       if (!hold) return;
       const { active, listeners, since, carried } = hold;
@@ -631,7 +648,7 @@
         times = zone === lastZone && now() - lastRelease < 5200 ? times + 1 : 0;
         lastZone = zone;
         hold.active = true;
-        amr.play(TOUCHES[zone][times % TOUCHES[zone].length], 1);
+        amr.play(touched(zone), 1);
         amr.hold(true);
       });
       // Whoever moves the pointer now carries him. A finger that goes up or down at once wants to move the page, not him.
@@ -744,7 +761,7 @@
       lastZone = 'label';
       lastRelease = now();
       appear();
-      amr.play(TOUCHES.label[times % TOUCHES.label.length], 1);
+      amr.play(touched('label'), 1);
     }, { signal: abort.signal });
     host.addEventListener('pointerdown', onDown, opts);
     const early = () => {
@@ -783,5 +800,5 @@
     else { visible = true; reset(); }
     return controller;
   }
-  window.AmrSprite = Object.freeze({ mount, portrait, loadParts, keepStill, TOUCHES, get still() { return still(); } });
+  window.AmrSprite = Object.freeze({ mount, portrait, loadParts, keepStill, may, TOUCHES, get still() { return still(); } });
 })();

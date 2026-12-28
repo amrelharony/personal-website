@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { getEventListeners } from "node:events";
 import { createContext, runInContext, runInNewContext } from "node:vm";
+import { gzipSync } from "node:zlib";
 
 const file = (path) => new URL("../" + path, import.meta.url);
 const read = (path) => readFileSync(file(path), "utf8");
 const script = read("Js/amr-sprite.js"), mind = read("Js/amr-mind.js");
-const parts = JSON.parse(read("Assets/amr-natural/parts.json"));
+// What most pages need, and beside it the packs: the pictures of a sheet that comes later. Here they are all together.
+const natural = (name) => JSON.parse(read("Assets/amr-natural/" + name)), parts = natural("parts.json"), packs = Object.fromEntries(Object.keys(parts.packs).map(name => [name, natural(name + ".json").bodies]));
+Object.assign(parts.bodies, ...Object.values(packs));
 // The page itself, as far as he needs it.
 const root = () => Object.assign(new EventTarget(), {
   dataset: {}, scrollHeight: 9000,
@@ -50,7 +53,7 @@ function mount(granted = true, reduced = false) {
 // What he answers in the chat, see Js/amr-answers.js.
 test("every answer in the chat has a button, a reaction and links that work", () => {
   const win = {}, open = () => {}, document = { querySelector: () => null };
-  const files = Object.fromEntries(["/", "/books", "/speaking", "/mentoring", "/agentic-banking", "/speaker-kit", "/ar"].map(path => [path, read((path.slice(1) || "_index") + ".html")]));
+  const files = Object.fromEntries(["/", "/books", "/agile-at-work-vol-2", "/speaking", "/mentoring", "/agentic-banking", "/speaker-kit", "/ar"].map(path => [path, read((path.slice(1) || "_index") + ".html")]));
   runInNewContext(read("Js/portfolio-context.js") + read("Js/amr-answers.js"), { window: win, document, open });
   const { questions, topics, pages, liked } = win.AmrAnswers, site = Object.values(files).join("\n"), chat = read("Js/mascot-assistant.js");
   const listed = new Set(topics.flatMap(topic => topic.questions));
@@ -196,7 +199,7 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   const weigh = (list) => list.reduce((sum, name) => sum + statSync(file("Assets/amr-natural/" + name)).size, 0);
   // What moves him over the page comes in one size only: the side he goes to, his run when he needs it, the rest when somebody touches him.
   const one = parts.one.map(name => name + ".webp"), two = names.filter(name => !parts.one.includes(name));
-  const large = two.map(name => name + ".webp"), small = two.map(name => name + "-small.webp"), other = ["amr.webp", "paper.webp", "parts.json"];
+  const large = two.map(name => name + ".webp"), small = two.map(name => name + "-small.webp"), other = ["amr.webp", "paper.webp", "parts.json", ...Object.keys(packs).map(name => name + ".json")];
   assert.deepEqual(readdirSync(file("Assets/amr-natural/")).sort(), [...large, ...small, ...one, ...other].sort(), "A file is missing or not used");
   const early = ["core", "heads"], visit = ["core", "ways", "more", "whole-1", "whole-2", "heads", "quick", "looks", "things", "calm"], chat = ["core", "ways", "more", "quick", "heads", "things"];
   for (const side of ["left", "right"]) assert(weigh([...early.map(name => name + "-small.webp"), "steps-" + side + ".webp"]) < 195000, "What he needs for his first steps exceeds 195 kB");
@@ -209,6 +212,13 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   assert(weigh(["carry.webp", "carry-2.webp"]) < 520000, "The pictures for carrying him exceed 520 kB");
   assert(weigh(["steps-left.webp", "steps-right.webp", "runs.webp"]) < 360000, "The pictures for walking and running exceed 360 kB");
   assert(weigh(["amr.webp"]) < 12000, "The first picture on every page exceeds 12 kB");
+  // Every page reads the first file, so the pictures of a new row belong in a pack of their own.
+  assert(gzipSync(read("Assets/amr-natural/parts.json")).length < 95000, "What every page reads about his pictures exceeds 95 kB");
+  for (const [name, list] of Object.entries(parts.packs)) {
+    assert(sheets[name], "There is no sheet for the pack " + name);
+    assert.deepEqual(Object.keys(packs[name]), list, `The pack ${name} has other pictures than parts.json says`);
+    for (const body of list) assert.equal((bodies[body].whole || bodies[body].top).sheet, name, body + " lies in another sheet than its pack");
+  }
 
   const pictures = { legs, head, ...faces, ...Object.fromEntries(Object.entries(arms).flatMap(([name, arm]) => [[name, arm], [name + ", upper arm", arm.upper || arm]])),
     ...Object.fromEntries(Object.entries(bodies).map(([name, { top, whole }]) => [name + ", body", top || whole])),
@@ -241,6 +251,68 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   for (const mouth of Object.keys(speech)) assert(mouths[mouth] || ["teeth", "pause"].includes(mouth), "He can't speak without the mouth " + mouth);
 });
 
+// The engine that moves him, with his real data and a stand-in for WebGL. more: what else is in parts.json.
+function engine(gl, { clock = performance, more = {} } = {}) {
+  const win = {}, world = createContext({
+    window: win, document: { baseURI: "https://example.test/", createElement: () => ({ getContext: () => gl }), documentElement: root() }, navigator: {}, matchMedia: () => ({}), performance: clock, URL,
+    fetch: async (url) => { const name = new URL(url).pathname.split("/").at(-1), data = natural(name); if (name === "parts.json") Object.assign(data.reels, more.reels); return { ok: true, json: async () => data }; },
+    Image: class { width = 2048; height = 2048; async decode() {} }, Path2D: class {}, setTimeout,
+  });
+  runInContext("let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;", world);
+  runInContext(read("Js/amr-parts.js"), world);
+  return win.AmrParts;
+}
+
+test("what he seldom needs comes later, and makes room again", async () => {
+  // Eight pictures make a row. film: plays it once, and he stays in the last one.
+  const row = Array.from({ length: 8 }, (_, i) => ["drop-" + (i + 1), i * 100]), textures = new Set(), clock = { time: 1000, now: () => clock.time };
+  const gl = standIn({ canvas: standIn({ width: 0, height: 0 }), createBuffer: () => ({}), createTexture: () => { const made = {}; textures.add(made); return made; }, deleteTexture: (texture) => textures.delete(texture) });
+  const { load, bring, ready, has, read: next, figure, VIEW, REST } = engine(gl, { clock, more: { reels: { dropped: row } } }), context = standIn();
+  await load();
+  assert(has("lifted") && !ready("lifted"), "Nobody who only reads loads the pictures for carrying him");
+  const amr = figure(), run = (ms) => { for (let time = 0; time < ms; time += 8) amr.step(8); amr.draw(context, VIEW, 120, 144, false); };
+  amr.aim(next(REST, "film:dropped")[0]);
+  run(400);
+  assert(!amr.uses("carry"), "He shows a picture that isn't there");
+  await bring(["lifted"]);
+  assert(ready("lifted") && ready("whee") && !ready("sits"));
+
+  const at = () => amr.now;
+  amr.arrived();
+  amr.aim(REST);
+  run(800);
+  amr.aim(next(REST, "film:dropped")[0]);
+  const seen = [];
+  for (let time = 0; time < 2400; time += 8) { amr.step(8); if (seen.at(-1) !== at()) seen.push(at()); }
+  assert.deepEqual(seen.filter(name => name.startsWith("drop-")), row.map(([name]) => name).slice(-seen.filter(name => name.startsWith("drop-")).length), "The row is not in order");
+  assert(seen.filter(name => name.startsWith("drop-")).length > 5, "He leaves out pictures of the row: " + seen);
+  assert.equal(at(), "drop-8", "He stays in the last picture");
+  amr.aim(REST);
+  run(900);
+  assert.equal(at(), "pocket");
+  // A row that goes with a hand follows it softly.
+  amr.aim(next(REST, "pose:drop-1")[0]);
+  amr.follow("dropped", 0);
+  run(500);
+  amr.follow("dropped", 700);
+  run(48);
+  const early = at();
+  run(700);
+  assert(early !== "drop-8" && at() === "drop-8", "He jumps through the row");
+  amr.fly();
+
+  // The sheet he is in stays, and of the other packs the oldest go first. What he always needs is no pack.
+  await bring(["steps-left", "heads"]);
+  const before = textures.size;
+  clock.time += 30000;
+  run(8);
+  await bring(["runs"]);
+  assert(textures.size === before && ready("carry") && ready("runs"), "Nothing is ever given back");
+  assert(!ready("steps-left") && ready("heads") && ready("core"), "The wrong pictures go");
+  await bring(["steps-left"]);
+  assert(ready("steps-left"), "They come again");
+});
+
 test("every reaction is complete and runs from beginning to end", async () => {
   // His data and all his movements are real. The pictures are stand-ins, and WebGL only looks at the numbers it gets.
   const bound = {}, drawn = new Set();
@@ -256,14 +328,8 @@ test("every reaction is complete and runs from beginning to end", async () => {
       for (const knot of order.subarray(offset / 2, offset / 2 + count)) assert(Math.abs(knots[start + knot * 5]) + Math.abs(knots[start + knot * 5 + 1]) < 5000, "loses a part of him");
     },
   });
-  const gradient = () => ({ addColorStop() {} }), win = {}, context = standIn({ createLinearGradient: gradient, createRadialGradient: gradient });
-  const world = createContext({
-    window: win, document: { baseURI: "https://example.test/", createElement: () => ({ getContext: () => gl }), documentElement: root() }, navigator: {}, matchMedia: () => ({}), performance, URL,
-    fetch: async () => ({ ok: true, json: async () => parts }), Image: class { width = 2048; height = 2048; async decode() {} }, Path2D: class {},
-  });
-  runInContext("let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;", world);
-  runInContext(read("Js/amr-parts.js"), world);
-  const { load, bring, ready, read: next, figure, VIEW, REST, EXTRAS } = win.AmrParts;
+  const gradient = () => ({ addColorStop() {} }), context = standIn({ createLinearGradient: gradient, createRadialGradient: gradient });
+  const { load, bring, ready, read: next, figure, VIEW, REST, EXTRAS } = engine(gl);
   assert.equal(await load(), true);
   await bring(Object.keys(parts.sheets));
   await new Promise(setImmediate);
@@ -438,7 +504,7 @@ test("the site only asks for reactions he knows", () => {
 
 test("he knows every section and every career entry of the site", () => {
   const { TOPICS, PAGES, ROLES, AFTER } = visitor().mind;
-  const pages = ["_index", "books", "speaking", "mentoring", "agentic-banking", "speaker-kit", "ar"].map(name => read(name + ".html")).join("\n");
+  const pages = ["_index", "books", "agile-at-work-vol-2", "speaking", "mentoring", "agentic-banking", "speaker-kit", "ar"].map(name => read(name + ".html")).join("\n");
   const there = (selector) => selector.split(",").every(part => {
     const [, kind, name] = part.trim().match(/^([.#])([\w-]+)$/);
     return kind === "#" ? pages.includes(`id="${name}"`) || pages.includes(`id=${name}`) : new RegExp(`class="[^"]*(?<![\\w-])${name}(?![\\w-])`).test(pages);
@@ -460,6 +526,8 @@ test("the words on a link tell him what it is", () => {
     "Leading Human–AI Teams on Amazon, opens in a new tab": "thanks", "Invite Amr to speak ↓": "meet", "دعوة للتحدث": "meet", "Book a mentoring session": "watch",
     "تواصل معي على لينكدإن": "call", "Listen on Spotify ↗": "headphones", "Watch on YouTube ↗": "look", "See 3 photos": "photo", "50%": "count", "Newsletters": "mail",
     "Try a 15-minute retrospective ↓": "sticky", "Read all 13 chapters free ↗": "read", "اقرأ الشرح بالعربية": "read", "LinkedIn": "love", "Bookmark": "catch", "Agile at Work": "sticky",
+    "Calculate review time": "count", "Where should an AI agent stop?": "stop", "Chapter 8 to plan human review": "stop", "Recommendations": "shy",
+    "AI & DevOps: Powering the Next Wave": "nothing", "Open in 3D · Agile at Work, Volume 2": "present", "Try the toolkit": "sticky",
     "View certificate": "medal", "Search the articles": "search", "Look inside": "present", "Mentoring": "watch", "Overview": "nothing",
   })) assert.equal(said(words), name, words);
 });
@@ -524,8 +592,14 @@ test("he answers what is pressed, and has manners", async () => {
   assert.equal(played().at(-1), "ears", "So many clicks are too loud for him");
   await pass(8000);
 
-  world.document.activeElement = control("", "input");
+  const field = world.document.activeElement = control("", "input");
+  world.document.dispatchEvent(Object.defineProperty(new Event("input"), "target", { value: field }));
+  await pass(3000);
   assert.equal(tell(["wow"]), false, "He keeps still while somebody types");
+  await pass(1200);
+  assert.equal(tell(["idea"]), true, "But not for as long as the cursor stands in a field");
+  await pass(5000);
+  played();
   world.document.activeElement = null;
   world.document.elementFromPoint = () => control("A viewer lies over him");
   assert.equal(tell(["wow"]), false, "Nobody would see him");
@@ -560,11 +634,16 @@ test("he remembers on the next page, and what he remembers stays small", async (
   second.watching.stop();
   assert.deepEqual(Object.keys(second.store.session), ["amr-visit-v1"]);
   assert.deepEqual(Object.keys(second.store.local), ["amr-visitor-v1"]);
-  assert.deepEqual(Object.keys(JSON.parse(second.store.local["amr-visitor-v1"])), ["day"]);
-  const later = visitor({ store: { session: {}, local: { "amr-visitor-v1": JSON.stringify({ day: "Mon Dec 21 2026" }) } } });
+  const kept = JSON.parse(second.store.local["amr-visitor-v1"]);
+  assert.deepEqual(Object.keys(kept), ["day", "played"], "Only the day, and what he has done already");
+  assert(kept.played.includes("hello") && kept.played.at(-1) === "microphone" && new Set(kept.played).size === kept.played.length);
+  const later = visitor({ store: { session: {}, local: { "amr-visitor-v1": JSON.stringify({ day: "Mon Dec 21 2026", played: ["read", "books"] }) } } });
   later.watching.welcome();
   await later.pass(3000);
   assert.deepEqual(later.played(), ["welcome-back"]);
+  assert.equal(later.tell(["read", "books", "thumbs"]), true);
+  assert.deepEqual(later.played(), ["thumbs"], "The next visit goes on with what he has not done yet");
+  await later.pass(3000);
   later.watching.stop();
   assert.equal(await later.pass(60000), 0, "Nothing goes on after he has stopped");
 });
@@ -710,6 +789,59 @@ test("the visitor carries him, and he stays where he is put", async () => {
     await last.pass(3000);
     assert.deepEqual(at(), where);
   }
+});
+
+test("on the Arabic page he stands on the left", async () => {
+  const store = { session: { "amr-visit-v1": '{"greeted":true,"seen":["me"],"home":[-240,-100]}' }, local: {} };
+  const { pass, control, world, host, watching } = visitor({ path: "/ar", rtl: true, store });
+  const place = () => ["--amr-shift", "--amr-lift"].map((name) => Number.parseFloat(host.style.kept[name] || 0));
+  const button = { ...control("احجز"), getBoundingClientRect: () => ({ left: 34, right: 78, top: 580, bottom: 624, width: 44, height: 44 }) };
+  Object.assign(button, { closest: () => button });
+  world.document.elementsFromPoint = (x, y) => x > 34 && x < 78 && y > 580 && y < 624 ? [host, button] : [host];
+  await pass(8000);
+  assert.deepEqual(place(), [96, 0], "He steps aside to the middle, and what was his place on the other pages doesn't count here");
+  world.document.elementsFromPoint = () => [host];
+  world.window.dispatchEvent(new Event("resize"));
+  await pass(2500);
+  assert.deepEqual(place(), [0, 0]);
+  watching.step(-96, 0);
+  await pass(1000);
+  assert.deepEqual(place(), [-14, 0], "Farther to the left he would leave the screen");
+  watching.step(214, 0);
+  await pass(1000);
+  world.window.dispatchEvent(new Event("pagehide"));
+  const { left, at, home, homeLeft } = JSON.parse(store.session["amr-visit-v1"]);
+  assert.deepEqual({ left, at, home, homeLeft }, { left: true, at: 200, home: [-240, -100], homeLeft: [200, 0] }, "He has a place on each side");
+  watching.stop();
+  // The page keeps a lane free for him, and it has to be on his side.
+  assert.match(read("Css/ask-amr.css"), /\[dir=rtl\] \.amr-launcher \{\s*right: auto;\s*left:/);
+  assert.match(read("Css/arabic.css"), /\.actions \{ padding-inline-end: 6\dpx/);
+  assert.doesNotMatch(read("Css/arabic.css"), /padding-inline-start: 6\dpx/);
+});
+
+test("he judges a sum when it is done, and is glad about trophies that can be seen", async () => {
+  const { pass, played, world } = visitor({ path: "/agentic-banking" }), { document: doc, window: win } = world;
+  const sum = (detail) => { win.dispatchEvent(new Event("keydown")); doc.dispatchEvent(new CustomEvent("amr:review", { detail })); };
+  await pass(12000);
+  played();
+  for (const detail of [4, -2, 3, -9]) { sum(detail); await pass(300); }
+  assert.deepEqual(played(), [], "Nobody wants a verdict on every digit");
+  await pass(500);
+  assert.deepEqual(played(), ["oops"]);
+  await pass(5000);
+  win.dispatchEvent(new CustomEvent("AmrOS:AchievementUnlocked", { detail: { id: "explorer_certs" } }));
+  await pass(1000);
+  assert.deepEqual(played(), [], "This trophy came without a word");
+  win.dispatchEvent(new Event("amr:prize"));
+  assert.deepEqual(played(), ["cheer"]);
+  assert.match(read("Js/gamification.js"), /showNotice\(title[\s\S]{1,400}dispatchEvent\(new Event\('amr:prize'\)\)/, "Js/gamification.js says so when the message appears");
+});
+
+test("in Ramadan he drinks nothing during the day", () => {
+  const { fasting, may } = runInNewContext(between("const TOUCHES", "  // -----") + "({ fasting, may })");
+  for (const [date, fasts] of [[[2027, 1, 7, 12], false], [[2027, 1, 8, 12], true], [[2027, 1, 20, 9], true], [[2027, 1, 20, 3], false], [[2027, 1, 20, 20], false], [[2027, 2, 9, 12], false]]) assert.equal(fasting(new Date(...date)), fasts, String(new Date(...date)));
+  assert.equal(may("hello"), true);
+  for (const name of Object.keys(parts.reactions)) if (/coffee|:sip/.test(JSON.stringify(parts.reactions[name].steps)) && name !== "headphones") assert(between("const DRINKS", ";").includes(`'${name}'`), name + " drinks as well");
 });
 
 test("over the edge of a card he sits down, until the page moves or he has something to do", async () => {
@@ -878,7 +1010,7 @@ test("nobody has to wait for his answer", async () => {
 });
 
 // A visitor on a page without a browser. The test turns the clock with pass(), and a stand-in for Amr writes down what he is asked for.
-function visitor({ path = "/", height = 9000, store = { session: {}, local: {} } } = {}) {
+function visitor({ path = "/", height = 9000, rtl = false, store = { session: {}, local: {} } } = {}) {
   let time = 1000, serial = 0, timers = [], log = [], end = null;
   const setTimer = (action, ms = 0) => { timers.push({ id: ++serial, at: time + ms, action }); return serial; };
   const clearTimer = (id) => { timers = timers.filter(timer => timer.id !== id); };
@@ -908,7 +1040,7 @@ function visitor({ path = "/", height = 9000, store = { session: {}, local: {} }
     },
     rest() { log.push("rest"); amr.playing = ""; end?.(false); end = null; },
   };
-  const box = { left: 900, top: 560, right: 978, bottom: 692, width: 78, height: 132 };
+  const box = { left: rtl ? 22 : 900, top: 560, right: rtl ? 100 : 978, bottom: 692, width: 78, height: 132 };
   // Something on the page: a link, unless it is said to be a field. It has the words that the visitor reads.
   const control = (words, tag = "a") => ({
     textContent: words, title: "", type: tag === "input" ? "text" : "", isConnected: true, parentElement: null,
@@ -925,11 +1057,13 @@ function visitor({ path = "/", height = 9000, store = { session: {}, local: {} }
   const keeper = (kept) => ({ getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; } });
   const win = Object.assign(new EventTarget(), { AmrParts: { bring: async () => [], has: () => true, ready: () => true }, sessionStorage: keeper(store.session), localStorage: keeper(store.local) });
   const doc = Object.assign(new EventTarget(), {
-    documentElement: Object.assign(root(), { scrollHeight: height }), body: { append() {} }, hidden: false, activeElement: null, elementFromPoint: () => host, elementsFromPoint: () => [host],
+    documentElement: Object.assign(root(), { scrollHeight: height, dir: rtl ? "rtl" : "" }), body: { append() {} }, hidden: false, activeElement: null, elementFromPoint: () => host, elementsFromPoint: () => [host],
     querySelectorAll: () => [], getSelection: () => null, createElement: () => ({}),
   });
-  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame: (action) => setTimer(action, 16), getComputedStyle: () => ({ right: "22px", bottom: "108px" }), AbortController });
+  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame: (action) => setTimer(action, 16), getComputedStyle: () => ({ right: rtl ? "900px" : "22px", bottom: "108px" }), AbortController });
   Object.assign(world, { host, free: true });
+  // A day in June, at noon: on New Year's Eve and the day after he has a celebration of his own.
+  runInContext("Date = class extends Date { constructor(...at) { super(...(at.length ? at : [2026, 5, 15, 12])); } }", world);
   runInContext(mind, world);
   const watching = win.AmrMind.watch(host, amr, { free: () => world.free, load() {}, lean() {} });
   // Sixty times a second, at so many screens per second.
