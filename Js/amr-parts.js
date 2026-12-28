@@ -986,7 +986,7 @@
       if (!bodies[list[0][0]]?.air || !list.every(([body]) => here(body))) { if (row) { row = null; state = posed; } return; }
       const next = list.findIndex(([, place]) => place > at), k = next < 0 ? list.length - 1 : next, before = list[next < 0 ? k : Math.max(0, k - 1)], after = list[k];
       const t = clamp((at - before[1]) / (after[1] - before[1] || 1)), leaves = row && (row.name === name || row.much < 1 && (now === row.leaves.body || now === row.leaves.from)) ? row.leaves : (own || bodies[now].air) && now !== name && snapshot(now, list.film && POCKETS[now] ? 'free' : now);
-      if (leaves) { leaves.age += passed; if (!leaves.ms) distance(leaves, drawn && before[0], drawn?.[before[0]]); }
+      if (leaves) { leaves.age += passed; if (!leaves.ms) distance(leaves, (drawn || bodies[before[0]].firm) && before[0], drawn?.[before[0]]); }
       row = { name, a: before[0], b: after[0], t, leaves, much: leaves ? ease(0, leaves.ms, leaves.age) : 1, turn: name === 'swing' ? mix(before[1], after[1], t) : 0, drawn };
       if (drawn) {                                       // the drawings before and after these two, for a movement without corners
         const long = list.length - 1, i = list.indexOf(before), k = list.indexOf(after), round = list[0][0] === list[long][0] && !posed.once, span = after[1] - before[1] || 1;
@@ -1016,8 +1016,9 @@
       const { frame, left, right } = leaves, to = frames[body], far = Math.max(...[0, 1, 8, 9, 10, 11, 12, 13, 14, 15].map(i => abs(frame[i] - to[i]))), turns = Math.max(...[['left', left], ['right', right]].map(([side, arm]) => { const p = poses[body + ':' + side]; return Math.max(abs(closest(p.upper, arm.upper) - arm.upper), abs(closest(p.fore, arm.fore) - arm.fore)); }));
       leaves.ms = clamp(100 + far * .5 + turns * 55, 120, 260);
       const gives = data.ends?.[leaves.body] ?? .5;            // and the one he leaves, such as with his hands on his knees
-      leaves.far = most < .5 ? most : far > 170 || turns > 1.9 || gives < .5 ? .12 : null;
-      leaves.gives = Math.min(.3, gives);
+      const wide = far > 170 || turns > 1.9;
+      leaves.far = most < .5 ? most : wide || gives < .5 ? .12 : null;
+      leaves.gives = Math.min(wide ? .15 : .3, gives);
     }
     // Where on the way from one picture to the next the picture changes: half way. near: arms that are drawn towards the visitor are short, so
     // such a picture only bends that far, and the other one takes the rest of the way.
