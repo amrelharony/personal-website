@@ -178,13 +178,13 @@
     inset: -18.132% -17.582% -20.33% -30.769%;
     pointer-events: none;
     transition: opacity .3s;
-    background: url("../Assets/hero/still-light.webp") center / 100% 100% no-repeat;
+    background: url("../Assets/hero/still-light.webp?v=2") center / 100% 100% no-repeat;
     -webkit-mask: linear-gradient(to right, transparent, #000 2%, #000 97%, transparent), linear-gradient(to bottom, #000 95%, transparent);
     -webkit-mask-composite: source-in;
     mask: linear-gradient(to right, transparent, #000 2%, #000 97%, transparent), linear-gradient(to bottom, #000 95%, transparent);
     mask-composite: intersect;
   }
-  html[data-amr-theme=dark] .hero-scene { background-image: url("../Assets/hero/still-dark.webp") }
+  html[data-amr-theme=dark] .hero-scene { background-image: url("../Assets/hero/still-dark.webp?v=2") }
   .hero-scene.live { background-image: none !important }
   .hero-scene canvas { display: block; width: 100%; height: 100% }
   .author-hero .pf:has(.flipped) .hero-scene:not(.live) { opacity: 0 }
@@ -766,8 +766,8 @@
     .imp-num { font-size: 27px }
     #app .author-hero .rt { line-height: 1.7 }
     .hero-art { grid-area: photo; width: clamp(110px, 29vw, 180px); padding: 0 6px 6px 0 }
-    .hero-scene { background-image: url("../Assets/hero/still-light-small.webp") }
-    html[data-amr-theme=dark] .hero-scene { background-image: url("../Assets/hero/still-dark-small.webp") }
+    .hero-scene { background-image: url("../Assets/hero/still-light-small.webp?v=2") }
+    html[data-amr-theme=dark] .hero-scene { background-image: url("../Assets/hero/still-dark-small.webp?v=2") }
     .author-hero .qb { height: 27px; padding-inline: 6px }
     .author-hero .qb span { display: none }
     .author-hero .qb svg { height: 15px; width: 15px }

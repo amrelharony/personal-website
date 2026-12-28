@@ -2,20 +2,27 @@
 // and on /mentoring and /ar from the plain photo.
 // The still stays for reduced motion, data saving, weak devices and browsers
 // without hardware WebGL, and nothing else is downloaded for them.
-import { calm, comfortable, strained } from './webgl-ready.js';
+// With a mouse the scene starts when it reaches the portrait. Phones and tablets
+// have nothing to hover with, so there it starts by itself and keeps moving.
+import { calm, comfortable, exhausted, strained } from './webgl-ready.js';
 
 const host = document.querySelector('.hero-scene');
 const portrait = host?.parentElement;
 const flip = document.getElementById('fc');
-const small = matchMedia('(max-width: 730px)');
+const small = matchMedia('(max-width: 730px)'), touch = matchMedia('(hover: none)');
+const alone = () => small.matches || touch.matches;
+// Unless the visitor asked Amr to keep still, see Js/amr-sprite.js.
+const lively = () => alone() && !document.documentElement.classList.contains('amr-still');
 const REST = 5000; // Drifting stops this long after the last interaction.
-let live = null, starting = false, gaveUp = false;
+let live = null, starting = false, wanted = false, gaveUp = false;
 
 const theme = () => document.documentElement.dataset.amrTheme === 'dark' ? 'dark' : 'light';
 
-const capable = () => !gaveUp && comfortable();
+const tired = () => alone() ? exhausted() : strained();
+const capable = () => !gaveUp && comfortable(tired);
 
 async function start() {
+  wanted = true;
   if (live || starting || !capable()) return;
   starting = true;
   let scene;
@@ -25,7 +32,7 @@ async function start() {
     const { createScene } = await import('./hero-scene-3d.js');
     scene = await createScene(canvas, { compact, theme: theme(), kind: host.dataset.kind, mirror: document.dir === 'rtl' });
     // Preferences or the layout may have changed during the download.
-    if (calm.matches || compact !== small.matches) scene.dispose();
+    if (!wanted || calm.matches || compact !== small.matches) scene.dispose();
     else live = run(scene, canvas, compact);
   } catch (error) {
     gaveUp = true;
@@ -34,10 +41,11 @@ async function start() {
   } finally {
     starting = false;
   }
-  if (!live && !gaveUp && !calm.matches) start();
+  if (!live && wanted && !gaveUp && !calm.matches) start();
 }
 
 function stop() {
+  wanted = false;
   live?.();
   live = null;
 }
@@ -47,8 +55,8 @@ function run(scene, canvas, compact) {
   const on = (target, type, fn) => target.addEventListener(type, fn, { signal: off.signal, passive: true });
   const { state } = scene;
   const goal = { x: 0, y: 0, away: 0 }, flipped = () => Number(!!flip?.classList.contains('flipped')); // Only the homepage portrait has a QR code on its back.
-  let pointerX = 0, pointerY = 0, awakeUntil = 0, energy = 0, clock = 0;
-  let frame = 0, last = 0, visible = false, slow = 0, counted = 0, elapsed = 0, ratio = Math.min(devicePixelRatio || 1, 2);
+  let pointerX = 0, pointerY = 0, pointedUntil = 0, awakeUntil = 0, energy = 0, clock = 0;
+  let frame = 0, last = 0, seen = 0, visible = false, slow = 0, counted = 0, elapsed = 0, ratio = Math.min(devicePixelRatio || 1, 2);
 
   function size() {
     const width = host.clientWidth, height = host.clientHeight;
@@ -58,7 +66,7 @@ function run(scene, canvas, compact) {
   }
   function wake() {
     awakeUntil = performance.now() + REST;
-    if (!frame && visible && !document.hidden) { last = 0; frame = requestAnimationFrame(tick); }
+    if (!frame && visible && !document.hidden) { last = seen = 0; frame = requestAnimationFrame(tick); }
   }
   function aim() {
     // Scrolling tilts the view as well, which is the only depth cue on a phone.
@@ -70,20 +78,26 @@ function run(scene, canvas, compact) {
   }
   function tick(now) {
     frame = 0;
+    const late = seen ? now - seen : 16;
+    seen = now;
+    // Half the frames are enough while it moves by itself. Those left out don't count as late.
+    if (state.lively && now > awakeUntil && last && now - last < 30) { frame = requestAnimationFrame(tick); return; }
     const gap = last ? now - last : 16;
     last = now;
     const dt = Math.min(gap, 50) / 1000;
     const ease = 1 - Math.exp(-dt * 5);
+    // Without a pointer the view sways slowly, and rests while the QR code is showing.
+    if (state.lively && now > pointedUntil) goal.x = Math.sin(clock * .6) * .4 * (1 - goal.away);
     for (const k in goal) state[k] += (goal[k] - state[k]) * ease;
-    const awake = now < awakeUntil;
+    const awake = state.lively || now < awakeUntil;
     energy += ((awake ? 1 : 0) - energy) * (1 - Math.exp(-dt * 1.6));
     clock += dt;
     scene.render(clock, energy);
 
     // When frames run late, halve the resolution, then fall back to the still.
     counted++;
-    elapsed += gap;
-    if (gap > 45) slow++;
+    elapsed += late;
+    if (late > 45) slow++;
     if (counted === 60 || elapsed > 2000) {
       if (slow > counted / 2) {
         if (ratio === 1 || elapsed / counted > 90) { gaveUp = true; return stop(); }
@@ -98,6 +112,7 @@ function run(scene, canvas, compact) {
 
   if (!compact) on(window, 'pointermove', e => {
     if (e.pointerType === 'touch') return;
+    pointedUntil = performance.now() + REST;
     const box = portrait.getBoundingClientRect();
     pointerX = Math.max(-1, Math.min(1, (e.clientX - box.left - box.width / 2) / (innerWidth / 2)));
     pointerY = Math.max(-1, Math.min(1, -(e.clientY - box.top - box.height / 2) / innerHeight));
@@ -107,16 +122,18 @@ function run(scene, canvas, compact) {
     aim();
   });
   on(window, 'scroll', () => { if (visible) aim(); });
-  on(document, 'visibilitychange', wake);
+  // The time in the background is not a late frame.
+  on(document, 'visibilitychange', () => { last = seen = 0; wake(); });
   on(canvas, 'webglcontextlost', () => { gaveUp = true; stop(); });
 
   const sight = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); });
   const layout = new ResizeObserver(size);
   const themes = new MutationObserver(() => { scene.setTheme(theme()); scene.render(clock, energy); });
   const flips = new MutationObserver(() => { goal.away = flipped(); wake(); });
-  const load = new MutationObserver(() => { if (strained()) stop(); });
+  const load = new MutationObserver(() => { if (tired()) stop(); });
 
   goal.away = flipped();
+  state.lively = lively();
   size();
   host.replaceChildren(canvas);
   host.classList.add('live');
@@ -139,17 +156,20 @@ function run(scene, canvas, compact) {
 if (host) {
   calm.addEventListener('change', () => calm.matches ? stop() : start());
   small.addEventListener('change', () => { stop(); start(); });
+  addEventListener('amr:still', () => { if (!alone()) return; stop(); if (lively()) start(); });
   // Wait for the page itself, then for a quiet moment with the hero on screen.
   const soon = () => new IntersectionObserver((entries, seen) => {
     if (!entries.some(e => e.isIntersecting)) return;
     seen.disconnect();
+    const begin = () => (window.requestIdleCallback || (fn => setTimeout(fn, 300)))(start, { timeout: 2500 });
+    if (lively()) return begin();
     // Keep a still cover or portrait until the reader interacts.
     const target = portrait;
     const interested = () => {
       target.removeEventListener('pointerenter', interested);
       target.removeEventListener('focusin', interested);
       target.removeEventListener('pointerdown', interested);
-      (window.requestIdleCallback || (fn => setTimeout(fn, 300)))(start, { timeout: 2500 });
+      begin();
     };
     target.addEventListener('pointerenter', interested);
     target.addEventListener('focusin', interested);

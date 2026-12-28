@@ -17,6 +17,8 @@ export const SIZE = 364;
 // Room around the portrait, in the same units. Css/editorial.css repeats these as percentages.
 export const PAD = { left: 112, right: 64, top: 66, bottom: 74 };
 const VIEW = 1150;
+// The spines of the two Bilingual Executive books continue the navy half of their covers.
+const NAVY = '#14264a', NAVY2 = '#0c2444';
 
 const THEMES = {
   light: { frame: '#f3ecdc', inlay: '#c79a45', bubble: '#006b61', bubble2: '#fffdf7', glyph: '#fffdf7', glyph2: '#006b61',
@@ -192,8 +194,8 @@ export async function createScene(canvas, { compact = false, theme = 'light', ki
     t.colorSpace = SRGBColorSpace; t.anisotropy = 4;
     return t;
   };
-  const [bilingual, agile, humanAi, agile2] = await Promise.all(mentoring ? [] : ['cover-bilingual.webp', 'cover-agile.webp',
-    ...(compact ? [] : ['cover-human-ai.webp', 'cover-agile-2.webp'])].map(load));
+  const [bilingual, agile, humanAi, agile2] = await Promise.all(mentoring ? [] :
+    ['cover-bilingual.webp', 'cover-agile.webp', 'cover-human-ai.webp', 'cover-agile-2.webp'].map(load));
   const { careerObjects } = mentoring ? await import('./career-objects-3d.js') : {};
 
   // A two-step plinth under the arch, open in the middle for the QR button.
@@ -206,13 +208,15 @@ export async function createScene(canvas, { compact = false, theme = 'light', ki
     m.castShadow = m.receiveShadow = true;
     scene.add(m);
   };
-  slab(452, 20, 104, -6, FLOOR - 10, 42);
-  const line = new Mesh(new BoxGeometry(446, 2.4, 2), inlayMat);
-  line.position.set(-6 * flip, FLOOR - 10, 94.4);
+  // On a phone the view sways, so the plinth is shorter on the side where the picture ends sooner.
+  const plinth = compact ? 440 : 452, middle = compact ? -12 : -6;
+  slab(plinth, 20, 104, middle, FLOOR - 10, 42);
+  const line = new Mesh(new BoxGeometry(plinth - 6, 2.4, 2), inlayMat);
+  line.position.set(middle * flip, FLOOR - 10, 94.4);
   scene.add(line);
-  if (!compact) {
+  if (!compact || !mentoring) {
     slab(122, STEP, 34, -168, FLOOR + STEP / 2, 26);
-    slab(112, STEP + 18, 34, 158, FLOOR + STEP / 2 + 9, 26);
+    slab(compact ? 88 : 112, STEP + 18, 34, compact ? 160 : 158, FLOOR + STEP / 2 + 9, 26);
   }
 
   const micMat = new MeshPhysicalMaterial({ roughness: .38, clearcoat: .5, clearcoatRoughness: .3 });
@@ -222,18 +226,20 @@ export async function createScene(canvas, { compact = false, theme = 'light', ki
   const arabic = makeBubble(62, 50, mentoring ? '?' : 'ع', bubbleMat, '#fff', flip);
   const latin = makeBubble(54, 44, mentoring ? '!' : 'A', bubbleMat2, '#fff', mentoring ? -1 : -flip);
 
-  // p: position, r: rotation, away: where it goes while the QR code is showing,
+  // p: position, r: rotation, away: how far it goes, turns and shrinks while the QR code is showing,
   // float: drift in pixels (0 for books, which stand on the plinth), size: reach of the pointer.
   const items = [];
-  const place = (object, [x, ...p], [tilt, turn, roll], away, { float = 0, scale = 1, spin = 0, size = 46 } = {}) => {
+  const place = (object, [x, ...p], [tilt, turn, roll], [aside, rise, swing, shrink = 0], { float = 0, scale = 1, spin = 0, size = 46 } = {}) => {
     p.unshift(x * flip);
     const r = [tilt, turn * flip, roll * flip];
     object.scale.setScalar(scale);
     object.traverse(o => { if (o.isMesh && !o.userData.flat) o.castShadow = o.receiveShadow = true; });
     scene.add(object);
-    items.push({ object, p, r, away, float, spin, size, lift: 0, phase: items.length * 1.9 });
+    items.push({ object, p, r, away: { aside, rise, swing, shrink }, float, spin, size, scale, lift: 0, phase: items.length * 1.9 });
   };
-  const stand = (book, h, x, z, r, away, base = FLOOR) => place(book, [x, base + h / 2, z], r, away, { size: h * .5 });
+  // A book that shrinks stays on its feet.
+  const stand = (book, h, x, z, r, [aside, turn = 0, shrink = 0], base = FLOOR) =>
+    place(book, [x, base + h / 2, z], r, [aside, -shrink * h / 2, turn, shrink], { size: h * .5 });
   if (mentoring) {
     const t = THEMES.light, solid = (color, roughness = .5, metalness = 0) => new MeshPhysicalMaterial({ color, roughness, metalness, clearcoat: metalness ? 0 : .25, clearcoatRoughness: .4 });
     const make = careerObjects({ gold: solid(t.inlay, .32, .6), green: solid('#1c8475'), deep: solid('#12464e'), sand: solid('#ead9b4'), paper: solid('#fffaf0', .8), top: solid('#fdf8ec', .6), note: solid('#fdf8ec', .6), glass: solid('#e8f4f0', .1) }, []);
@@ -249,15 +255,20 @@ export async function createScene(canvas, { compact = false, theme = 'light', ki
       place(latin, [194, 98, 40], [.03, -.4, -.07], [0, 0, 0], { float: 5, scale: 1.12 });
     }
   } else if (compact) {
-    stand(makeBook(bilingual, 112, 178, 26, '#14264a'), 178, -158, 60, [0, .36, 0], [-72, 0, 0]);
-    stand(makeBook(agile, 134, 134, 16, '#d9962e'), 134, 142, 60, [0, -.3, 0], [104, 0, 0]);
-    place(arabic, [-172, 134, 34], [.06, .36, .1], [-12, 6, 0], { float: 5, scale: 1.25 });
-    place(makeCoin(37), [178, 112, 30], [.12, -.5, .12], [8, 10, 0], { float: 6, spin: 1 });
+    // The same objects as below, a little larger, since the whole portrait is only about 110px wide here.
+    stand(makeBook(humanAi, 104, 166, 24, NAVY2), 166, -194, 26, [0, .5, 0], [-10], FLOOR + STEP);
+    stand(makeBook(bilingual, 104, 166, 26, NAVY), 166, -142, 68, [0, .3, 0], [-60]);
+    stand(makeBook(agile2, 116, 116, 14, '#1f3a5f'), 116, 166, 26, [0, -.42, 0], [12, 0, .15], FLOOR + STEP + 18);
+    stand(makeBook(agile, 124, 124, 16, '#d9962e'), 124, 128, 68, [0, -.2, 0], [43, -.3, .2]);
+    place(arabic, [-172, 146, 36], [.06, .36, .1], [-12, 6, 0], { float: 9, scale: 1.2 });
+    place(latin, [-234, 66, 8], [.02, .5, -.07], [-6, 0, 0], { float: 7, scale: 1.08 });
+    place(makeCoin(35), [178, 138, 30], [.12, -.5, .12], [8, 6, 0], { float: 10, spin: 1 });
+    place(makeMic(micMat), [204, 36, 20], [.14, -.2, -.3], [4, 0, 0], { float: 8, scale: .86 });
   } else {
-    stand(makeBook(humanAi, 92, 148, 22, '#0d7168'), 148, -186, 26, [0, .5, 0], [-10, 0, 0], FLOOR + STEP);
-    stand(makeBook(bilingual, 90, 144, 24, '#14264a'), 144, -134, 68, [0, .3, 0], [-52, 0, 0]);
-    stand(makeBook(agile2, 104, 104, 13, '#1f3a5f'), 104, 172, 26, [0, -.42, 0], [6, 0, 0], FLOOR + STEP + 18);
-    stand(makeBook(agile, 114, 114, 15, '#d9962e'), 114, 122, 68, [0, -.2, 0], [72, 0, 0]);
+    stand(makeBook(humanAi, 92, 148, 22, NAVY2), 148, -186, 26, [0, .5, 0], [-10], FLOOR + STEP);
+    stand(makeBook(bilingual, 90, 144, 24, NAVY), 144, -134, 68, [0, .3, 0], [-52]);
+    stand(makeBook(agile2, 104, 104, 13, '#1f3a5f'), 104, 172, 26, [0, -.42, 0], [16, 0, .15], FLOOR + STEP + 18);
+    stand(makeBook(agile, 114, 114, 15, '#d9962e'), 114, 122, 68, [0, -.2, 0], [57, -.3, .2]);
     place(arabic, [-184, 128, 44], [.06, .4, .08], [-22, 8, 0], { float: 6 });
     place(latin, [-224, 74, 8], [.02, .5, -.07], [-6, 0, 0], { float: 5 });
     place(makeCoin(30), [184, 132, 40], [.14, -.45, .1], [5, 4, 0], { float: 7, spin: 1 });
@@ -265,7 +276,9 @@ export async function createScene(canvas, { compact = false, theme = 'light', ki
   }
 
   const bounds = { l: -half - (mirror ? PAD.right : PAD.left), r: half + (mirror ? PAD.left : PAD.right), t: half + PAD.top, b: -half - PAD.bottom };
-  const state = { x: 0, y: 0, away: 0, px: -999, py: -999 };
+  // lively is for screens without a pointer: the objects keep taking turns to hop, and the books hop higher.
+  const state = { x: 0, y: 0, away: 0, px: -999, py: -999, lively: false };
+  const FIRST = 3.2, NEXT = .9, HOP = 1.25, ROUND = items.length * NEXT + 2; // Seconds.
 
   function setTheme(name) {
     const t = THEMES[name] || THEMES.light;
@@ -293,18 +306,20 @@ export async function createScene(canvas, { compact = false, theme = 'light', ki
     // The light leans with the view, so highlights and shadows travel across the covers.
     key.position.set(-260 + state.x * 240, 420 + state.y * 90, 620);
     for (const [i, item] of items.entries()) {
-      const { object, p, r, away, float, spin, size, phase } = item;
+      const { object, p, r, away, float, spin, size, scale, phase } = item;
       const a = Math.sin(time * .9 + phase) * energy, b = Math.cos(time * .7 + phase * 1.3) * energy;
       // Objects hop up one after another when the scene opens, and when the pointer is over them.
-      const since = Math.min(1, Math.max(0, (time - .25 - i * .13) / .9));
-      const hop = Math.sin(since * Math.PI);
+      let since = Math.min(1, Math.max(0, (time - .25 - i * .13) / .9));
+      if (state.lively && time > FIRST) since = Math.min(1, Math.max(0, ((time - FIRST) % ROUND - i * NEXT) / HOP));
+      const hop = Math.sin(since * Math.PI), high = state.lively && !float ? 26 : 13;
       const near2 = Math.hypot(state.px - p[0], state.py - p[1]) < size ? 1 : 0;
       item.lift += (near2 - item.lift) * .12;
       const up = Math.max(hop, item.lift) * (1 - state.away);
-      const drift = float ? 1 : 0;
-      object.position.set(p[0] + away[0] * state.away, p[1] + a * float + up * 13 + away[1] * state.away, p[2] + drift * b * 3 + up * 16);
+      const drift = float ? 1 : 0, facing = state.lively ? up : item.lift;
+      object.position.set(p[0] + away.aside * state.away, p[1] + a * float + up * high + away.rise * state.away, p[2] + drift * b * 3 + up * 16);
+      object.scale.setScalar(scale * (1 - away.shrink * state.away));
       object.rotation.set(r[0] + drift * (b * .05 - state.y * .1),
-        r[1] * (1 - item.lift * .7) + drift * a * .1 + state.x * (float ? .2 : .13) + spin * Math.PI * 2 * (1 - (1 - since) ** 3),
+        r[1] * (1 - facing * .7) + away.swing * state.away + drift * a * .1 + state.x * (float ? .2 : .13) + spin * Math.PI * 2 * (1 - (1 - since) ** 3),
         r[2] + drift * b * .035);
     }
     renderer.render(scene, camera);

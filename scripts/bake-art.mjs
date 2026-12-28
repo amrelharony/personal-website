@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Draws the site's still 3D pictures and saves them in Assets: the medals and skill tiles,
-// the newsletter covers, the sheet of event photos, the trophies and the covers of the games.
+// the newsletter covers, the sheet of event photos, the trophies, the covers of the games and the
+// stills that stand in for the scene around the portrait on the homepage (hero).
 // Run it after changing a file in scripts/art. Names after the command draw only those. It needs Playwright:
 //   npx playwright install chromium && node scripts/bake-art.mjs trophies games
 import { createServer } from 'node:http';
@@ -33,6 +34,22 @@ try {
     const picture = Buffer.from(data.split(',')[1], 'base64');
     writeFileSync(join(root, `Assets/${name}.webp`), picture);
     console.log(`Assets/${name}.webp, ${Math.round(picture.length / 1024)} KB`);
+  }
+  // Css/editorial.css shows these four, and the share card in Js/site.js the first. Raise ?v= in both when
+  // they change: Assets are cached for a year.
+  for (const theme of ['light', 'dark']) for (const compact of [false, true]) {
+    if (wanted.length && !wanted.includes('hero')) continue;
+    const data = await page.evaluate(async ([theme, compact]) => {
+      const canvas = document.createElement('canvas');
+      const { createScene, SIZE, PAD } = await import('/Js/hero-scene-3d.js');
+      const scene = await createScene(canvas, { compact, theme });
+      scene.resize(SIZE + PAD.left + PAD.right, SIZE + PAD.top + PAD.bottom, compact ? 1 : 2);
+      scene.render();
+      return canvas.toDataURL('image/webp', .82);
+    }, [theme, compact]);
+    const file = `Assets/hero/still-${theme}${compact ? '-small' : ''}.webp`, picture = Buffer.from(data.split(',')[1], 'base64');
+    writeFileSync(join(root, file), picture);
+    console.log(`${file}, ${Math.round(picture.length / 1024)} KB`);
   }
 } finally {
   await browser.close();
