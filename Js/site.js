@@ -567,7 +567,7 @@ async function drawShareCard(c){
         say('amrelharony.com',98,572,`600 24px ${sans}`,'#ffffff');
     };
     words();
-    const [still,face]=['/Assets/hero/still-light.webp','/Assets/profile.jpg'].map(src=>Object.assign(new Image(),{src}));
+    const [still,face]=['/Assets/hero/still-light.webp?v=2','/Assets/profile.jpg'].map(src=>Object.assign(new Image(),{src}));
     try{await Promise.all([still.decode(),face.decode()]);}catch(e){return;}
     words();
     // The portrait stands in the arch where it does on the page: 112, 66 and 364 wide in a scene of 540.
