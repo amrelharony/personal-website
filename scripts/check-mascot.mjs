@@ -813,6 +813,10 @@ test("on the Arabic page he stands on the left", async () => {
   const { left, at, home, homeLeft } = JSON.parse(store.session["amr-visit-v1"]);
   assert.deepEqual({ left, at, home, homeLeft }, { left: true, at: 200, home: [-240, -100], homeLeft: [200, 0] }, "He has a place on each side");
   watching.stop();
+  // The page keeps a lane free for him, and it has to be on his side.
+  assert.match(read("Css/ask-amr.css"), /\[dir=rtl\] \.amr-launcher \{\s*right: auto;\s*left:/);
+  assert.match(read("Css/arabic.css"), /\.actions \{ padding-inline-end: 6\dpx/);
+  assert.doesNotMatch(read("Css/arabic.css"), /padding-inline-start: 6\dpx/);
 });
 
 test("he judges a sum when it is done, and is glad about trophies that can be seen", async () => {
@@ -830,6 +834,7 @@ test("he judges a sum when it is done, and is glad about trophies that can be se
   assert.deepEqual(played(), [], "This trophy came without a word");
   win.dispatchEvent(new Event("amr:prize"));
   assert.deepEqual(played(), ["cheer"]);
+  assert.match(read("Js/gamification.js"), /showNotice\(title[\s\S]{1,400}dispatchEvent\(new Event\('amr:prize'\)\)/, "Js/gamification.js says so when the message appears");
 });
 
 test("in Ramadan he drinks nothing during the day", () => {
@@ -1057,6 +1062,8 @@ function visitor({ path = "/", height = 9000, rtl = false, store = { session: {}
   });
   const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame: (action) => setTimer(action, 16), getComputedStyle: () => ({ right: rtl ? "900px" : "22px", bottom: "108px" }), AbortController });
   Object.assign(world, { host, free: true });
+  // A day in June, at noon: on New Year's Eve and the day after he has a celebration of his own.
+  runInContext("Date = class extends Date { constructor(...at) { super(...(at.length ? at : [2026, 5, 15, 12])); } }", world);
   runInContext(mind, world);
   const watching = win.AmrMind.watch(host, amr, { free: () => world.free, load() {}, lean() {} });
   // Sixty times a second, at so many screens per second.

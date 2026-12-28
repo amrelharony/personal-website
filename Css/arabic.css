@@ -27,14 +27,14 @@ html[lang="ar"] .wrap h1 em { font-style: normal }
 html[lang="ar"] #amr-chat { direction: ltr; text-align: left }
 html[lang="ar"] #amr-chat .amr-message { unicode-bidi: plaintext }
 @media screen and (max-width: 80rem) {
-  /* Keep right-aligned links away from the floating chat button. */
-  html[lang="ar"] .wrap .actions { padding-inline-start: 64px; gap: 8px 16px }
+  /* Keep links and lines away from Ask Amr. On this page he stands on the left, see Css/ask-amr.css. */
+  html[lang="ar"] .wrap .actions { padding-inline-end: 64px; gap: 8px 16px }
 }
 
 @media screen and (max-height: 32rem) and (min-width: 32rem) {
-  html[lang="ar"] main.wrap { padding-inline-start: 64px }
-  html[lang="ar"] .wrap .actions { padding-inline-start: 0 }
+  html[lang="ar"] main.wrap { padding-inline-end: 64px }
+  html[lang="ar"] .wrap .actions { padding-inline-end: 0 }
 }
 @media screen and (max-width: 22rem) and (max-height: 39rem) {
-  html[lang="ar"] .wrap .intro .lead { padding-inline-start: 62px; line-height: 1.7; font-size: 1rem }
+  html[lang="ar"] .wrap .intro .lead { padding-inline-end: 62px; line-height: 1.7; font-size: 1rem }
 }
