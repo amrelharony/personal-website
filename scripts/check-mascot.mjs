@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { getEventListeners } from "node:events";
 import { createContext, runInContext, runInNewContext } from "node:vm";
+import { notes } from "./ask-amr-notes.mjs";
 
 const file = (path) => new URL("../" + path, import.meta.url);
 const read = (path) => readFileSync(file(path), "utf8");
@@ -48,11 +49,13 @@ function mount(granted = true, reduced = false) {
 }
 
 // What he answers in the chat, see Js/amr-answers.js.
+const answers = (window => {
+  runInNewContext(read("Js/portfolio-context.js") + read("Js/amr-answers.js"), { window, document: { querySelector: () => null }, open() {} });
+  return window.AmrAnswers;
+})({});
 test("every answer in the chat has a button, a reaction and links that work", () => {
-  const win = {}, open = () => {}, document = { querySelector: () => null };
   const files = Object.fromEntries(["/", "/books", "/speaking", "/mentoring", "/agentic-banking", "/speaker-kit", "/ar"].map(path => [path, read((path.slice(1) || "_index") + ".html")]));
-  runInNewContext(read("Js/portfolio-context.js") + read("Js/amr-answers.js"), { window: win, document, open });
-  const { questions, topics, pages, liked } = win.AmrAnswers, site = Object.values(files).join("\n"), chat = read("Js/mascot-assistant.js");
+  const { questions, topics, pages, liked } = answers, site = Object.values(files).join("\n"), chat = read("Js/mascot-assistant.js");
   const listed = new Set(topics.flatMap(topic => topic.questions));
   assert.deepEqual([...listed].sort(), Object.keys(questions).sort(), "Every question belongs to a topic");
   assert.equal(new Set(topics.map(topic => topic.questions[0])).size, topics.length, "Every topic starts with a question of its own");
@@ -90,9 +93,19 @@ test("he talks as calmly as people do", () => {
   assert(list.length / seconds < 7, "His mouth moves " + (list.length / seconds).toFixed(1) + " times in a second");
 });
 
-test("nothing in the chat is generated or sent anywhere", () => {
-  for (const name of ["Js/mascot-assistant.js", "Js/amr-answers.js"]) assert.doesNotMatch(read(name), /\bfetch\(|\bimport\(|XMLHttpRequest|\/api\/|getUserMedia|SpeechRecognition|<(?:textarea|input|form)\b/, name);
+test("the chat only talks to the AI service, and keeps nothing", () => {
+  const chat = read("Js/mascot-assistant.js");
+  for (const name of ["Js/mascot-assistant.js", "Js/amr-answers.js"]) assert.doesNotMatch(read(name), /\bimport\(|XMLHttpRequest|sendBeacon|WebSocket|\/api\/|setItem|getUserMedia|SpeechRecognition|innerHTML \+=/, name);
+  assert.deepEqual([...chat.matchAll(/\bfetch\((\w+)/g)].map(call => call[1]), ["ai", "ai"]);
+  assert.match(answers.ai, /^https:\/\/[a-z.]+\.amrelharony\.com\/ask\/\w+$/);
   assert.deepEqual(readdirSync(file("api")), ["db-keepalive.js", "outcomes.js", "visitor-region.js"]);
+});
+
+test("the notes for the AI hold every answer, and no way to reach Amr that the site hides", () => {
+  const all = notes();
+  for (const { ask } of Object.values(answers.questions)) assert(all.includes(ask), ask);
+  assert.doesNotMatch(all, /[\w.]+@[\w-]+\.\w|wa\.me|whatsapp|t\.me\/|telegram/i);
+  assert(all.length > 20000 && all.length < 60000, `${all.length} characters`);
 });
 
 test("gyro distinguishes all axes, rejects noise, ignores the return and remaps landscape", () => {

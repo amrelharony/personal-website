@@ -1,9 +1,10 @@
-// Ask Amr, the chat. Visitors choose a question, and Amr gives the answer that stands in Js/amr-answers.js.
-// Nothing is typed or sent. Js/amr-sprite.js moves him, and this file only tells him what happens in the conversation.
+// Ask Amr, the chat. Visitors choose a question, and Amr gives the answer that stands in Js/amr-answers.js. Or they type one, and
+// the AI service of Amr's sites answers it. Without the service there is no box to type in, and the rest works as always.
+// Js/amr-sprite.js moves him, and this file only tells him what happens in the conversation.
 (() => {
   'use strict';
   if (!window.AmrAnswers || document.querySelector('.amr-launcher')) return;
-  const { questions, topics, pages, liked } = window.AmrAnswers;
+  const { questions, topics, pages, liked, ai } = window.AmrAnswers;
   const [intro, starters] = pages[location.pathname.replace(/\.html$|\/$/g, '')] || pages[''];
 
   const paths = {
@@ -11,6 +12,8 @@
     more: 'M5 12h.1M12 12h.1M19 12h.1',
     next: 'M5 12h14m-5-5 5 5-5 5',
     out: 'M8 16 17 7M9 7h8v8',
+    up: 'M12 19V5M6 11l6-6 6 6',
+    stop: 'M7 7h10v10H7z',
     again: 'M5 12a7 7 0 1 0 2-5L4 10M4 4v6h6',
     pause: 'M9 5v14M15 5v14',
     play: 'M8 5l11 7-11 7z',
@@ -84,6 +87,13 @@
       </section>
     </div>
     <div class="amr-hint" role="status"></div>
+    <form class="amr-compose" hidden>
+      <div>
+        <textarea aria-label="Your own question" aria-describedby="amr-ai-note" placeholder="Or ask your own question…" rows="1" maxlength="500" dir="auto" enterkeyhint="send"></textarea>
+        <button type="submit" class="amr-send" aria-label="Send question" title="Send question" disabled>${icon('up')}</button>
+      </div>
+      <small id="amr-ai-note"></small>
+    </form>
     <nav class="amr-topics" aria-label="Topics">${topics.map(({ name, icon: glyph, questions: [first] }) =>
       `<button type="button" data-ask="${first}">${icon(glyph)}<span>${name}</span></button>`).join('')}</nav>
     <div class="amr-announcement" role="status" aria-atomic="true"></div>`;
@@ -193,7 +203,7 @@
   const partAt = event => large?.partAt(event.clientX, event.clientY) || small?.partAt(event.clientX, event.clientY) || '';
   // Touching his hair, face, hands, jacket or shoes gets an answer, and touching the same part again gets another one.
   function touch(event) {
-    const part = !event.target.closest('button, a') && partAt(event);
+    const part = !event.target.closest('button, a, form') && partAt(event);
     if (!part) return false;
     if (!touched) window.AmrSprite.loadParts({ fine: true });         // he jumps, dances and sneezes too
     times = part === touched ? times + 1 : 0;
@@ -292,6 +302,7 @@
     }
     resizeChat();
     showLast();
+    offerTyping();
   }
   function closeChat() {
     if (!panel.open) return;
@@ -398,6 +409,8 @@
   allow.addEventListener('click',toggleMotion);
   again.addEventListener('click', () => {
     asked.clear();
+    said.length = 0;
+    pending?.abort();
     topic = null;
     markTopic();
     messages.replaceChildren();
@@ -416,20 +429,31 @@
     tabs.forEach((tab, i) => tab.setAttribute('aria-current', String(topics[i] === topic)));
   }
   const plain = answer => answer.replaceAll('**', '');
+  // Lines that start with a dot, a dash or a number are a list, and every other line is a paragraph. Words between two stars are
+  // bold, and addresses become links. Everything else stays text, whoever wrote it.
+  function write(body, words) {
+    body.replaceChildren();
+    for (const line of words.split('\n').map(line => line.trim().replace(/^#+ /, '')).filter(Boolean)) {
+      const [, mark = '', rest] = line.match(/^(?:(•|[-*](?= )|\d{1,2}[.)](?= )) *)?(.+)$/), kind = !mark ? 'P' : /\d/.test(mark) ? 'OL' : 'UL';
+      if (kind !== 'P' && body.lastChild?.nodeName !== kind) body.append(create(kind));
+      const item = create(mark ? 'li' : 'p');
+      let last = 0;
+      for (const { 0: all, 1: bold, 2: label, 3: address, index } of rest.matchAll(/\*\*(.+?)\*\*|\[([^\]]+)\]\((https:\/\/[^\s)]+)\)|https:\/\/[^\s<>()]*[^\s<>().,!?;:*]/g)) {
+        item.append(rest.slice(last, index), bold ? create('strong', '', bold)
+          : linkTo([label || all.slice(8), (address || all).replace(/^https:\/\/(?:www\.)?amrelharony\.com(?=\/|$)/, '') || '/']));
+        last = index + all.length;
+      }
+      item.append(rest.slice(last));
+      (mark ? body.lastChild : body).append(item);
+    }
+  }
   function message(role, words) {
     const row = create('div', 'amr-message amr-' + role);
     row.setAttribute('role', 'group');
     row.setAttribute('aria-label', role === 'assistant' ? 'Amr' : 'You');
     const body = create('div', 'amr-answer');
-    // Lines that start with a dot or a number are a list, and every other line is a paragraph. In a line, every second piece
-    // stands between two stars.
-    for (const line of words.split('\n').filter(Boolean)) {
-      const [, mark = '', rest] = line.match(/^(•|\d+\.)? *(.+)$/), kind = !mark ? 'P' : mark === '•' ? 'UL' : 'OL';
-      if (kind !== 'P' && body.lastChild?.nodeName !== kind) body.append(create(kind));
-      const item = create(mark ? 'li' : 'p');
-      rest.split('**').forEach((piece, i) => item.append(i % 2 ? create('strong', '', piece) : piece));
-      (mark ? body.lastChild : body).append(item);
-    }
+    body.dir = 'auto';
+    write(body, words);
     row.append(body);
     messages.append(row);
     return row;
@@ -491,11 +515,13 @@
   }
   // First the other questions of this topic, then the topics that are still new.
   function suggest() {
-    const fresh = names => names.filter(name => !asked.has(name)).slice(0, 3), here = fresh(topic.questions);
+    const fresh = names => names.filter(name => !asked.has(name)).slice(0, 3), here = topic ? fresh(topic.questions) : [];
     related.replaceChildren(...(here.length ? here : fresh(topics.map(it => it.questions[0]))).map(name => questionButton(name)));
   }
   function ask(name) {
     const { ask: question, answer, links, pose } = questions[name];
+    pending?.abort();
+    said.push({ role: 'user', text: question }, { role: 'assistant', text: plain(answer) });
     offer.hidden = true;
     hint('');
     displayWelcome(false);
@@ -525,6 +551,124 @@
     const tab = tabs.indexOf(event.target.closest('.amr-topics button'));
     if (tab >= 0) topic = topics[tab];
     ask(name);
+  });
+
+  // ---------------------------------------------------------------- questions in the visitor's own words
+
+  // The AI service answers them from what this site says (scripts/ask-amr-notes.mjs). When the chat opens it only asks whether the
+  // service is there. A question goes out when the visitor sends it, with the last three questions and answers. Nothing is stored.
+  const form = find('.amr-compose'), input = find('textarea'), send = find('.amr-send'), said = [];
+  let pending, service;
+  function offerTyping() {
+    if (service || !ai) return;
+    service = fetch(ai, { credentials: 'omit' }).then(reply => reply.json()).then(({ on, by }) => {
+      if (!on) throw new Error('off');
+      find('#amr-ai-note').textContent = `AI by ${by} answers from this site and can be wrong. Please leave out personal details.`;
+      find('.amr-title span').textContent = 'Pick or type a question';
+      form.hidden = false;
+      resizeChat();
+    }).catch(() => { service = null; });
+  }
+  const TROUBLE = {
+    visitor_limit: 'That was your last typed question for today. The questions below still work.',
+    slow_down: 'That was quick. Please try again in a minute.',
+    stopped: 'Stopped.',
+  };
+  function syncTyping() {
+    input.style.height = 'auto';
+    input.style.height = input.scrollHeight + 'px';
+    send.disabled = !pending && !input.value.trim();
+  }
+  // An answer that is still being written: marks that are open at its end are left out for now, so nobody sees them.
+  const draft = text => {
+    text = text.replace(/\[([^\]\n]*)(?:\](?:\([^\s)]*)?)?$/, '$1').replace(/\*+$/, '');
+    return text.split('**').length % 2 ? text : text + '**';
+  };
+  async function askAi(question) {
+    const mine = pending = new AbortController(), history = said.slice(-6);
+    offer.hidden = true;
+    hint('');
+    displayWelcome(false);
+    const row = message('user', question), reply = message('assistant', 'Thinking…'), body = reply.firstChild;
+    reply.classList.add('amr-waiting');
+    asked.set(mine, [row, reply]);
+    topic = null;
+    markTopic();
+    related.replaceChildren();
+    buttonLabel(send, 'Stop the answer', 'stop');
+    if (matchMedia('(pointer: coarse)').matches) input.blur();
+    syncTyping();
+    showLast();
+    announce.textContent = 'Amr is thinking.';
+    act('think');
+    clearTimeout(peekTimer);
+    let text = '', trouble = 'unavailable', speaks = false;
+    const speak = () => { if (!speaks && panel.open) { speaks = true; tell(plain(text), 'idea', reply); } };
+    try {
+      const response = await fetch(ai, {
+        method: 'POST', credentials: 'omit', signal: mine.signal, headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ question, history, page: { title: document.title, text: location.pathname } }),
+      });
+      if (!response.ok) trouble = (await response.json()).error;
+      else for (let reader = response.body.pipeThrough(new TextDecoderStream()).getReader(), rest = '', part; !(part = await reader.read()).done;) {
+        const events = (rest + part.value).split('\n\n');
+        rest = events.pop();
+        for (const event of events) {
+          const { text: more, done, error } = JSON.parse(event.slice(6));
+          if (done) trouble = '';
+          if (error) trouble = error;
+          if (!more) continue;
+          text += more;
+          reply.classList.remove('amr-waiting');
+          write(body, draft(text));
+          if (follows) showLast();
+          if (text.length > 90) speak();
+        }
+      }
+    } catch {}
+    if (mine.signal.aborted) trouble = 'stopped';
+    if (pending === mine) {
+      pending = null;
+      buttonLabel(send, 'Send question', 'up');
+      syncTyping();
+    }
+    if (!asked.has(mine)) return;                    // the visitor started over
+    reply.classList.remove('amr-waiting');
+    write(body, trouble ? draft(text) : text);
+    if (trouble) body.append(create('p', 'amr-trouble', TROUBLE[trouble] || (text ? 'The answer broke off. Please ask again.' : 'I can’t answer typed questions right now. The questions below still work.')));
+    if (text) {
+      const links = create('div', 'amr-links'), tools = toolsFor(text, links);
+      tools.prepend(create('span', 'amr-by-ai', 'AI answer'));
+      reply.append(links, tools);
+      if (!trouble) said.push({ role: 'user', text: question }, { role: 'assistant', text });
+    }
+    if ([...asked.keys()].at(-1) !== mine) return;             // another question came after it
+    suggest();
+    if (follows) showLast();
+    announce.textContent = body.textContent;
+    if (!trouble) speak();
+    else if (panel.open) act(mine.signal.aborted ? 'rest' : 'sorry', 1);
+    schedulePeek();
+    if (!trouble) window.VDna?.addXp?.(2);
+  }
+  input.addEventListener('input', event => {
+    syncTyping();
+    clearTimeout(peekTimer);
+    if (!input.value) { schedulePeek(); act('rest'); }
+    else if (input.value.length === (event.data?.length || 1)) act(best('type', 'write'));
+  });
+  input.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing || event.shiftKey) return;
+    event.preventDefault();
+    if (!pending) form.requestSubmit();
+  });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (pending) return pending.abort();
+    const question = input.value.trim();
+    if (!question) return;
+    input.value = '';
+    askAi(question);
   });
 
   // The AI that used to answer here kept conversations in this browser, and for some visitors also its models, which are large.
