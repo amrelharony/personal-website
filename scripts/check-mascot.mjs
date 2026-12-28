@@ -9,13 +9,17 @@ const file = (path) => new URL("../" + path, import.meta.url);
 const read = (path) => readFileSync(file(path), "utf8");
 const script = read("Js/amr-sprite.js"), mind = read("Js/amr-mind.js");
 // What most pages need, and beside it the packs: the pictures of a sheet that comes later. Here they are all together.
-const natural = (name) => JSON.parse(read("Assets/amr-natural/" + name)), parts = natural("parts.json"), packs = Object.fromEntries(Object.keys(parts.packs).map(name => [name, natural(name + ".json").bodies]));
+// written is parts.json as it is, and in parts every film is unrolled into its rows and reactions, as the site does it.
+const natural = (name) => JSON.parse(read("Assets/amr-natural/" + name)), written = natural("parts.json");
+const parts = structuredClone(engine().unroll(natural("parts.json"))), packs = Object.fromEntries(Object.keys(parts.packs).map(name => [name, natural(name + ".json").bodies]));
 Object.assign(parts.bodies, ...Object.values(packs));
+// "this>that*2" is this and then twice that, see run() in Js/amr-mind.js. Here are the names in it.
+const partsOf = (chain) => chain.split(">").map(part => part.replace(/\*\d*$/, ""));
 // The page itself, as far as he needs it.
-const root = () => Object.assign(new EventTarget(), {
+function root() { return Object.assign(new EventTarget(), {
   dataset: {}, scrollHeight: 9000,
   classList: { on: new Set(), contains(name) { return this.on.has(name); }, add(...names) { for (const name of names) this.on.add(name); }, remove(...names) { for (const name of names) this.on.delete(name); }, toggle(name, on) { this.on[on ? "add" : "delete"](name); } },
-});
+}); }
 // Any method can be called on this, and nothing happens.
 const standIn = (own = {}) => new Proxy(own, { get: (it, name) => name in it ? it[name] : /^[A-Z_]+$/.test(String(name)) ? name : () => 1, set: () => true });
 
@@ -28,8 +32,8 @@ function mount(granted = true, reduced = false) {
     isSecureContext: true, orientation: 0, scrollY: 0, requestIdleCallback: (action) => action(),
     DeviceOrientationEvent: { requestPermission: async () => granted ? "granted" : "denied" },
     DeviceMotionEvent: { requestPermission: async () => "granted" },
-    AmrParts: { load: async () => true, bring: async () => [], has: () => true, ready: () => true, mount: () => amr },
-    AmrMind: { watch: () => ({ welcome() {}, answer: () => true, stop() {} }) },
+    AmrParts: { load: async () => true, bring: async () => [], has: () => true, ready: () => true, drawn: () => 0, room: () => null, mount: () => amr },
+    AmrMind: { watch: () => ({ welcome() {}, answer: () => true, busy: () => false, tips: () => false, stop() {} }) },
   });
   const element = () => Object.assign(new EventTarget(), {
     style: {}, classList: root().classList, isConnected: true, setAttribute() {}, removeAttribute() {}, remove() {}, append() {}, contains: () => false,
@@ -68,7 +72,10 @@ test("every answer in the chat has a button, a reaction and links that work", ()
   for (const name of [...Object.values(pages).flatMap(([, first]) => first), ...Object.values(liked).flat()]) assert(questions[name], "There is no question " + name);
   for (const [name, { ask, answer, links, pose }] of Object.entries(questions)) {
     assert(/[?]$/.test(ask) && ask.length < 60, "Not a short question: " + ask);
-    assert(parts.reactions[pose], name + " asks for the unknown reaction " + pose);
+    // He takes the first one whose pictures are there, so the last one has to be among those that every chat loads.
+    const poses = [pose].flat();
+    for (const part of poses.flatMap(partsOf)) assert(parts.reactions[part], name + " asks for the unknown reaction " + part);
+    assert(poses.length < 3 && !parts.reactions[partsOf(poses.at(-1))[0]].drawn, name + " needs a reaction that is always there");
     assert(answer.split("**").length % 2 === 1 && !/[<>\[\]]/.test(answer), name + " has marks that visitors would see");
     assert(links.length > 0 && links.length < 4, name + " needs one to three links");
     for (const [words, address] of links) {
@@ -94,7 +101,7 @@ test("he talks as calmly as people do", () => {
 });
 
 test("nothing in the chat is generated or sent anywhere", () => {
-  for (const name of ["Js/mascot-assistant.js", "Js/amr-answers.js"]) assert.doesNotMatch(read(name), /\bfetch\(|\bimport\(|XMLHttpRequest|\/api\/|getUserMedia|SpeechRecognition|<(?:textarea|input|form)\b/, name);
+  for (const name of ["Js/mascot-assistant.js", "Js/amr-answers.js", "Js/amr-games.js"]) assert.doesNotMatch(read(name), /\bfetch\(|\bimport\(|XMLHttpRequest|\/api\/|getUserMedia|SpeechRecognition|<(?:textarea|input|form)\b/, name);
   assert.deepEqual(readdirSync(file("api")), ["db-keepalive.js", "outcomes.js", "visitor-region.js"]);
 });
 
@@ -195,11 +202,11 @@ test("the visitor can keep him still", async () => {
 });
 
 test("his pictures are complete, fit their sheets and stay light", () => {
-  const { sheets, legs, bodies, arms, head, faces, eyes, mouths, speech } = parts, names = Object.keys(sheets);
+  const { sheets, legs, bodies, arms, head, faces, eyes, mouths, speech } = parts, names = Object.keys(written.sheets);
   const weigh = (list) => list.reduce((sum, name) => sum + statSync(file("Assets/amr-natural/" + name)).size, 0);
   // What moves him over the page comes in one size only: the side he goes to, his run when he needs it, the rest when somebody touches him.
-  const one = parts.one.map(name => name + ".webp"), two = names.filter(name => !parts.one.includes(name));
-  const large = two.map(name => name + ".webp"), small = two.map(name => name + "-small.webp"), other = ["amr.webp", "paper.webp", "parts.json", ...Object.keys(packs).map(name => name + ".json")];
+  const one = written.one.map(name => name + ".webp"), two = names.filter(name => !written.one.includes(name)), films = Object.values(written.films).map(([sheet]) => "amr-" + sheet);
+  const large = two.map(name => name + ".webp"), small = two.map(name => name + "-small.webp"), other = ["amr.webp", "paper.webp", "parts.json", ...films.map(name => name + ".webp"), ...Object.keys(packs).map(name => name + ".json")];
   assert.deepEqual(readdirSync(file("Assets/amr-natural/")).sort(), [...large, ...small, ...one, ...other].sort(), "A file is missing or not used");
   const early = ["core", "heads"], visit = ["core", "ways", "more", "whole-1", "whole-2", "heads", "quick", "looks", "things", "calm"], chat = ["core", "ways", "more", "quick", "heads", "things"];
   for (const side of ["left", "right"]) assert(weigh([...early.map(name => name + "-small.webp"), "steps-" + side + ".webp"]) < 195000, "What he needs for his first steps exceeds 195 kB");
@@ -211,6 +218,8 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   assert.deepEqual(one, ["carry.webp", "steps-left.webp", "steps-right.webp", "runs.webp", "carry-2.webp"]);
   assert(weigh(["carry.webp", "carry-2.webp"]) < 520000, "The pictures for carrying him exceed 520 kB");
   assert(weigh(["steps-left.webp", "steps-right.webp", "runs.webp"]) < 360000, "The pictures for walking and running exceed 360 kB");
+  // A film is loaded when he is about to need it, and mostly only one or two of them in a visit to a page. The large ones are for the chat.
+  for (const [name, [sheet, [across, down]]] of Object.entries(written.films)) assert(weigh([`amr-${sheet}.webp`]) < (across * down > 1.2e6 ? 165000 : 95000), `The film "${name}" is too heavy`);
   assert(weigh(["amr.webp"]) < 12000, "The first picture on every page exceeds 12 kB");
   // Every page reads the first file, so the pictures of a new row belong in a pack of their own.
   assert(gzipSync(read("Assets/amr-natural/parts.json")).length < 95000, "What every page reads about his pictures exceeds 95 kB");
@@ -229,12 +238,13 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   for (const [name, { sheet, at: [x, y, width, height], from: [left, top], scale }] of Object.entries(pictures)) {
     assert(sheets[sheet] && x >= 0 && y >= 0 && x + width <= sheets[sheet][0] && y + height <= sheets[sheet][1], name + " lies outside its sheet");
     // What carries him needs more room. It only comes in the corner of the page, where there is some over his head.
-    const above = Number(script.match(/above: (\d+)/)[1]), right = left + width / scale, bottom = top + height / scale;
-    assert(["air", "wind"].includes(sheet) ? left > -80 && right < 1100 && top > -above && bottom < 1420 : parts.one.includes(sheet) ? left > -80 && right < 1105 && top > 0 && bottom < (sheet === "carry" ? 1434 : 1500) : place([left, top]) && place([right, bottom]), name + " would be cut off");
+    const [, above, aside] = script.match(/above: (\d+), aside: (\d+)/).map(Number), film = sheet.startsWith("amr-"), right = left + width / scale, bottom = top + height / scale;
+    // Around a drawing of a film there is an empty edge of up to 130 pixels. The ropes and the door are meant to go on beyond the picture.
+    assert(film ? left > -90 - aside - 130 && right < 1116 + aside + 130 && top > -12 - above - 130 && bottom < 1600 : ["air", "wind"].includes(sheet) ? left > -80 && right < 1100 && top > -above && bottom < 1420 : parts.one.includes(sheet) ? left > -80 && right < 1105 && top > 0 && bottom < (sheet === "carry" ? 1434 : 1500) : place([left, top]) && place([right, bottom]), name + " would be cut off");
   }
   for (const [name, { joints }] of Object.entries(arms)) assert(joints.length === 4 && joints.every(place), name + " needs a shoulder, an elbow, a wrist and a fingertip");
   for (const [name, { joints, whole, air }] of Object.entries(bodies)) {
-    const wide = whole?.sheet === "wind" || air, place = ([x, y]) => x > (wide ? -80 : 0) && x < (wide ? 1100 : 1026) && y > (whole?.sheet === "wind" ? -200 : 0) && y < 1420;
+    const film = whole?.sheet.startsWith("amr-"), wide = whole?.sheet === "wind" || air, place = ([x, y]) => x > (film ? -190 : wide ? -80 : 0) && x < (film ? 1220 : wide ? 1100 : 1026) && y > (film || whole?.sheet === "wind" ? -200 : 0) && y < (film ? 1425 : 1420);
     for (const [limb, count] of [["spine", 2], ["armL", 4], ["armR", 4], ["legL", 4], ["legR", 4]]) assert(joints[limb]?.length === count && joints[limb].every(place), `${name} needs ${count} joints for ${limb}`);
   }
   for (const [name, face] of Object.entries(eyes)) assert(faces[face], `The eyes "${name}" need the face ${face}`);
@@ -243,8 +253,13 @@ test("his pictures are complete, fit their sheets and stay light", () => {
     assert(row.length > 4 && row.every(([body], i) => bodies[body].air && (!i || row[i][1] > row[i - 1][1])), `The pictures of ${name} are not in order`);
   }
   // Every step takes its time and brings him forward, and from every end of the row he comes to a stand.
-  assert.deepEqual(Object.keys(parts.gaits).sort(), ["run-left", "run-right", "walk-left", "walk-right"]);
-  for (const [name, { start, round, ends }] of Object.entries(parts.gaits)) {
+  for (const [name, [, size, ms, kind, bends, { from = 1, to = 8 } = {}]] of Object.entries(written.films)) {
+    assert(size.length === 2 && ms.length === 8 && ms.every(time => time >= 40 && time < 2000) && ["film", "loop", "follow", "stills"].includes(kind) && from < to, `The film "${name}" is not complete`);
+    assert(kind === "stills" || /^\d{18}$/.test(bends), `Nobody knows how far the drawings of "${name}" can be bent`);
+  }
+  assert.deepEqual(Object.keys(parts.gaits).sort(), ["moonwalk-right", "run-left", "run-right", "sneak-left", "sneak-right", "walk-left", "walk-right"]);
+  for (const [name, { start, round, ends, film }] of Object.entries(parts.gaits)) {
+    if (film) { assert(round.length === 8 && round.every(([body, time, far]) => bodies[body]?.air && time > 20 && far > 0), name + " needs a round of eight drawings"); continue; }
     assert(round.length === 8 && ends.length && ends.every(([after]) => after >= 0 && after < 8), name + " needs a round of eight pictures and an end");
     for (const [body, time, far] of [...start, ...round, ...ends.flatMap(([, steps]) => steps)]) assert(bodies[body]?.air && time > 20 && far > 0 && body.includes(name.slice(name.indexOf("-"))), `${name} can't go on with ${body}`);
   }
@@ -273,7 +288,7 @@ test("what he seldom needs comes later, and makes room again", async () => {
   const amr = figure(), run = (ms) => { for (let time = 0; time < ms; time += 8) amr.step(8); amr.draw(context, VIEW, 120, 144, false); };
   amr.aim(next(REST, "film:dropped")[0]);
   run(400);
-  assert(!amr.uses("carry"), "He shows a picture that isn't there");
+  assert(!row.some(([name]) => amr.now === name), "He shows a picture that isn't there");
   await bring(["lifted"]);
   assert(ready("lifted") && ready("whee") && !ready("sits"));
 
@@ -334,9 +349,10 @@ test("every reaction is complete and runs from beginning to end", async () => {
   await bring(Object.keys(parts.sheets));
   await new Promise(setImmediate);
 
-  assert.equal(Object.keys(parts.reactions).length, 148);
+  assert.equal(Object.keys(written.reactions).length, 148);
+  assert.equal(Object.keys(parts.reactions).length, 345);
   const used = new Set();
-  for (const [name, { steps, still = 0, end, loop }] of Object.entries(parts.reactions)) {
+  for (const [name, { steps, still = 0, end, loop, drawn: film }] of Object.entries(parts.reactions)) {
     assert(ready(name), name + " waits for a picture that never comes");
     assert(steps[still] && end > steps.at(-1)[0] && (loop == null || steps[loop]), name + " has no still picture, no end or no loop");
     let state = REST;
@@ -361,13 +377,13 @@ test("every reaction is complete and runs from beginning to end", async () => {
       }
       if (time === end) amr.aim(REST);
       amr.step(8);
-      if (time % 80) continue;
+      if (time % (film ? 240 : 80)) continue;
       try { amr.draw(context, VIEW, 120, 144, false); } catch (error) { assert.fail(`${name} ${error.message} after ${time} ms`); }
     }
   }
   // How he points, looks, walks and rides depends on where to, so no reaction asks for these pictures.
   const heading = ["high", "left-low", "right-low", "low-right", "down-right"], hands = ["loose", "lifts-right", "opens-right", "loose-right", "leaves"];
-  const chosen = new Set(["free", "point-up", "point-down", "skate-left", "skate-right", ...heading, ...hands, ...[...Object.values(parts.reels).flat(), ...Object.values(parts.gaits).flatMap(({ start, round, ends }) => [...start, ...round, ...ends.flatMap(([, steps]) => steps)])].map(([body]) => body).filter(body => !used.has(body))]);
+  const chosen = new Set(["free", "point-up", "point-down", "skate-left", "skate-right", ...heading, ...hands, ...[...Object.values(parts.reels).flat(), ...Object.values(parts.gaits).flatMap(({ start = [], round, ends = [] }) => [...start, ...round, ...ends.flatMap(([, steps]) => steps)])].map(([body]) => body).filter(body => !used.has(body))]);
   for (const name of Object.keys({ ...parts.arms, ...parts.bodies, ...parts.turns, ...parts.wear })) assert(used.has(name) !== chosen.has(name), `The picture "${name}" is never shown`);
 
   // He follows the pointer with twenty heads, and each of them comes when he looks there.
@@ -417,7 +433,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
   });
   assert.equal([...lower].filter(net => !ahead.has(net)).length, 1, "He lowers his lids when he looks down a little");
 
-  for (const [far, how] of [[-1484], [700], [-90], [130], [320], [-1484, { runs: true }], [2600, { runs: true }], [-1484, { board: true }], [1484, { board: true, rolling: true }], [-4600, { board: true, leaving: true }]]) {
+  for (const [far, how] of [[-1484], [700], [-90], [130], [320], [-1484, { runs: true }], [2600, { runs: true }], [-1484, { board: true }], [1484, { board: true, rolling: true }], [-4600, { board: true, leaving: true }], [-3400, { board: true }], [-900, { gait: "sneak" }], [900, { gait: "sneak" }], [1400, { gait: "moonwalk" }]]) {
     const amr = figure();
     let arrived = false, last = 0, most = 0;
     amr.aim(REST);
@@ -462,7 +478,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
     assert.deepEqual(missing, [], rows + ": these pictures never come");
   }
   // The same when he walks and runs. Which pictures he stops with depends on how far he goes.
-  for (const [name, { start, round, ends }] of Object.entries(parts.gaits)) {
+  for (const [name, { start, round, ends }] of Object.entries(written.gaits)) {
     const nets = new Set(), side = name.endsWith("left") ? -1 : 1;
     for (const far of name.startsWith("run") ? [2600] : [1040, 1320, 1480]) {
       const amr = figure();
@@ -474,6 +490,40 @@ test("every reaction is complete and runs from beginning to end", async () => {
     const missing = [...start, ...round, ...ends.flatMap(([, steps]) => steps)].map(([body]) => body).filter(body => !own(body).some(net => nets.has(net)));
     assert.deepEqual(missing, [], name + ": these pictures never come");
   }
+  // The pictures he still needs on his way are not thrown away meanwhile.
+  const runner = figure();
+  runner.stroll(-900, () => {}, { runs: true });
+  assert(runner.uses("runs") && !runner.uses("steps-right"), "In the middle of his run the pictures may go");
+  // A film shows its eight drawings one after the other, and back again in the other order.
+  const broken = [];
+  for (const [name, [sheet, , ms, kind, , { from = 1, to = 8 } = {}]] of Object.entries(written.films)) for (const way of kind === "film" ? [name, name + "-back"] : []) {
+    if (!parts.reels[way]) continue;
+    const amr = figure(), order = Array.from({ length: to - from + 1 }, (_, i) => `${sheet}-${from + i}`), shown = [];
+    amr.aim(next(REST, "film:" + way)[0]);
+    for (let time = 0; time < ms.reduce((sum, t) => sum + t, 0) + 500; time += 8) { amr.step(8); if (shown.at(-1) !== amr.now && amr.now.startsWith(sheet + "-")) shown.push(amr.now); }
+    if (way !== name) order.reverse();
+    while (shown[0] !== order[0] && order.length > to - from - 1) order.shift();       // for the first ones he may still be on his way out of what he did before
+    if (JSON.stringify(shown) !== JSON.stringify(order)) broken.push(way + ": " + shown.map(body => body.split("-")[1]).join(" "));
+  }
+  assert.deepEqual(broken, [], "These films leave out a drawing, or show one twice");
+  // Nothing stops it: a sheet that arrives, a pointer that moves over the links, and the next round of what repeats.
+  const course = (name, disturb = () => {}, from) => {
+    const amr = figure(), asked = next(REST, `${name.startsWith("dances") ? "pose:" + parts.reels[name][0][0] + " reel:" : "film:"}${name}`)[0], hands = [];
+    amr.aim(asked, from);
+    for (let time = 0; time < 1900; time += 8) { disturb(amr, time, asked); amr.step(8); hands.push([amr.now, ...amr.place("left"), ...amr.place("right")]); }
+    return hands;
+  };
+  for (const name of ["handshake", "greets-you", "dances-on-the-beat"]) {
+    // Two of him never stand in quite the same way, so his hands may be a little off.
+    const calm = course(name), off = (disturb) => Math.max(...course(name, disturb).map(([, ...at], i) => Math.max(...at.map((v, k) => Math.abs(v - calm[i][k + 1])))));
+    assert(off((amr, time) => { if (time % 72 === 0) amr.arrived(); }) < 45, name + " stops when another sheet arrives");
+    assert(off((amr, time) => { if (time > 200 && time < 900) amr.point([-300, 400 + time / 9]); }) < 45, name + " stops while the pointer moves");
+    if (name.startsWith("dances")) assert(off((amr, time, asked) => { if (time === 1000) amr.aim(asked); }) < 45, name + " stops for the next round");
+  }
+  // And played again it begins again, or where it is told to.
+  const twice = course("handshake", (amr, time, asked) => { if (time === 480) amr.aim(asked, 0); }).map(([body]) => body);
+  assert(twice.lastIndexOf("294-2") > 60 && twice.lastIndexOf("294-8") > twice.lastIndexOf("294-2"), "The second time he only stands there");
+  assert(!course("handshake", undefined, .6).some(([body]) => /-[123]$/.test(body)), "He was told to begin in the middle");
   // On the way from one picture to the next no joint jumps.
   const film = posed("drop-5"), at = () => film.partAt(500, 335);
   assert.equal(at(), "face");
@@ -482,23 +532,38 @@ test("every reaction is complete and runs from beginning to end", async () => {
 });
 
 test("the site only asks for reactions he knows", () => {
-  const asked = new Set(runInNewContext(between("const TOUCHES", "  // -----") + between("const MOVED", "function mount(host") +
-    "[...Object.values(TOUCHES).flat(), ...Object.values(MOVED), ...INVITES]"));
-  for (const [, name] of read("Js/amr-answers.js").matchAll(/pose: '([a-z-]+)'/g)) asked.add(name);
+  const asked = new Set(), ask = (...chains) => { for (const name of chains.flat(3).flatMap(partsOf)) asked.add(name); }, WORDS = /'([a-z][a-z>*\d-]*)'/g;
+  ask(runInNewContext(between("const TOUCHES", "  // -----") + between("const MOVED", "function mount(host") + "[...Object.values(TOUCHES).flat(), ...Object.values(MOVED), ...INVITES]"));
+  for (const [, names] of read("Js/amr-answers.js").matchAll(/pose: (\[[^\]]+\]|'[^']+')/g)) for (const [, name] of names.matchAll(WORDS)) ask(name);
   for (const source of [script.slice(script.indexOf("function mount(host")), read("Js/mascot-assistant.js")]) {
-    for (const [, words] of source.matchAll(/\b(?:answer|act|best|inTurn|play|react)\((?=([^()]*))/g)) for (const [, name] of words.matchAll(/'([a-z-]+)'/g)) asked.add(name);
-    for (const [, name] of source.matchAll(/[?:] '([a-z-]+)'/g)) if (parts.reactions[name]) asked.add(name);
+    for (const [, words] of source.matchAll(/\b(?:answer|act|best|inTurn|play|react)\((?=([^()]*))/g)) for (const [, name] of words.matchAll(WORDS)) if (!name.endsWith("-")) ask(name);
+    for (const [, name] of source.matchAll(/[?:] '([a-z-]+)'/g)) if (parts.reactions[name]) ask(name);
   }
-  const { TOPICS, MEANINGS, ROLES, AFTER, PLAIN, FLIGHTS, TURNED, ASIDE } = visitor().mind;
-  for (const list of [...Object.values(TOPICS).flatMap(({ stays, press }) => [stays, press]), ...MEANINGS.map(([, names]) => names), ...Object.values(ROLES), ...Object.values(AFTER), PLAIN, ...FLIGHTS.flat(), ...Object.values(TURNED), ...Object.values(ASIDE)]) for (const name of list) asked.add(name);
+  const { TOPICS, MEANINGS, ROLES, AFTER, PLAIN, FLIGHTS, TURNED, ASIDE, HOST, PASTIMES, CALM, FACES } = visitor().mind;
+  ask(Object.values(TOPICS).flatMap(({ stays, press }) => [stays, press]), MEANINGS.map(([, names]) => names), PLAIN, FLIGHTS, CALM, [ROLES, AFTER, TURNED, ASIDE, HOST].map(Object.values), Object.values(PASTIMES).flat().flatMap(([, names]) => names).filter(name => name !== "leans"));
+  // Sides, places, times, faces and a game are no reactions.
+  const others = new Set([..."left right walk board door up down head moonwalk stands ball".split(" "), ...Object.keys(PASTIMES), ...FACES]);
   // In the rest of that file they stand in lists such as ['cheer', 'jump'], or after a time or a question mark.
   const rest = mind.slice(mind.indexOf("function watch(host"));
-  for (const [, names] of rest.matchAll(/\[((?:'[a-z][a-z-]*'(?:, )?)+)\]/g)) for (const [, name] of names.matchAll(/'([a-z-]+)'/g)) asked.add(name);
-  for (const [, name] of rest.matchAll(/(?:\? |: |\d, |ANSWER, )'([a-z][a-z-]*)'/g)) if (!["left", "right", "walk"].includes(name)) asked.add(name);       // these are no reactions
-  for (const [, words] of rest.matchAll(/\b(?:hangs|lands)\(([^()]*)\)/g)) for (const [, name] of words.matchAll(/'([a-z-]+)'/g)) asked.add(name);
-  assert(asked.size > 110);
-  for (const name of asked) assert(parts.reactions[name] || parts.sheets[name] || parts.reels[name], "The site asks for the unknown reaction " + name);
-  const silent = Object.keys(parts.reactions).filter(name => !asked.has(name) && !["rest", "beside"].includes(name));
+  for (const [, names] of rest.matchAll(/\[((?:'[a-z][a-z>*\d-]*'(?:, )?)+)\]/g)) for (const [, name] of names.matchAll(WORDS)) if (!name.endsWith("-")) ask(name);
+  for (const [, name] of rest.matchAll(/(?:\? |: |\d, |ANSWER, )'([a-z][a-z>*\d-]*)'/g)) if (!others.has(name) && !name.endsWith("-")) ask(name);
+  for (const [, words] of rest.matchAll(/\b(?:hangs|lands)\(([^()]*)\)/g)) for (const [, name] of words.matchAll(WORDS)) ask(name);
+  const games = read("Js/amr-games.js").replace(/^\s*\/\/.*$/gm, "");
+  for (const [, name] of games.matchAll(WORDS)) if (name.includes("-") && !/^(?:amr|aria)-|-$/.test(name)) ask(name);
+  assert(asked.size > 230);
+  assert.deepEqual([...asked].filter(name => !parts.reactions[name] && !parts.sheets[name] && !parts.reels[name]), [], "The site asks for unknown reactions");
+  // Every list has something that needs no film, for whoever comes with a slow connection.
+  for (const list of [...MEANINGS.map(([, names]) => names).filter(names => names.length), ...Object.values(TOPICS).flatMap(({ stays, press }) => [stays, press]), ...Object.values(ROLES), ...Object.values(AFTER), PLAIN, ...FLIGHTS.flat(), ...Object.values(PASTIMES).flat().map(([, names]) => names)]) {
+    assert(list.some(chain => partsOf(chain).every(name => parts.reactions[name] && !parts.reactions[name].drawn)), "Without a film he has nothing to do: " + list);
+  }
+  // Every movement is seen somewhere. Some names are put together from a side, a number or the place where he looks.
+  const files = [script, mind, games, read("Js/mascot-assistant.js"), read("Js/amr-parts.js")].join("\n");
+  for (const [, words] of files.matchAll(/'([^'\n]+)'/g)) for (const name of partsOf(words)) if (parts.reactions[name]) asked.add(name);
+  for (const [name, way] of [["`face-${way}-${", /^face-/], ["'reaches-for-the-pointer-' +", /^reaches-for-the-pointer-/], ["'freezes-' +", /^freezes-/], ["`leans-on-the-${", /^leans-on-the-(?:left|right)-edge$/], ["'slides-' +", /^slides-(?:left|right)$/], ["'pushes-the-skateboard-' +", /^pushes-the-skateboard-/]]) {
+    assert(files.includes(name), "Nobody asks for " + name);
+    for (const one of Object.keys(parts.reactions)) if (way.test(one)) asked.add(one);
+  }
+  const silent = Object.keys(parts.reactions).filter(name => !asked.has(name) && !asked.has(name.replace(/-back$/, "")) && !["rest", "beside"].includes(name));
   assert.deepEqual(silent, [], "Nobody ever sees these reactions");
 });
 
@@ -519,7 +584,7 @@ test("he knows every section and every career entry of the site", () => {
 
 test("the words on a link tell him what it is", () => {
   const { meaning } = visitor().mind;
-  const said = (words) => meaning(words)?.[0] ?? (meaning(words) ? "only a sign" : "nothing");
+  const said = (words) => meaning(words)?.find(chain => partsOf(chain).every(name => !parts.reactions[name].drawn)) ?? (meaning(words) ? "only a sign" : "nothing");
   for (const [words, name] of Object.entries({
     "Copy English bio": "catch", "نسخ النبذة": "catch", "Free EPUB": "catch", "Print or save as PDF": "catch", "Headshot (JPG, 400 × 400)": "catch",
     "Next session": "only a sign", "Later →": "only a sign", "Remove bookmark": "only a sign",
@@ -534,7 +599,7 @@ test("the words on a link tell him what it is", () => {
 
 test("the page moves him, and he lands when it stops", async () => {
   const { pass, scroll, played } = visitor({ height: 30000 });
-  await pass(12000);
+  await pass(9000);
   await scroll(.3, 900);
   await scroll(1.2, 160);
   assert.deepEqual(played(), [], "Slow reading is no reason to fall");
@@ -566,7 +631,7 @@ test("the page moves him, and he lands when it stops", async () => {
 
 test("nothing of that keeps the visitor waiting", async () => {
   const { pass, scroll, press, played, control } = visitor({ height: 30000 });
-  await pass(12000);
+  await pass(9000);
   await scroll(1.4, 900);
   await pass(400);
   assert.deepEqual(played(), ["fall", "land"]);
@@ -576,7 +641,7 @@ test("nothing of that keeps the visitor waiting", async () => {
 
 test("he answers what is pressed, and has manners", async () => {
   const { pass, press, played, tell, world, control, amr } = visitor();
-  await pass(12000);
+  await pass(9000);
   press(control("Copy English bio"));
   assert.deepEqual(played(), ["catch"]);
   press(control("Listen on Spotify"));
@@ -635,7 +700,7 @@ test("he remembers on the next page, and what he remembers stays small", async (
   assert.deepEqual(Object.keys(second.store.session), ["amr-visit-v1"]);
   assert.deepEqual(Object.keys(second.store.local), ["amr-visitor-v1"]);
   const kept = JSON.parse(second.store.local["amr-visitor-v1"]);
-  assert.deepEqual(Object.keys(kept), ["day", "played"], "Only the day, and what he has done already");
+  assert.deepEqual(Object.keys(kept), ["day", "days", "played"], "Only the day, on how many he came, and what he has done already");
   assert(kept.played.includes("hello") && kept.played.at(-1) === "microphone" && new Set(kept.played).size === kept.played.length);
   const later = visitor({ store: { session: {}, local: { "amr-visitor-v1": JSON.stringify({ day: "Mon Dec 21 2026", played: ["read", "books"] }) } } });
   later.watching.welcome();
@@ -697,7 +762,7 @@ test("he walks into the page, steps aside, and comes along to the next page", as
   world.window.dispatchEvent(new Event("pagehide"));
   assert.deepEqual(played(), ["ride -420"]);
   assert(host.classList.contains("amr-rides") && place() === 0, "He rolls away, and his name stays");
-  assert.equal(JSON.parse(store.session["amr-visit-v1"]).rides, true);
+  assert.equal(JSON.parse(store.session["amr-visit-v1"]).rides, "board");
   watching.stop();
 
   const next = visitor({ path: "/books", store });
@@ -706,7 +771,7 @@ test("he walks into the page, steps aside, and comes along to the next page", as
   next.watching.welcome();
   await next.pass(2500);
   assert.deepEqual(next.played(), ["rolls in -109", "books"], "On the next page he comes in on his board");
-  assert.equal(JSON.parse(store.session["amr-visit-v1"]).rides, false);
+  assert.equal(JSON.parse(store.session["amr-visit-v1"]).rides, "");
 });
 
 test("the visitor carries him, and he stays where he is put", async () => {
@@ -720,7 +785,7 @@ test("the visitor carries him, and he stays where he is put", async () => {
     for (const [x, y, ms] of points) { watching.follow(x, y); await pass(ms); }
   };
   const drop = async () => { world.free = true; watching.drop(); await pass(3000); };
-  await pass(12000);
+  await pass(9000);
   played();
 
   await carry([900, 580, 16], [860, 565, 16], [820, 550, 16], [780, 535, 16], [740, 520, 16], [720, 508, 16], [700, 500, 50]);
@@ -822,9 +887,9 @@ test("on the Arabic page he stands on the left", async () => {
 test("he judges a sum when it is done, and is glad about trophies that can be seen", async () => {
   const { pass, played, world } = visitor({ path: "/agentic-banking" }), { document: doc, window: win } = world;
   const sum = (detail) => { win.dispatchEvent(new Event("keydown")); doc.dispatchEvent(new CustomEvent("amr:review", { detail })); };
-  await pass(12000);
+  await pass(9000);
   played();
-  for (const detail of [4, -2, 3, -9]) { sum(detail); await pass(300); }
+  for (const spare of [4, -2, 3, -9]) { sum({ spare, load: 1 - spare / 20 }); await pass(300); }
   assert.deepEqual(played(), [], "Nobody wants a verdict on every digit");
   await pass(500);
   assert.deepEqual(played(), ["oops"]);
@@ -841,7 +906,7 @@ test("in Ramadan he drinks nothing during the day", () => {
   const { fasting, may } = runInNewContext(between("const TOUCHES", "  // -----") + "({ fasting, may })");
   for (const [date, fasts] of [[[2027, 1, 7, 12], false], [[2027, 1, 8, 12], true], [[2027, 1, 20, 9], true], [[2027, 1, 20, 3], false], [[2027, 1, 20, 20], false], [[2027, 2, 9, 12], false]]) assert.equal(fasting(new Date(...date)), fasts, String(new Date(...date)));
   assert.equal(may("hello"), true);
-  for (const name of Object.keys(parts.reactions)) if (/coffee|:sip/.test(JSON.stringify(parts.reactions[name].steps)) && name !== "headphones") assert(between("const DRINKS", ";").includes(`'${name}'`), name + " drinks as well");
+  for (const name of Object.keys(parts.reactions)) if (/coffee|:sip|glass-of-tea|biscuits/.test(name + JSON.stringify(parts.reactions[name].steps)) && name !== "headphones") assert(between("const FOOD", ";").includes(`'${name}'`), name + " drinks as well");
 });
 
 test("over the edge of a card he sits down, until the page moves or he has something to do", async () => {
@@ -853,7 +918,7 @@ test("over the edge of a card he sits down, until the page moves or he has somet
     host.querySelector = (selector) => selector === ".amr-figure" ? figure : null;
     world.document.elementsFromPoint = () => [host, card];
     world.getComputedStyle = (el) => el === card ? { backgroundColor: "rgba(0, 0, 0, 0)", backgroundImage: "none", borderTopWidth: "0px", boxShadow: "none", ...style } : { right: "22px", bottom: "108px" };
-    await pass(12000);
+    await pass(9000);
     it.played();
     world.free = false;
     watching.carry({ clientX: 940, clientY: 600, pointerType: "mouse" });
@@ -877,7 +942,7 @@ test("over the edge of a card he sits down, until the page moves or he has somet
   assert(called.seat());
   called.played();
   assert.equal(called.tell(["hello"]), true);
-  assert.deepEqual([called.played(), called.lift(), called.seat()], [["hello"], -300, undefined], "For an answer he gets up at once");
+  assert.deepEqual([called.played(), called.lift(), called.seat()], [["rest", "hello"], -300, undefined], "For an answer he gets up at once");
   assert((await put({}, "IMG")).seat(), "Every picture has an edge");
   assert(!(await put({})).seat(), "He never sits on something that nobody can see");
 });
@@ -885,7 +950,7 @@ test("over the edge of a card he sits down, until the page moves or he has somet
 test("he kicks when he goes up and down quickly, and flies when he is thrown", async () => {
   const { pass, played, world, host, amr, watching } = visitor();
   const place = () => ["--amr-shift", "--amr-lift"].map((name) => Number.parseFloat(host.style.kept[name] || 0));
-  await pass(12000);
+  await pass(9000);
   played();
   world.free = false;
   watching.carry({ clientX: 940, clientY: 600, pointerType: "mouse" });
@@ -931,7 +996,7 @@ test("he kicks when he goes up and down quickly, and flies when he is thrown", a
 
 test("he pushes and pulls while something is dragged", async () => {
   const { pass, played, world, control } = visitor();
-  await pass(12000);
+  await pass(9000);
   const scene = { ...control("", "canvas"), closest: (selector) => /canvas/.test(selector) ? scene : null };
   const point = (type, x) => world.document.dispatchEvent(Object.defineProperties(Object.assign(new Event(type), { clientX: x, clientY: 300, isPrimary: true, buttons: 1, pointerType: "mouse" }), { target: { value: scene } }));
   point("pointerdown", 700);
@@ -941,6 +1006,81 @@ test("he pushes and pulls while something is dragged", async () => {
   assert.deepEqual(played(), ["pull"]);
   world.window.dispatchEvent(Object.defineProperties(Object.assign(new Event("pointerup"), { clientX: 760, clientY: 300, isPrimary: true, pointerType: "mouse" }), { target: { value: scene } }));
   assert.deepEqual(played(), ["rest"]);
+});
+
+test("with the drawn movements there he does the same things in whole films", async () => {
+  const { pass, scroll, press, played, control, amr } = visitor({ height: 30000, films: true });
+  await pass(9000);
+  played();
+  await scroll(.3, 900);
+  assert(amr.follows.length && amr.follows.every(([name, much]) => name === "stands-in-the-wind" && much >= 0 && much <= 1), "While the page moves slowly he stands in the wind");
+  assert.deepEqual(played(), []);
+  await pass(1000);
+  await scroll(1.4, 900);
+  await pass(3000);
+  assert.deepEqual(played(), ["falls-and-paddles", "lands-with-two-steps"]);
+  await scroll(3.4, 900);
+  await pass(3000);
+  assert.deepEqual(played(), ["takes-off-on-the-book", "takes-off-on-the-book-back"], "From what carried him he comes down on the same way");
+  await scroll(3.4, 900);
+  await pass(3000);
+  assert.deepEqual(played(), ["slides-down-the-rope", "stumbles-and-saves-it"], "The page has stopped at once, so he stumbles");
+  await scroll(6, 1100);
+  await pass(4000);
+  assert.deepEqual(played().slice(-3), ["run", "stumbles-and-saves-it", "phew"], "After a run he never runs back");
+  await pass(8000);
+  played();
+  press(control("Copy English bio"));
+  await pass(6000);
+  assert.deepEqual(played(), ["catch", "safe-in-the-jacket"], "What he has caught goes into his jacket");
+  press(control("Contact"));
+  await pass(6000);
+  assert.deepEqual(played(), ["gives-you-his-card"], "Whoever asks for his card doesn't wait until he has looked for it");
+  press(control("Download"));
+  await pass(600);
+  press(control("Share"));
+  await pass(6000);
+  assert.deepEqual(played(), ["catch", "paper-plane"], "The visitor's next click comes before the rest of what he does");
+});
+
+test("he leaves for another page once, and comes back when the visitor does", async () => {
+  const { pass, scroll, press, played, control, world, host, tell } = visitor({ height: 30000, films: true });
+  const link = Object.assign(control("Speaking"), { href: "https://example.test/speaking", target: "" }), back = () => world.window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+  await pass(9000);
+  played();
+  press(link);
+  await pass(250);
+  press(link);
+  await pass(1000);
+  assert.deepEqual(played(), ["leaves-through-the-door"], "With a second click he doesn't leave twice");
+  world.window.dispatchEvent(new Event("pagehide"));
+  back();
+  await scroll(.3, 100, false);
+  await pass(4000);
+  assert(played().includes("comes-out-of-the-door"), "Also when the page is scrolled at once");
+  assert.equal(host.style.getPropertyValue("--amr-walk"), "0.0px");
+  await pass(3000);
+  assert.equal(tell(["nod"]), true, "And then he answers again");
+});
+
+test("what he shows with his hands is where the visitor looks for it", () => {
+  assert.match(visitor().mind.TOPICS.kit.stays[0], /^shows-you-this-one-left/, "The page is to the left of his corner");
+  assert.match(visitor({ rtl: true }).mind.TOPICS.kit.stays[0], /^please-come-in/, "And on the Arabic page to the right");
+  // The hand of a clock: the first drawing is twelve o'clock, and the others follow all the way round.
+  const { bodies } = JSON.parse(read("Assets/amr-natural/amr-313.json"));
+  for (let i = 0; i < 8; i++) {
+    const { armL, armR } = bodies[`313-${i + 1}`].joints, off = [armL[3], armR[3]].map(([x, y]) => { const turn = Math.atan2(x - 513, 520 - y) * 180 / Math.PI - i * 45; return Math.abs(turn - 360 * Math.round(turn / 360)); });
+    assert(Math.min(...off) < 25, `Drawing ${i + 1} doesn't reach for ${i * 45} degrees`);
+  }
+});
+
+test("the three games in the chat are those that he knows, and stay on the page", () => {
+  const win = {};
+  runInNewContext(read("Js/amr-games.js"), { window: win, document: root(), matchMedia: () => ({}), performance });
+  const { KINDS, TOUCH } = win.AmrGames, chat = read("Js/mascot-assistant.js");
+  for (const kind of KINDS) assert(chat.includes(`data-play="${kind}"`), "There is no button for " + kind);
+  for (const [film, { at, ms }] of Object.entries(TOUCH)) assert(parts.reactions[film]?.drawn && at.every(Number.isFinite) && ms < parts.reactions[film].end, "The ball doesn't meet him in " + film);
+  assert(read("Js/amr-mind.js").includes("Js/amr-games.js") && script.includes("amr-games"), "Nobody loads the games");
 });
 
 test("nobody has to wait for his answer", async () => {
@@ -956,7 +1096,7 @@ test("nobody has to wait for his answer", async () => {
   }
   const nothing = { closest: () => null }, links = [control("Overview"), control("Books"), control("Speaking"), control("Mentoring")];
   const list = ([x, y]) => y < 200 ? nothing : links[Math.min(3, Math.floor(y / 100) - 2)];
-  await pass(12000);
+  await pass(9000);
 
   await move([500, 660], 180, list);
   assert.deepEqual(played(), [], "He doesn't point at links that the pointer only passes");
@@ -1010,7 +1150,8 @@ test("nobody has to wait for his answer", async () => {
 });
 
 // A visitor on a page without a browser. The test turns the clock with pass(), and a stand-in for Amr writes down what he is asked for.
-function visitor({ path = "/", height = 9000, rtl = false, store = { session: {}, local: {} } } = {}) {
+// films: whether the movements that were drawn as a whole are there already. On a slow connection they come later, and he does what he did before.
+function visitor({ path = "/", height = 9000, rtl = false, films = false, store = { session: {}, local: {} } } = {}) {
   let time = 1000, serial = 0, timers = [], log = [], end = null;
   const setTimer = (action, ms = 0) => { timers.push({ id: ++serial, at: time + ms, action }); return serial; };
   const clearTimer = (id) => { timers = timers.filter(timer => timer.id !== id); };
@@ -1031,12 +1172,13 @@ function visitor({ path = "/", height = 9000, rtl = false, store = { session: {}
     return count;
   }
   const amr = {
-    playing: "", awake: true, swings: undefined, swing(angle) { amr.swings = angle; }, flights: [], fly(name, at, ms) { if (name) amr.flights.push(ms ? [name, at, ms] : [name, at]); }, walks: () => false, glanceAway() {}, look() {}, ride() {}, point() {}, hold() {}, enlarge() {},
+    playing: "", awake: true, swings: undefined, swing(angle) { amr.swings = angle; }, flights: [], fly(name, at, ms) { if (name) amr.flights.push(ms ? [name, at, ms] : [name, at]); }, follows: [], follow(name, to) { amr.follows.push([name, to]); },
+    place: () => null, partAt: () => "", shift() {}, css: 1, walks: () => false, glanceAway() {}, look() {}, ride() {}, point() {}, hold() {}, enlarge() {},
     nudge: (what) => log.push("~" + what),
     play(name, rounds) {
       end?.(false);
       log.push(amr.playing = name);
-      return new Promise(done => { end = done; if (rounds === 1) setTimer(() => { if (end === done) { amr.playing = ""; end = null; done(true); } }, 2400); });
+      return new Promise(done => { end = done; if (Number.isFinite(rounds)) setTimer(() => { if (end === done) { amr.playing = ""; end = null; done(true); } }, 2400); });
     },
     rest() { log.push("rest"); amr.playing = ""; end?.(false); end = null; },
   };
@@ -1050,12 +1192,13 @@ function visitor({ path = "/", height = 9000, rtl = false, store = { session: {}
   const kept = {};
   const place = () => Number.parseFloat(kept["--amr-shift"] || 0), lift = () => Number.parseFloat(kept["--amr-lift"] || 0);
   const host = Object.assign(new EventTarget(), {
-    contains: (el) => el === host, querySelector: () => null, classList: root().classList, offsetWidth: 78, offsetHeight: 132,
+    contains: (el) => el === host, querySelector: (selector) => selector === ".amr-figure" ? figure : null, classList: root().classList, offsetWidth: 78, offsetHeight: 132,
     getBoundingClientRect: () => ({ ...box, left: box.left + place(), right: box.right + place(), top: box.top + lift(), bottom: box.bottom + lift() }),
     style: { kept, getPropertyValue: (name) => kept[name] || "", setProperty(name, value) { kept[name] = value; }, removeProperty(name) { delete kept[name]; } },
   });
   const keeper = (kept) => ({ getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; } });
-  const win = Object.assign(new EventTarget(), { AmrParts: { bring: async () => [], has: () => true, ready: () => true }, sessionStorage: keeper(store.session), localStorage: keeper(store.local) });
+  const drawn = (name) => parts.reactions[name]?.drawn || (parts.reels[name]?.film ? .25 : 0), figure = { getBoundingClientRect: () => { const { left, top, width, height } = host.getBoundingClientRect(); return { left: left - 10, right: left + width + 10, width: width + 20, top, bottom: top + height, height }; } };
+  const win = Object.assign(new EventTarget(), { AmrParts: { bring: async () => [], has: (name) => !!parts.reactions[name], ready: (name) => films || !drawn(name), drawn, room: () => null }, sessionStorage: keeper(store.session), localStorage: keeper(store.local) });
   const doc = Object.assign(new EventTarget(), {
     documentElement: Object.assign(root(), { scrollHeight: height, dir: rtl ? "rtl" : "" }), body: { append() {} }, hidden: false, activeElement: null, elementFromPoint: () => host, elementsFromPoint: () => [host],
     querySelectorAll: () => [], getSelection: () => null, createElement: () => ({}),

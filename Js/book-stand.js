@@ -1,6 +1,6 @@
 // The four books in 3D at the top of /books. A tap opens a book's preview, the same one
 // its "Open in 3D" button below opens.
-import { hostScene, theme, whenNear } from './scene-host.js';
+import { hostScene, tell, theme, whenNear } from './scene-host.js';
 
 const figure = document.getElementById('book-stand'), view = figure.querySelector('.stand-view');
 const button = id => document.querySelector(`[data-book-open="${id}"]`);
@@ -14,6 +14,7 @@ whenNear(figure, async () => {
     }
     if (figure.matches(':hover, :focus-within')) ready();
   });
+  tell(figure, 'loading');
   const canvas = document.createElement('canvas');
   const { createStand } = await import('./book-stand-3d.js');
   const scene = await createStand(canvas, { theme: theme() });
@@ -28,4 +29,4 @@ whenNear(figure, async () => {
     point(id);
     button(id)?.click();
   });
-});
+}, true);

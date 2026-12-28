@@ -3,7 +3,8 @@
  *   ask      the question on its button
  *   answer   what he says. \n starts a new line, and lines that start with • or 1. become a list. **Two stars** make words bold
  *   links    the buttons below the answer: [words, address]. An address that starts with / is a page of this site
- *   pose     what he does while he answers, a reaction from Assets/amr-natural/parts.json
+ *   pose     what he does while he answers, a reaction from Assets/amr-natural/parts.json. Of several he takes the first one whose
+ *            pictures are there and sharp enough. 'a>b' is one after the other
  *
  * To change an answer, change its words. A new question also needs a place in one of the topics below.
  * `npm run check` tells you when a link, a reaction or the number of sessions is wrong. */
@@ -20,7 +21,7 @@ window.AmrAnswers = (() => {
       links: [['See my career', '/#secJourney'], ['LinkedIn', linkedin]],
     },
     work: {
-      ask: 'What do you do at Banque Misr?', pose: 'sticky',
+      ask: 'What do you do at Banque Misr?', pose: ['moves-the-card', 'sticky'],
       answer: 'I’m a **Scrum Master** for the bank’s data analytics teams. I work between the technical teams and the business, and turn strategic goals into work a team can act on.',
       links: [['See my career', '/#secJourney']],
     },
@@ -30,12 +31,12 @@ window.AmrAnswers = (() => {
       links: [['See every step', '/#secJourney']],
     },
     education: {
-      ask: 'What did you study?', pose: 'hips',
+      ask: 'What did you study?', pose: ['the-doctors-cap', 'hips'],
       answer: 'I have three degrees from Helwan University: a **BA** in International Economics, an **MBA** in Entrepreneurship and a **doctorate (DBA)** in Digital Transformation.\nI’m also a Certified Expert in Digital Finance from the Frankfurt School of Finance & Management.',
       links: [['See my certificates', '/#secCerts']],
     },
     certificates: {
-      ask: 'Which certifications do you hold?', pose: 'medal',
+      ask: 'Which certifications do you hold?', pose: ['hangs-it-straight', 'medal'],
       answer: 'More than 20. They include:\n• **Project management:** PMP\n• **Agile and Scrum:** PMI-ACP, PSM II, PSPO II, PSK I, CSM and SAFe 6 Scrum Master\n• **Facilitation:** ICAgile Agile Team Facilitation\n• **Data and finance:** data management (CDMP), DataCamp Data Analyst and digital finance (CEDF)',
       links: [['See all certificates', '/#secCerts']],
     },
@@ -47,7 +48,7 @@ window.AmrAnswers = (() => {
 
     // ---------------------------------------------------------------- books
     books: {
-      ask: 'Which book should I start with?', pose: 'books',
+      ask: 'Which book should I start with?', pose: ['this-one-is-for-you', 'books'],
       answer: 'It depends on what you’re facing:\n• Customers wait weeks for a decision that takes minutes: **The Bilingual Executive**\n• Your team is handing work to AI: **Leading Human–AI Teams**\n• Your daily standup has become a status report: **Agile at Work**, a comic',
       links: [['See all four books', '/books']],
     },
@@ -62,7 +63,7 @@ window.AmrAnswers = (() => {
       links: [['PDF', books.second + 'leading-human-ai-teams.pdf'], ['EPUB', books.second + 'leading-human-ai-teams.epub'], ['Read online', books.second]],
     },
     comics: {
-      ask: 'What is Agile at Work about?', pose: 'joke',
+      ask: 'What is Agile at Work about?', pose: ['laughs-out-loud', 'joke'],
       answer: 'It’s a comic about a team in Cairo, with **26 stories in each volume**. Pick a familiar moment and ask your colleagues what they would do next.\nIn Volume 2 an AI assistant joins the team. It can write a convincing summary of the meeting. But who checks that everyone actually agreed?',
       links: [['See both volumes', '/books#agile-at-work'], ['Try the 15-minute exercise', '/books#team-exercise']],
     },
@@ -74,7 +75,7 @@ window.AmrAnswers = (() => {
 
     // ---------------------------------------------------------------- podcast and writing
     podcast: {
-      ask: 'Where can I hear Fintech Bilinguals?', pose: 'headphones',
+      ask: 'Where can I hear Fintech Bilinguals?', pose: ['you-are-on-air', 'headphones'],
       answer: 'On **Spotify** and **YouTube**. I talk with the people who build and run financial services about how bankers and engineers make decisions together.',
       links: [['Spotify', books.podcast], ['YouTube', books.streams]],
     },
@@ -84,14 +85,14 @@ window.AmrAnswers = (() => {
       links: [['Read the articles', 'https://fintechbilinguals.amrelharony.com/'], ['Follow on LinkedIn', 'https://eg.linkedin.com/company/fintech-bilinguals']],
     },
     writing: {
-      ask: 'Where can I read your newsletters?', pose: 'mail',
+      ask: 'Where can I read your newsletters?', pose: ['off-goes-the-letter', 'mail'],
       answer: 'I write three newsletters on LinkedIn: **LevelUp Your Leadership**, **LevelUp Your Tech** and **LevelUp Your Business**.',
       links: [['See the newsletters', '/#secNewsletters']],
     },
 
     // ---------------------------------------------------------------- talks
     topics: {
-      ask: 'What do you speak about?', pose: 'microphone',
+      ask: 'What do you speak about?', pose: ['walks-on-stage', 'microphone'],
       answer: 'About **fintech, AI in banking, agile delivery** and **careers in technology**.\nI start with a decision a team has to make. Then we look at what it means for customers, risk and delivery.',
       links: [['Questions for your audience', '/speaking#topics']],
     },
@@ -101,12 +102,12 @@ window.AmrAnswers = (() => {
       links: [['See the sessions and photos', '/speaking#sessions']],
     },
     recent: {
-      ask: 'What did you speak about in 2026?', pose: 'lecture',
+      ask: 'What did you speak about in 2026?', pose: ['takes-the-panel-chair>talks-on-the-panel>takes-the-panel-chair-back', 'lecture'],
       answer: 'I took part in **14 sessions in 2026**. Two of them were talks: The Agentic Bank at DevOpsDays Cairo, and Fintech Hiring in the AI Era at the ITIDA Employment Fair.\nThe others covered AI in production, payments, security, open banking and careers.',
       links: [['See the 2026 sessions', '/speaking#sessions-2026']],
     },
     invite: {
-      ask: 'How can I invite you to speak?', pose: 'meet',
+      ask: 'How can I invite you to speak?', pose: ['handshake', 'meet'],
       answer: 'Draft an email on the Speaking page or send me a LinkedIn message with:\n1. the date, and the place or online format\n2. who will be in the room\n3. one question you want them to be able to answer when they leave',
       links: [['Message me on LinkedIn', linkedin], ['Draft an invitation', '/speaking#invite']],
     },
@@ -116,19 +117,19 @@ window.AmrAnswers = (() => {
       links: [['Open the speaker kit', '/speaker-kit']],
     },
     agents: {
-      ask: 'Where should an AI agent stop?', pose: 'stop',
+      ask: 'Where should an AI agent stop?', pose: ['the-wind-up-robot>a-hand-says-stop', 'stop'],
       answer: '**Before anything reaches the customer.** In my fictional case, the same payment appears twice. The agent may compare the two entries and draft a comparison.\nA person decides whether they are related and what to tell the customer. Sending a reply, closing the case and changing a balance stay outside the pilot.',
       links: [['Try the banking case', '/agentic-banking#example'], ['Calculate review time', '/agentic-banking#review-time']],
     },
 
     // ---------------------------------------------------------------- mentoring
     skills: {
-      ask: 'What can you mentor me on?', pose: 'folded',
+      ask: 'What can you mentor me on?', pose: ['have-a-seat>listens-at-eye-level', 'folded'],
       answer: 'Bring one decision you’re finding difficult. For example:\n• choosing a **first role in fintech**\n• changing the way a **data team** works\n• deciding what your team should **delegate to AI**',
       links: [['See the session ideas', '/mentoring#session-ideas']],
     },
     prepare: {
-      ask: 'How should I prepare for mentoring?', pose: 'count',
+      ask: 'How should I prepare for mentoring?', pose: ['three-points', 'count'],
       answer: 'Finish these three lines and bring them along:\n1. I need to decide between … and … by …\n2. I’ve already tried … and observed …\n3. After our conversation, I want to be able to …\nPlease leave out client names and internal documents.',
       links: [['See the brief', '/mentoring#prepare']],
     },
@@ -145,7 +146,7 @@ window.AmrAnswers = (() => {
 
     // ---------------------------------------------------------------- contact
     contact: {
-      ask: 'How can I reach you?', pose: 'call',
+      ask: 'How can I reach you?', pose: ['gives-you-his-card', 'call'],
       answer: 'Send me a message on **LinkedIn**. If it’s about a talk, include the date, the place and who will be in the room. For mentoring, you can book a time directly.',
       links: [['Message me on LinkedIn', linkedin], ['Invite me to speak', '/speaking#invite'], ['Book a session', adplist]],
     },
