@@ -74,7 +74,7 @@
     [/\b(?:recommendations?|testimonials?)\b/i, ['shy', 'thanks']],
     [/\b(?:search|find|filter|browse)\b|ابحث|تصف/i, ['search', 'find']],
     [/\b(?:calculat\w*|scenario|completion rate|review (?:time|capacity))\b|\d%|حاسب/i, ['count', 'focus', 'think']],
-    [/\b3d\b/i, ['present', 'ta-da']],
+    [/\b3d\b/i, ['present', 'ta-da', 'after-you']],
     [/\b(?:toolkit|agile at work|boards?|templates?|checklist|retrospective)\b/i, ['sticky', 'noted']],
     [/\b(?:exercise|prepare|prompt|decision|reset)\b|تمرين/i, ['noted', 'idea']],
     [/\b(?:open|look inside|explore|preview|discover)\b|افتح|استكشف/i, ['present', 'ta-da', 'after-you']],
