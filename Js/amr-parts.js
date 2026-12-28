@@ -238,13 +238,14 @@
   //   follow  a hand, a distance or a speed decides which drawing is seen, see amr.follow()
   //   stills  eight single drawings: 'name-1' to 'name-8'
   // The digits after that say how far each drawing can be bent towards the next one, and that one towards it, in tenths of the way, before
-  // it tears. Where that is less than half, as when he turns round, the picture changes at once.
+  // it tears. Where that is less than half, as when he turns round, the picture changes at once. large: how large he is drawn, for those
+  // that he also shows beside the conversation, see drawn().
   function unroll(json) {
-    for (const [name, [sheet, size, ms, kind, bends, { stays, then = '', back, key, gait, steps, from = 1, to = 8 } = {}]] of Object.entries(json.films || {})) {
-      const large = size[0] * size[1] > 1.2e6 ? .5 : .25, pack = 'amr-' + sheet, all = ms.map((_, i) => `${sheet}-${i + 1}`), total = list => list.reduce((sum, t) => sum + t, 0);
+    for (const [name, [sheet, size, ms, kind, bends, { stays, then = '', back, key, gait, steps, from = 1, to = 8, large = .25 } = {}]] of Object.entries(json.films || {})) {
+      const pack = 'amr-' + sheet, all = ms.map((_, i) => `${sheet}-${i + 1}`), total = list => list.reduce((sum, t) => sum + t, 0);
       if (!json.packs[pack]) { json.packs[pack] = all; json.sheets[pack] = size; json.one.push(pack); }
       const bend = {};
-      if (bends) { bend[all[0]] = bends[16] / 10; bend[all[7]] = bends[17] / 10; }                 // the last two: the first and the last drawing, from and to standing
+      if (bends) for (const [i, at] of [[0, 16], [7, 17]]) (json.ends ||= {})[all[i]] = bend[all[i]] = bends[at] / 10;                 // the last two: the first and the last drawing, from and to standing
       if (bends) for (let i = 0; i < 8; i++) { const [a, b] = [all[i], all[(i + 1) % 8]], [x, y] = bends.slice(i * 2).split('').map(v => v / 10); if (y >= 0) bend[a + ' ' + b] = [x, y], bend[b + ' ' + a] = [y, x]; }
       const row = (order, times) => {
         const list = [];
@@ -995,7 +996,7 @@
       if (stroll?.path) { const i = list.indexOf(before); stroll.gone = (stroll.far < 0 ? -1 : 1) * stroll.wide * curve(drawn && i > 0 ? list[i - 1][2] : null, before[2], after[2], drawn && list[i + 2] ? list[i + 2][2] : null); }
       const { a, b, much } = row, bend = drawn && drawn[a + ' ' + b], cut = bend && bend[0] + bend[1] < .95, edge = cut ? .5 : drawn ? .5 : turns(a, b);
       if (cut) { row.t = t < .5 ? 2 * t * bend[0] : 1 - 2 * (1 - t) * bend[1]; row.cut = stance.now !== (t < .5 ? a : b); if (much === 1) { state = { ...posed, body: t < .5 ? a : b }; return; } }
-      if (leaves?.far != null && much < 1) row.much = much < .5 ? much * .6 : 1 - (1 - much) * leaves.far * 2;
+      if (leaves?.far != null && much < 1) row.much = much < .5 ? much * leaves.gives * 2 : 1 - (1 - much) * leaves.far * 2;
       const to = t < edge + (cut ? 0 : state.body === a ? .08 : state.body === b ? -.08 : 0) ? a : b, body = leaves && much < (leaves.far != null ? .5 : Math.min(.6, turns(leaves.body, to))) ? leaves.body : to;
       if (state.body !== body) state = { ...posed, body };
     }
@@ -1014,7 +1015,9 @@
       if (!body) return;
       const { frame, left, right } = leaves, to = frames[body], far = Math.max(...[0, 1, 8, 9, 10, 11, 12, 13, 14, 15].map(i => abs(frame[i] - to[i]))), turns = Math.max(...[['left', left], ['right', right]].map(([side, arm]) => { const p = poses[body + ':' + side]; return Math.max(abs(closest(p.upper, arm.upper) - arm.upper), abs(closest(p.fore, arm.fore) - arm.fore)); }));
       leaves.ms = clamp(100 + far * .5 + turns * 55, 120, 260);
-      leaves.far = most < .5 ? most : far > 170 || turns > 1.9 ? .12 : null;
+      const gives = data.ends?.[leaves.body] ?? .5;            // and the one he leaves, such as with his hands on his knees
+      leaves.far = most < .5 ? most : far > 170 || turns > 1.9 || gives < .5 ? .12 : null;
+      leaves.gives = Math.min(.3, gives);
     }
     // Where on the way from one picture to the next the picture changes: half way. near: arms that are drawn towards the visitor are short, so
     // such a picture only bends that far, and the other one takes the rest of the way.

@@ -118,7 +118,7 @@
   const sprite = window.AmrSprite?.mount(launcher);
   // The questions of this conversation, each with its two rows, and the topic it is about.
   const asked = new Map();
-  let topic = null, opener, hintTimer;
+  let topic = null, latest = null, opener, hintTimer;       // latest: the question that was asked last
   // In the chat Amr stands large beside the conversation, from hair to shoes. In a low window, such as on a phone that lies on its
   // side, there is a small one in the corner instead. Both do the same, and only one of them shows.
   let large, small, touched, did = '', times = 0, peekTimer, invitationTimer;
@@ -235,7 +235,7 @@
   const moves = () => !window.AmrSprite.still && !navigator.connection?.saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The pictures for an answer that may come next.
   const posesOf = name => [].concat(questions[name].pose);
-  const fetchPose = name => questions[name] && moves() && window.AmrSprite?.loadParts({ fine: true, all: false, also: posesOf(name).flatMap(chain => chain.split('>')) });
+  const fetchPose = (name, waits) => questions[name] && moves() && window.AmrSprite?.loadParts({ fine: true, all: false, also: posesOf(name).flatMap(chain => chain.split('>')), waits });
   // He points at the question or the link under the pointer.
   let aimed, aimTimer, answering = 0;
   function aim(event) {
@@ -599,8 +599,18 @@
     reply.focus({ preventScroll: true });
     showLast();
     announce.textContent = plain(answer);
-    fetchPose(name);
-    tell(plain(answer), posesOf(name), reply);
+    // The visitor sees the answer at once. He looks at the question first, and for that moment the pictures of his gesture have time to
+    // come. If they take longer, he shows something that is here.
+    const poses = posesOf(name), say = () => { if (panel.open && latest === row) tell(plain(answer), poses, reply); };
+    latest = row;
+    const coming = fetchPose(name, true);
+    if (!coming || best(...poses) === poses[0]) say();
+    else {
+      told++;
+      for (const amr of [large, small]) amr?.hush();
+      lookAt(row);
+      Promise.race([coming, new Promise(done => setTimeout(done, 800))]).then(say, say);
+    }
     // What comes after the first answers.
     const own = large;
     setTimeout(() => { if (own && own === large && moves()) window.AmrSprite.loadParts({ fine: true, all: false, also: [EXPLAINS[1], 'goes-back-to-his-corner', 'listens-to-you', ...asked.size > 1 ? ['honestly-i-dont-know'] : []] }); }, 2500);

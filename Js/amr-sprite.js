@@ -450,11 +450,12 @@
       document.head.append(script);
     }).then(() => window[name], () => { delete scripts[name]; });
   }
-  // also: more reactions or sheets than those that come by themselves, see bring() in Js/amr-parts.js.
-  async function loadParts({ fine = false, all = true, also } = {}) {
+  // also: more reactions or sheets than those that come by themselves, see bring() in Js/amr-parts.js. waits: until those are here as well.
+  async function loadParts({ fine = false, all = true, also, waits = false } = {}) {
     if (saving()) return false;
     const engine = await bring('AmrParts', '/Js/amr-parts.js'), large = fine && !slow(), ready = !!engine && await engine.load({ fine: large, all });
-    if (ready && also) engine.bring(also, large);
+    const more = ready && also && engine.bring(also, large);
+    if (waits) await more;
     return ready;
   }
 

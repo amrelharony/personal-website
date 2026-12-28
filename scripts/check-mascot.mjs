@@ -219,7 +219,7 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   assert(weigh(["carry.webp", "carry-2.webp"]) < 520000, "The pictures for carrying him exceed 520 kB");
   assert(weigh(["steps-left.webp", "steps-right.webp", "runs.webp"]) < 360000, "The pictures for walking and running exceed 360 kB");
   // A film is loaded when he is about to need it, and mostly only one or two of them in a visit to a page. The large ones are for the chat.
-  for (const [name, [sheet, [across, down]]] of Object.entries(written.films)) assert(weigh([`amr-${sheet}.webp`]) < (across * down > 1.2e6 ? 165000 : 95000), `The film "${name}" is too heavy`);
+  for (const [name, [sheet]] of Object.entries(written.films)) assert(weigh([`amr-${sheet}.webp`]) < (packs[`amr-${sheet}`][`${sheet}-1`].whole.scale > .3 ? 165000 : 95000), `The film "${name}" is too heavy`);
   assert(weigh(["amr.webp"]) < 12000, "The first picture on every page exceeds 12 kB");
   // Every page reads the first file, so the pictures of a new row belong in a pack of their own.
   assert(gzipSync(read("Assets/amr-natural/parts.json")).length < 95000, "What every page reads about his pictures exceeds 95 kB");
