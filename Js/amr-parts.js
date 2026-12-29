@@ -1057,8 +1057,10 @@
       leaves.ms = clamp(100 + far * .5 + turns * 55, 120, 260);
       const gives = data.ends?.[leaves.body] ?? .5;            // and the one he leaves, such as with his hands on his knees
       const wide = far > 170 || turns > 1.9;
-      leaves.far = most < .5 ? most : wide || gives < .5 ? .12 : null;
-      leaves.gives = Math.min(wide ? .15 : .3, gives);
+      // What was measured is the way from standing. From one drawn gesture to quite another one the new drawing isn't bent at all.
+      const other = data.bodies[leaves.body]?.firm && (far > 60 || turns > .8);
+      leaves.far = other ? 0 : most < .5 ? most : wide || gives < .5 ? .12 : null;
+      leaves.gives = Math.min(other ? .05 : wide ? .15 : .3, gives);
     }
     // Where on the way from one picture to the next the picture changes: half way. near: arms that are drawn towards the visitor are short, so
     // such a picture only bends that far, and the other one takes the rest of the way.
