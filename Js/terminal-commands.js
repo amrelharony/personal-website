@@ -68,7 +68,7 @@ var TermCmds = {
         voice:    { cat: 'LABS', desc: 'Toggle voice navigation' },
         audio:    { cat: 'LABS', desc: 'Toggle spatial audio', usage: 'audio [on|off]' },
         spatial:  { cat: 'LABS', desc: 'Toggle gesture & face navigation' },
-        intro:    { cat: 'APPS', desc: 'Preview SVG data intro', usage: 'intro [phase] [atmo]' },
+        intro:    { cat: 'APPS', desc: 'Play the intro of the homepage', usage: 'intro [morning|midday|dusk|night] [clear|cloud|rain|storm]' },
         linkedin: { cat: 'LINKS', desc: 'Open LinkedIn profile' },
         calendar: { cat: 'LINKS', desc: 'Book a meeting' },
         book:     { cat: 'LINKS', desc: 'Open the series or a volume', usage: 'book [1|2|agile]' },
@@ -347,17 +347,15 @@ TermCmds['spatial-nav']=TermCmds.spatial;
 
 // — Intro —
 TermCmds.intro=function(args){
-  if(!window._dataIntro){return '<span class="term-red">Data intro engine not loaded</span>';}
+  var intro=window._intro;
+  if(!intro){return '<span class="term-red">The intro is not loaded</span>';}
   var parts=(args||'').trim().split(/\s+/);
-  var phases=['morning','midday','dusk','night'];
-  var atmos=['clear','cloud','rain','storm'];
-  var phase=phases.indexOf(parts[0])>=0?parts[0]:null;
-  var atmo=atmos.indexOf(parts[1])>=0?parts[1]:null;
-  if(!phase){var h=window._dataIntro.getCairoHour();phase=window._dataIntro.getPhase(h);}
-  if(!atmo){var wd=window._weatherData||{};atmo=window._dataIntro.getAtmosphere(wd.code);}
-  var wd2=window._weatherData||{};
-  window._dataIntro.preview(phase,atmo,wd2.temp,wd2.wind);
-  return '<span class="term-green">Playing intro: '+phase+' × '+atmo+'</span>\n<span class="term-gray">Usage: intro [morning|midday|dusk|night] [clear|cloud|rain|storm]</span>';
+  var hour=intro.HOURS.find(function(h){return parts.indexOf(h)>=0;}),weather=intro.WEATHERS.find(function(w){return parts.indexOf(w)>=0;});
+  // The weather of now belongs to the hour of now.
+  if(hour&&!weather)weather='clear';
+  if(window.closeTerm)window.closeTerm();
+  intro.play({hour:hour,weather:weather});
+  return '<span class="term-green">Playing the intro: '+(hour||'this hour')+', '+(weather||'the weather of now')+'</span>\n<span class="term-gray">Usage: intro ['+intro.HOURS.join('|')+'] ['+intro.WEATHERS.join('|')+']</span>';
 };
 
 // — Mood —

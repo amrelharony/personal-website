@@ -305,7 +305,7 @@ document.getElementById('tbtn').addEventListener('click', () => {
 // ═══ STATUS, HOLIDAYS, WEATHER → moved to ui-peripherals.js ═══
 
 // Keep the public profile readable before any optional integrations arrive.
-// The cinematic intro can still be played from the footer and terminal.
+// The intro looks after itself, see intro.js.
 let _siteReady=false;
 window._isSiteReady=()=>_siteReady;
 window._launch=launch;
@@ -315,15 +315,6 @@ function launch(){
     window.dispatchEvent(new CustomEvent('AmrOS:Launched'));
     _showPeripherals();
     if(window._updStatus)window._updStatus();
-    const play=document.getElementById('playIntro');
-    if(play && window._dataIntro){
-        play.hidden=false;
-        play.addEventListener('click',()=>{
-            const engine=window._dataIntro;
-            const weather=window._weatherData||{};
-            engine.preview(engine.getPhase(engine.getCairoHour()),engine.getAtmosphere(weather.code),weather.temp,weather.wind);
-        });
-    }
 }
 if(document.readyState==='complete')launch();
 else document.addEventListener('DOMContentLoaded',launch,{once:true});
