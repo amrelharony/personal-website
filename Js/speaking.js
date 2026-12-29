@@ -10,20 +10,12 @@
   let index = 0;
 
   const year = filters.querySelector('select');
-  const search = archive.querySelector('#session-search');
-  const status = archive.querySelector('.archive-search [role=status]');
-  const searchable = new Map(cards.map(card => [card, card.textContent.toLowerCase().replace(/\s+/g, ' ')]));
   const buttons = Array.from(filters.querySelectorAll('button'));
   function applyFilters(kind) {
-    const terms = search.value.trim().toLowerCase().split(/\s+/);
-    const inYear = cards.filter(card => card.querySelector('time').dateTime.startsWith(year.value) &&
-      terms.every(word => searchable.get(card).includes(word)));
+    const inYear = cards.filter(card => card.querySelector('time').dateTime.startsWith(year.value));
     const matches = key => inYear.filter(card => key === 'all' || key === card.dataset.kind);
     if (!matches(kind).length) kind = 'all';
     visible = matches(kind);
-    archive.classList.toggle('no-sessions', !visible.length);
-    status.textContent = visible.length ? visible.length + (visible.length === 1 ? ' session' : ' sessions')
-      : 'No matches. Clear the search or change the year.';
     for (const button of buttons) {
       const count = matches(button.dataset.filter).length;
       button.querySelector('span').textContent = count;
@@ -33,10 +25,7 @@
     for (const card of cards) card.hidden = !visible.includes(card);
     archive.dispatchEvent(new Event('sessions')); // The 3D stage plays the same list.
   }
-  const refresh = () => applyFilters(filters.querySelector('[aria-pressed=true]').dataset.filter);
-  year.addEventListener('change', refresh);
-  search.addEventListener('input', refresh);
-  search.parentElement.hidden = false;
+  year.addEventListener('change', () => applyFilters(filters.querySelector('[aria-pressed=true]').dataset.filter));
   filters.addEventListener('click', event => {
     const choice = event.target.closest('[data-filter]');
     if (choice) applyFilters(choice.dataset.filter);
@@ -48,7 +37,7 @@
   function revealSession() {
     const target = cards.find(card => '#' + card.id === location.hash);
     if (!target?.hidden) return;
-    year.value = search.value = '';
+    year.value = '';
     applyFilters('all');
     target.scrollIntoView({ block: 'start' });
   }

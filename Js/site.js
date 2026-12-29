@@ -215,38 +215,7 @@ loadLake().then(()=>{if(window._lake&&window._lake.waitReady){window._lake.waitR
 setTimeout(()=>{loadPrefetch().catch(e=>{console.warn('[prefetch] Load failed:',e.message);});},5000);
 loadPressure().catch(e=>{console.warn('[pressure] Load failed:',e.message);});
 loadBiometric().catch(e=>{console.warn('[biometric] Load failed:',e.message);});
-// The button, keyboard shortcut and terminal share a synchronous toggle.
-// Only fetch the audio engines after opt-in, including a saved preference.
-(function deferAudio() {
-    let enabled = false, pending = false;
-    try { enabled = localStorage.getItem('audio_enabled') === '1'; } catch {}
-    const control = {
-        isEnabled: () => enabled,
-        getCtx: () => null,
-        toggle(on) {
-            enabled = typeof on === 'boolean' ? on : !enabled;
-            if (enabled && !pending) {
-                pending = true;
-                const script = document.createElement('script');
-                script.src = 'Js/spatial-audio.js';
-                script.onload = () => {
-                    window._spatialAudio.toggle(enabled);
-                    window._syncAudioBtn?.(enabled);
-                    loadSonification().catch(() => console.warn('Sound effects unavailable'));
-                };
-                script.onerror = () => {
-                    pending = enabled = false;
-                    window._syncAudioBtn?.(false);
-                    window.UniToast?.('Audio unavailable. Try again later.');
-                };
-                document.head.appendChild(script);
-            }
-            return enabled;
-        }
-    };
-    window._spatialAudio = control;
-    if (enabled) control.toggle(true);
-})();
+loadSonification().catch(e=>{console.warn('[sonification] Load failed:',e.message);});
 loadCrossWindow().catch(e=>{console.warn('[crossWindow] Load failed:',e.message);});
 addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY;},{passive:true});
 addEventListener('touchmove',e=>{if(e.touches[0]){mouse.x=e.touches[0].clientX;mouse.y=e.touches[0].clientY;}},{passive:true});
@@ -384,17 +353,9 @@ function revealContact(){
 if(!isMobile){const dh=document.getElementById('deskHint');if(dh)dh.style.display='block';}
 if(params.has('s')){setTimeout(()=>revealContact(),3500);}else{loadVisitorRegion();}
 
-// One decision for optional location, aggregate visits and live presence.
-// An explicit save, post or game remains available even with privacy signals.
-function allowVisitorReporting() {
-    return location.protocol === 'https:' && !document.prerendering && !navigator.globalPrivacyControl &&
-        navigator.doNotTrack !== '1' && window.doNotTrack !== '1' && !navigator.webdriver;
-}
-
 async function loadVisitorRegion() {
-    if (!allowVisitorReporting()) return;
     let region = null;
-    if (window._sb || isMobile) {
+    if (location.protocol === 'https:' && (window._sb || isMobile)) {
         try {
             const response = await _fetchT('/api/visitor-region', {
                 mode: 'same-origin', credentials: 'omit', redirect: 'error',
@@ -403,7 +364,6 @@ async function loadVisitorRegion() {
             if (response.ok) region = await response.json();
         } catch { /* The globe and contact hints are optional. */ }
     }
-    if (!allowVisitorReporting()) return;
     if (Number.isInteger(region?.lat) && Number.isInteger(region?.lng)) {
         window._visitorLoc = { lat: region.lat, lng: region.lng };
     }
@@ -413,7 +373,7 @@ async function loadVisitorRegion() {
 
 // ═══ SITE VISIT RECORDER (Supabase) ═══
 function _recordSiteVisit(geoData) {
-  if (!window._sb || !allowVisitorReporting()) return;
+  if (!window._sb) return;
   try {
     if (sessionStorage.getItem('_sv_recorded')) return;
     sessionStorage.setItem('_sv_recorded', '1');
@@ -441,6 +401,9 @@ function _recordSiteVisit(geoData) {
     city: geoData?.city ?? null,
     country: geoData?.country ?? null,
     device, browser, os,
+    screen_w: screen.width, screen_h: screen.height,
+    referrer: document.referrer || null,
+    page_url: location.href,
     is_mobile: /Mobi|Android/i.test(ua)
   };
   window._sb.from('site_visits').insert(row).then(() => {}).catch(() => {});
@@ -556,7 +519,6 @@ window.closeEgg=function(){const el=document.getElementById('easterEgg');if(el)e
 // ═══ PRESENCE ENGINE v2 (lazy-loaded) ═══
 var presenceLoaded=false,presenceLoadPromise=null;
 function loadPresenceEngine(){
-  if(!allowVisitorReporting())return Promise.resolve();
   if(presenceLoaded)return Promise.resolve();
   if(presenceLoadPromise)return presenceLoadPromise;
   if(!_sb)return Promise.reject();
@@ -698,7 +660,7 @@ const VDna=(function(){
     p.screen=`${screen.width}x${screen.height}`;
     p.lang=navigator.language;
     p.tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
-    delete p.ref; // Discard raw attribution retained by earlier versions.
+    p.ref=params.get('ref')||document.referrer||'direct';
     p.scrollMax=p.scrollMax||0;
     p.clickedLinks=p.clickedLinks||[];
     p.sectionsViewed=p.sectionsViewed||[];
@@ -732,7 +694,7 @@ const VDna=(function(){
             const hs=arcade.highScores||{};
             let totalArcade=0;Object.values(hs).forEach(function(v){totalArcade+=v;});
             const unlockedCount=Object.keys(p.unlocked||{}).length;
-            const {error}=await window._sb.from('visitor_profiles').upsert({
+            await window._sb.from('visitor_profiles').upsert({
                 id:uid,
                 xp:p.xp||0,
                 level:p.level||1,
@@ -747,14 +709,13 @@ const VDna=(function(){
                 is_anonymous:window.AuthManager.isAnonymous(),
                 updated_at:new Date().toISOString()
             },{onConflict:'id'});
-            return !error;
         }catch(e){console.warn('[VDna] Cloud sync failed:',e);}
     }
     save();
     return{get:()=>p,save,syncToCloud,addXp(n){if(window._game){window._game.addXp(n);return;}const mult=typeof window._mpXpMultiplier==='function'?window._mpXpMultiplier():1;p.xp+=Math.round(n*mult);save();updateXpUI();if(window._haptic&&n>=5)window._haptic.xp();window.dispatchEvent(new CustomEvent('AmrOS:XPChanged',{detail:{xp:p.xp,level:p.level}}));},addClick(id){if(!p.clickedLinks.includes(id)){p.clickedLinks.push(id);save();}p.sessionClicks++;if(window._lake)window._lake.logEvent('click',id);},addSection(id){if(!p.sectionsViewed.includes(id)){p.sectionsViewed.push(id);save();}if(window._lake)window._lake.logEvent('section',id);},setScroll:(function(){let _scrollThrottle=0;return function(pct){const now=Date.now();if(now-_scrollThrottle<500)return;_scrollThrottle=now;let changed=false;if(pct>p.scrollMax){p.scrollMax=pct;changed=true;}p.lastScrollY=window.scrollY;try{localStorage.setItem(k,JSON.stringify(p));}catch(e){}if(changed)lakeSyncField('scrollMax',pct);lakeSyncField('lastScrollY',p.lastScrollY);};})()};
 })();
 window.VDna = VDna;
-
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&window.VDna&&window.VDna.syncToCloud)window.VDna.syncToCloud();});
 
 // 1b. Device/Network Adaptation (battery handled by global _killSwitch)
 (function(){

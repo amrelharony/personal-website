@@ -176,12 +176,3 @@ html:has(#session-viewer[open]) { overflow: hidden }
 #sessions .session-date a { color: inherit; text-decoration-style: dotted; text-underline-offset: 4px }
 #sessions .session-resource { display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem }
 @media print { .talk-stage { display: none } }
-
-#sessions.no-sessions #talk-stage { display:none }
-.archive-search { max-width:100% }
-.archive-search label, .archive-search [role=status] { display:block; font-size:.95rem }
-#session-search {
-  font:inherit; color:var(--ink); background:var(--paper); padding:.5rem .75rem;
-  border:1px solid var(--muted); border-radius:9px; width:min(21rem,100%);
-  min-height:44px; margin-block:.3rem;
-}

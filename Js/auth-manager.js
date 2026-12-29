@@ -41,10 +41,7 @@
       // Retry anonymous sign-in after a cooldown instead of giving up for the
       // whole session — a one-off failure (network blip, sign-in rate limit)
       // must not keep a visitor signed out until the next page.
-      if (this._anonFailed && Date.now() < this._anonRetryAt) {
-        this._sessionPromise = null;
-        return null;
-      }
+      if (this._anonFailed && Date.now() < this._anonRetryAt) return null;
       try {
         const { data, error } = await window._sb.auth.signInAnonymously();
         if (error) throw error;
@@ -100,7 +97,6 @@
     },
 
     async linkEmail(email) {
-      if (!await this.getSession()) return { data: null, error: { message: "Could not start a session. Please try again." } };
       if (!window._sb) return { data: null, error: { message: 'Supabase not available' } };
       const { data, error } = await window._sb.auth.updateUser({ email });
       if (!error) this._sessionPromise = Promise.resolve(data.session || await this._refreshSession());
@@ -108,7 +104,6 @@
     },
 
     async linkOAuth(provider) {
-      if (!await this.getSession()) return { data: null, error: { message: "Could not start a session. Please try again." } };
       if (!window._sb) return { data: null, error: { message: 'Supabase not available' } };
       return window._sb.auth.linkIdentity({ provider });
     },
@@ -124,6 +119,12 @@
   };
 
   window.AuthManager = AuthManager;
+
+  AuthManager.onSession(() => {
+    if (window.VDna && window.VDna.syncToCloud) {
+      setTimeout(() => window.VDna.syncToCloud(), 500);
+    }
+  });
 
   if (window._sb) watchSession();
 

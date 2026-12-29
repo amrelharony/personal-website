@@ -17,7 +17,6 @@ function describe() {
   back.disabled = next.disabled = list.length < 2;
 }
 function choose(index) {
-  if (!list.length) return;
   // Past the last session comes the first.
   place = ((index % list.length) + list.length) % list.length;
   describe();
@@ -27,13 +26,12 @@ function choose(index) {
 function reload() {
   const linked = cards.find(card => '#' + card.id === location.hash);
   list = cards.filter(card => !card.hidden);
-  if (!list.length) return; // Searching can temporarily hide all sessions.
   place = Math.max(0, list.indexOf(linked));
   slider.max = list.length - 1;
   describe();
   stage.show(list.map(card => cards.indexOf(card)), place);
 }
-const openPhoto = () => list[place]?.querySelector('.session-photo').click();
+const openPhoto = () => list[place].querySelector('.session-photo').click();
 
 for (const button of [back, next]) button.onclick = () => choose(place + Number(button.dataset.turn));
 slider.oninput = () => choose(slider.valueAsNumber);

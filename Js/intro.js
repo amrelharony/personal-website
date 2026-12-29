@@ -1,5 +1,5 @@
-// The homepage intro is available via Play intro in the footer and the
-// terminal command "intro". Automatic playback is controlled by data-plays on #introOverlay
+// The intro of the homepage. A new visitor sees it once, and the Play intro button in the footer and the
+// terminal command "intro" play it again. Whether it starts by itself is decided by data-plays on #introOverlay
 // in _index.html: "first-visit", or "button" to leave it to the button.
 //
 // It shows Cairo at this hour, in the weather that the site knows, through the arch of the homepage portrait.
@@ -77,8 +77,7 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
   words.append(make('em', '', 'Cairo'));
   say.append(words);
   skip.type = 'button';
-  const trigger = first ? null : document.activeElement;
-  let returnFocus = false;
+  skip.tabIndex = -1;                        // The keyboard needs no button here, every key ends the intro.
   // The name is a copy of the heading, so it can land on it.
   const name = make('div', 'intro-name');
   for (const child of heading.cloneNode(true).childNodes) name.append(child.cloneNode(true));
@@ -97,7 +96,6 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
   overlay.classList.toggle('asked', !first);
   overlay.classList.remove('waiting', 'closing', 'filming');
   overlay.classList.add('active');
-  if (!first) skip.focus({ preventScroll: true });
 
   function end() {
     if (over) return;
@@ -110,11 +108,6 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
     overlay.style.opacity = '';
     overlay.replaceChildren();
     playing = null;
-    if (!first) {
-      const back = returnFocus && trigger && trigger !== document.body && trigger.isConnected;
-      const target = back ? trigger : document.querySelector('.author-hero a[href="/speaking#invite"]');
-      target?.focus({ preventScroll: true });
-    }
     dispatchEvent(new CustomEvent('amr:intro', { detail: { playing: false } }));
   }
   const closing = () => over || overlay.classList.contains('closing');
@@ -123,9 +116,14 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
   // Out of the way at once. Whoever pressed the button is back where the button is.
   function leave() {
     if (closing()) return;
-    returnFocus = !first;
     if (!first) scrollTo({ top: from, behavior: 'instant' });
     close();
+  }
+  // The keyboard starts from the top as well, instead of from the button in the footer.
+  function focusTop() {
+    if (document.activeElement !== button) return;
+    const main = document.getElementById('app');
+    main.tabIndex = -1; main.style.outline = 'none'; main.focus({ preventScroll: true });
   }
   playing = { end };
   dispatchEvent(new CustomEvent('amr:intro', { detail: { playing: true } }));
@@ -134,12 +132,7 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
   // Before the page hears of it (capture), because its shortcuts are not meant now. The Enter that started the intro has already passed.
   window.addEventListener('keydown', e => {
     if (/^(?:Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) return;
-    if (e.key === 'Tab') {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      return leave();
-    }
-    if (!e.ctrlKey && !e.altKey && !e.metaKey) {
+    if (!e.ctrlKey && !e.altKey && !e.metaKey && e.key !== 'Tab') {
       e.stopImmediatePropagation();
       if (e.target === button || e.key.length === 1) e.preventDefault();    // Neither scroll nor press the button again.
     }
@@ -203,6 +196,7 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
     show(1);
     await wait(2600);
     if (closing()) return;
+    focusTop();
     return close();
   }
 
@@ -238,6 +232,7 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
 
   function arrive() {
     end();
+    focusTop();
     dispatchEvent(new Event('amr:scene-open'));   // Ask Amr presents the page, see Js/amr-mind.js.
   }
 
@@ -245,13 +240,14 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
   async function fold() {
     await wait(Math.max(0, 1600 - (performance.now() - began)));
     if (closing()) return;
-    if (calm.matches) return close();
+    if (calm.matches) { focusTop(); return close(); }
     const { land, W, H } = places(name), r = land.width / 2;
     const arch = `inset(${land.y - r}px ${W - land.x - r}px ${H - land.y - r}px ${land.x - r}px round ${r}px ${r}px 14px 14px)`;
     say.style.transition = 'opacity .3s';
     say.style.opacity = skip.style.opacity = 0;
     const folding = overlay.animate([{ clipPath: 'inset(0px round 0px)', opacity: 1, easing: 'cubic-bezier(.6, 0, .2, 1)' }, { clipPath: arch, opacity: 1, offset: .72 }, { clipPath: arch, opacity: 0 }], { duration: 1400, fill: 'forwards' });
     await folding.finished.catch(() => {});
+    if (!closing()) focusTop();
     end();
     folding.cancel();
   }

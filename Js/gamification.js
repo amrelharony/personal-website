@@ -331,6 +331,7 @@
     // Level up check
     if (p.level > oldLevel) {
       queueToast({ _levelUp: true, level: p.level });
+      syncLeaderboard().catch(function(e) { console.warn('[gamification] syncLeaderboard:', e.message); });
     }
 
     // XP milestones + challenge check (skip if re-entrant to prevent deep recursion)
@@ -357,6 +358,7 @@
     if (p.prestige === 1) unlock('legend');
     if (p.prestige >= 3)  unlock('transcendent');
 
+    syncLeaderboard().catch(function(e) { console.warn('[gamification] syncLeaderboard:', e.message); });
     return true;
   }
 
@@ -743,8 +745,8 @@
       var hs = arcade.highScores || {};
       var totalArcade = 0;
       Object.values(hs).forEach(function(v) { totalArcade += v; });
-      const uid = await window.AuthManager?.getUid();
-      if (!uid) return false;
+      var uid = null;
+      try { uid = window.AuthManager ? await window.AuthManager.getUid() : null; } catch(e) { /* auth unavailable */ }
 
       var result = await window._sb.from('gamification_profiles').upsert({
         player_name: name,
@@ -757,8 +759,7 @@
         user_id: uid,
         updated_at: new Date().toISOString()
       }, { onConflict: 'player_name' });
-      if (result?.error) throw result.error;
-      return true;
+      if (result && result.error) console.warn('[gamification] Leaderboard sync error:', result.error.message);
     } catch(e) {
       console.warn('[gamification] syncLeaderboard failed:', e.message);
     }
@@ -915,7 +916,7 @@
     var isAnon = window.AuthManager.isAnonymous();
     var hasAuth = window.AuthManager.hasSession();
     if (hasAuth && !isAnon) {
-      return '<div class="gc-link-section"><div class="gc-link-status">Your profile is linked. Save a copy of your progress online.</div><button type="button" class="gc-link-btn" id="gcSaveProgress">Save progress</button><div role="status" class="gc-link-desc" id="gcSaveStatus"></div></div>';
+      return '<div class="gc-link-section"><div class="gc-link-status">Your profile is linked. Your progress follows you to every device.</div></div>';
     }
     return '<div class="gc-link-section">' +
       '<div class="gc-section-title">Keep your progress</div>' +
@@ -933,14 +934,6 @@
   }
 
   function initLinkIdentityHandlers() {
-    const save = document.getElementById('gcSaveProgress');
-    if (save) save.addEventListener('click', async () => {
-      const status = document.getElementById('gcSaveStatus');
-      save.disabled = true;
-      const ok = await window.VDna.syncToCloud();
-      status.textContent = ok ? 'Progress saved.' : 'Your local progress is safe. Try saving again later.';
-      save.disabled = false;
-    });
     var emailBtn = document.getElementById('gcLinkEmail');
     var linkedinBtn = document.getElementById('gcLinkLinkedIn');
     var emailForm = document.getElementById('gcLinkEmailForm');
@@ -1098,7 +1091,10 @@
     lbBody.innerHTML = '<div class="gc-lb-loading">Loading...</div>';
 
     fetchLeaderboard(type, function(data) {
-      data = data || [];
+      if (!data || data.length === 0) {
+        lbBody.innerHTML = '<div class="gc-lb-empty">No names yet. Yours can be the first.</div>';
+        return;
+      }
       var myName = getPlayerName();
       var scoreKey = type === 'arcade' ? 'total_arcade_score' : 'xp';
       var html = '<div class="gc-lb-list">';
@@ -1117,23 +1113,15 @@
       });
       html += '</div>';
 
-      if (!data.length) html += '<div class="gc-lb-empty">No names yet. Yours can be the first.</div>';
-      html += '<button class="gc-lb-join" id="gcLbJoin">' +
-        (myName ? 'Update my leaderboard score' : 'Join the Leaderboard') + '</button>' +
-        '<p class="gc-link-desc">Posting a public score uses your account or creates an anonymous one.</p>';
+      if (!myName) {
+        html += '<button class="gc-lb-join" id="gcLbJoin">Join the Leaderboard</button>';
+      }
       lbBody.innerHTML = html;
 
       var joinBtn = document.getElementById('gcLbJoin');
       if (joinBtn) {
         joinBtn.addEventListener('click', function() {
-          const submit = async () => {
-            joinBtn.disabled = true;
-            if (await syncLeaderboard()) return loadLeaderboard(type);
-            joinBtn.textContent = 'Could not save. Retry posting my score';
-            joinBtn.disabled = false;
-          };
-          if (myName) submit();
-          else promptPlayerName(submit);
+          promptPlayerName(function() { syncLeaderboard().catch(function(e) { console.warn('[gamification] syncLeaderboard:', e.message); }); loadLeaderboard(type); });
         });
       }
     });

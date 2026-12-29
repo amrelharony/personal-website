@@ -13,7 +13,7 @@
   let enabled = false;
   try { enabled = localStorage.getItem('audio_enabled') === '1'; } catch {}
   window._syncAudioBtn?.(enabled);
-  let hadUserGesture = !!navigator.userActivation?.hasBeenActive;
+  let hadUserGesture = false;
 
   function markGesture() {
     hadUserGesture = true;
