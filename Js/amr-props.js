@@ -231,18 +231,18 @@
     // Would he stand on other buttons there, or on words that somebody reads? Pictures and empty places are fine.
     function isFree(x, y, unit, el, most, thing = el) {
       let words = 0, points = 0;
+      const range = document.createRange(), says = (top, px, py) => [...top.childNodes].some(node => node.nodeType === 3 && node.data.trim() && (range.selectNodeContents(node), [...range.getClientRects()].some(r => px > r.left - 2 && px < r.right + 2 && py > r.top - 2 && py < r.bottom + 2)));
       for (const v of [.06, .2, .34, .48, .62, .76, .9]) for (const w of [-200, -108, 0, 108, 200]) {
-        const px = x + w * unit, py = y - (1 - v) * 1290 * unit;
+        const px = x + w * unit, py = y - (1 - v) * 1290 * unit, side = Math.abs(w) === 200;
         if (py < 0) return false;
         if (py > innerHeight - 2) continue;
         const top = document.elementsFromPoint(px, py).find(on => !host.contains(on));
-        if (Math.abs(w) < 200) points++;
+        if (!side) points++;
         const control = top?.closest(CONTROLS + ',iframe,video');
-        if (control && control !== thing && !control.contains(el)) return false;
-        if (!top || top === el || el.contains(top)) continue;
-        if (Math.abs(w) === 200) continue;                    // at his sides only buttons count
-        const range = document.createRange();
-        if ([...top.childNodes].some(node => node.nodeType === 3 && node.data.trim() && (range.selectNodeContents(node), [...range.getClientRects()].some(r => px > r.left && px < r.right && py > r.top - 2 && py < r.bottom + 2)))) words++;
+        // His shoulder may be in front of the edge of another button, because clicks go through him there. He may not hide what it says.
+        if (control && control !== thing && !control.contains(el) && (!side || says(top, px, py) || top.closest('svg,img,canvas,iframe,video,input,select'))) return false;
+        if (side || !top || top === el || el.contains(top)) continue;
+        if (says(top, px, py)) words++;
       }
       return words <= points * most;
     }
