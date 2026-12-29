@@ -4,7 +4,7 @@
   if (window.AmrNetwork) return window.AmrNetwork.refresh();
   const sites = [
     ['personal','Portfolio','About Amr, speaking and mentoring','https://amrelharony.com/','M15 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0M5 20a7 7 0 0 1 14 0'],
-    ['books','Book series','The Bilingual Executive and Leading Human–AI Teams','https://bilingualexecutive.amrelharony.com/','M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'],
+    ['books','Bilingual Executive','The Bilingual Executive and Leading Human–AI Teams','https://bilingualexecutive.amrelharony.com/','M12 6q-5-3-10-1v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'],
     ['agile','Agile Toolkit','Team tools and Agile at Work comics','https://agile.amrelharony.com/','M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM17.5 14v7M14 17.5h7'],
     ['community','Fintech Bilinguals','Articles, podcast and community','https://fintechbilinguals.amrelharony.com/','M15 6v5a3 3 0 0 1-6 0V6a3 3 0 0 1 6 0M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6']
   ];
