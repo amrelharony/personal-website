@@ -69,6 +69,17 @@
       quick.addEventListener('toggle', () => mount(host), {once:true});
       return;
     }
+    // The first frame after the Cairo intro can be occupied by 3D setup.
+    // Start the logo after the browser has painted the revealed page.
+    if (document.querySelector('#introOverlay.active:not(.asked)')) {
+      function afterIntro(event) {
+        if (event.detail?.playing) return;
+        window.removeEventListener('amr:intro', afterIntro);
+        host.setAttribute('data-ae-settling', '');
+        requestAnimationFrame(() => requestAnimationFrame(() => host.removeAttribute('data-ae-settling')));
+      }
+      window.addEventListener('amr:intro', afterIntro);
+    }
     const links=full=>sites.map(([site,name,description,url,path])=>{
       const active=site===current?' aria-current="true"':'';
       return '<a href="'+url+'"'+active+'>'+(full?

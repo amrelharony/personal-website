@@ -138,6 +138,7 @@ html[data-amr-theme="dark"] [data-amr-network] {
     animation: var(--ae-glyph) 920ms cubic-bezier(.36, 0, .22, 1);
   }
   /* Wait until the first-visit Cairo intro reveals the header. */
+  [data-amr-network][data-ae-settling] .ae-bar:not(.ae-start) > .ae-brand .ae-sign > path,
   body:has(#introOverlay.active:not(.asked)) [data-amr-network] .ae-bar:not(.ae-start) > .ae-brand .ae-sign > path {
     animation: none;
   }
