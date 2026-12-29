@@ -165,11 +165,11 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
   on(window, 'resize', layout);
   overlay.classList.add('filming');
 
-  // The name: on its way from its place above the arch to the heading, far from 0 to 1.
-  function show(seen, far = 0) {
-    const { head, title } = spot, scale = head.scale + (1 - head.scale) * far;
+  // The name: on its way from its place above the arch to the heading, far from 0 to 1. Sideways it goes ahead, or the arch would touch it.
+  function show(seen, far = 0, ahead = far) {
+    const { head, title } = spot, scale = head.scale + (1 - head.scale) * ahead;
     name.style.opacity = seen;
-    name.style.transform = `translate(${head.x + (title.left - head.x) * far}px, ${head.y + (title.top - head.y) * far + (1 - seen) * 22}px) scale(${scale})`;
+    name.style.transform = `translate(${head.x + (title.left - head.x) * ahead}px, ${head.y + (title.top - head.y) * far + (1 - seen) * 22}px) scale(${scale})`;
   }
   // One picture for visitors who prefer no movement.
   if (calm.matches) {
@@ -204,7 +204,7 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
     const gone = glide(part(t, TIMES.pull[0], TIMES.pull[0] + .55));
     say.style.opacity = 1 - gone;
     say.style.transform = `translateY(${gone * -7}vh)`;
-    show(glide(part(t, TIMES.pull[1] - .75, TIMES.pull[1])), glide(part(t, ...TIMES.land)));
+    show(glide(part(t, TIMES.pull[1] - .75, TIMES.pull[1])), glide(part(t, ...TIMES.land)), glide(part(t, TIMES.land[0] - .1, TIMES.land[1] - .2)));
     skip.style.opacity = 1 - part(t, TIMES.land[0], TIMES.land[0] + .3);
     overlay.style.opacity = 1 - part(t, ...TIMES.fade);
     if (t < TIMES.fade[1]) frame = requestAnimationFrame(tick); else arrive();
