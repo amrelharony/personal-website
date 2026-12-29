@@ -4,7 +4,7 @@
 // centre. The camera uses an off-axis projection, so everything at z = 0 stays
 // locked to the real <img> underneath while nearer and farther objects shift.
 // The photo itself is never drawn here: an invisible arch hides whatever moves
-// behind it.
+// behind it. Js/intro-3d.js builds the intro around this same arrangement, so it can end on it.
 import {
   AmbientLight, BoxGeometry, CylinderGeometry, DirectionalLight, ExtrudeGeometry,
   Group, LatheGeometry, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, NeutralToneMapping,
@@ -16,7 +16,7 @@ import { drawn, roundedBox, studio } from './studio-3d.js';
 export const SIZE = 364;
 // Room around the portrait, in the same units. Css/editorial.css repeats these as percentages.
 export const PAD = { left: 112, right: 64, top: 66, bottom: 74 };
-const VIEW = 1150;
+export const VIEW = 1150, EYE = 20;                    // How far away and how high the camera is.
 // The spines of the two Bilingual Executive books continue the navy half of their covers.
 const NAVY = '#14264a', NAVY2 = '#0c2444';
 
@@ -27,7 +27,7 @@ const THEMES = {
            mic: '#dfe9e6', shadow: '#000a0d', wall: .5, photo: .4, key: 2.3, fill: .4, env: .5, exposure: .98 },
 };
 
-function arch(half, corner, Type = Shape) {
+export function arch(half, corner, Type = Shape) {
   const p = new Type();
   p.moveTo(-half, 0);
   p.lineTo(-half, -half + corner);
@@ -298,7 +298,7 @@ export async function createScene(canvas, { compact = false, theme = 'light', ki
 
   // x and y are where the visitor is looking from, -1 to 1. time drives the drift.
   function render(time = 0, energy = 0) {
-    const cx = state.x * 210, cy = state.y * 170 + 20, near = 300, k = near / VIEW;
+    const cx = state.x * 210, cy = state.y * 170 + EYE, near = 300, k = near / VIEW;
     camera.position.set(cx, cy, VIEW);
     camera.projectionMatrix.makePerspective((bounds.l - cx) * k, (bounds.r - cx) * k, (bounds.t - cy) * k, (bounds.b - cy) * k,
       near, 2200, camera.coordinateSystem);
@@ -336,5 +336,6 @@ export async function createScene(canvas, { compact = false, theme = 'light', ki
   }
 
   setTheme(theme);
-  return { state, setTheme, resize, render, dispose };
+  // parts are for the intro. The objects come in the order they were placed: four books, two bubbles, the coin and the microphone.
+  return { state, setTheme, resize, render, dispose, parts: { renderer, scene, camera, key, items, hide, photoShade, wall } };
 }
