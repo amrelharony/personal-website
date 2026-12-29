@@ -21,7 +21,8 @@
  *   carry.webp                 the visitor carries him: picked up, swinging to both sides, falling, thrown, and back on his feet
  *   carry-2.webp               thrown to the right, and sitting on the edge of a card
  *   air.webp, wind.webp, drag.webp    how he flies, how the page moves him, and how he pushes and pulls
- *   amr-291.webp to amr-415.webp      125 movements of eight drawings each, one movement in each sheet. See films in parts.json and unroll()
+ *   amr-291.webp to amr-540.webp      250 movements of eight drawings each, one movement in each sheet. See films in parts.json and unroll().
+ *                              From 416 on he has the buttons, cards and fields of the page in his hands, see things() below and Js/amr-props.js
  *   *-small.webp               the same in half the size, for the small figure. Some sheets have only one size, see one in parts.json
  *   parts.json                 where everything is, the joints, the net of the head, and the reactions
  *   carry.json, runs.json …    the same for the pictures of one sheet that he seldom needs. They come together with the sheet: packs
@@ -32,6 +33,8 @@
  *                                         fine is the large size, and all: false leaves it at the first sheet
  *   AmrParts.has('hello'), .ready('hello')    true when this reaction exists, and when all its pictures or this sheet have arrived
  *   AmrParts.drawn('limbo'), .room('limbo')   how large its pictures are if it was drawn as a whole movement, and how far he reaches in it
+ *   AmrParts.things('leans-on-it-like-a-counter')     what of the page he touches in it, and how that moves: its box is [left, top, right, bottom] in
+ *                                         the pixels of his pictures, and moves has [x, y, turn, wide, high, door, seen] for each drawing
  *   AmrParts.bring(['glide', 'runs'])     loads what these reactions or sheets need. Only the first five sheets come by themselves
  *   const amr = AmrParts.mount(host, { fine: true })      above: 640 leaves room over his head for the umbrella, aside: 190 beside him
  *   amr.play('hello')                     resolves to true at the end, or to false if something newer took over
@@ -47,6 +50,9 @@
  *                                         something else came first. Where he can't walk, see amr.walks(-96), he is there at once.
  *                                         { runs: true } lets him run, and { board: true } takes his skateboard. With rolling he comes in on it, and with leaving
  *                                         he is on it at once. { gait: 'sneak' } or 'moonwalk': see gaits in parts.json
+ *   amr.touches(state => …)               for every picture the page is told what the things in his hands do now, or null: { of, much,
+ *                                         things: { button: [x, y, turn, wide, high, door, seen] } }. of: what AmrParts.things() says about
+ *                                         this movement, and much: how far he is into it
  *   amr.lean(x, y)                        he keeps his balance when the phone is tilted, both from -1 to 1
  *   amr.ride(speed)                       the page moves past him, in screens per second: he is lifted, pressed down, and lands
  *   amr.swing(.4)                         the visitor carries him: he hangs from his jacket, and how far his legs swing to the left, in
@@ -88,7 +94,7 @@
   'use strict';
   if (window.AmrParts) return;
   const FOLDER = new URL('/Assets/amr-natural/', document.baseURI);
-  const VERSION = '18';                // raise this whenever a file in the folder changes: Assets are cached for a year
+  const VERSION = '19';                // raise this whenever a file in the folder changes: Assets are cached for a year
   const SHEETS = ['core', 'ways', 'more', 'whole-1', 'whole-2'];          // in this order they come. The others come when they are needed, see bring()
   // All places below are pixels of the pictures, which are 1024 x 1536. He stands in the middle, his soles at 1406.
   const VIEW = [-90, -12, 1206, 1446];  // the part to show: left, top, width, height. Wide enough for his arms in every reaction
@@ -151,19 +157,28 @@
       tidy();
       for (const { arrived } of mounted) arrived();
       return true;
-    })().catch(() => { delete coming[size + name]; return false; });
+    })().catch(() => {
+      // A film that doesn't come is asked for again a little later, or a pointer that rests somewhere would ask without an end.
+      const again = () => delete coming[size + name];
+      if (data?.packs[name]) setTimeout(again, 20000); else again();
+      return false;
+    });
   }
   // A pack has the joints and the nets for one sheet, in a file beside it. It is worked out in small portions, so that the page stays smooth.
+  const inHand = {}, deep = {};
   const unpack = name => coming['pack ' + name] ||= (async () => {
     const answer = await fetch(file(name + '.json'));
     if (!answer.ok) throw 0;
-    const made = [];
+    const made = [], { bodies, things = {} } = await answer.json();
     let start = performance.now();
-    for (const [body, its] of Object.entries((await answer.json()).bodies)) {
+    for (const [body, its] of Object.entries(bodies)) {
       prepareBody(body, its, net => { made.push(net); return net; });
       if (performance.now() - start > 6) { await new Promise(done => setTimeout(done)); start = performance.now(); }
     }
     arrange(made);
+    if (Object.keys(things).length) inHand[name] = things;
+    // Some movements go down below the floor. below: how far, so that his picture gets that much longer meanwhile.
+    deep[name] = Math.max(0, ...Object.values(bodies).map(({ whole }) => whole ? whole.from[1] + whole.at[3] / whole.scale + 24 : 0).map(low => low - VIEW[1] - VIEW[3]));
   })().catch(error => { delete coming['pack ' + name]; throw error; });
   // The graphics card keeps only so many pixels of the packs, which is a little more than those for walking and carrying him. The sheet that
   // nobody has seen for the longest time goes first, and bring() gets it again.
@@ -224,6 +239,8 @@
       return [Math.min(left, x), Math.max(right, x + long / scale)];
     }, [Infinity, -Infinity]);
   }
+  // The button, the card or the line that he touches in it. null as long as its pictures are on their way.
+  const things = name => drawn(name) && inHand[sheetOf(data.reactions[name].key)] || null;
   // Loads the pictures for these reactions, or whole sheets. Most of the new ones are for one place of the site only.
   function bring(names, fine = !images.small.core && !!images.large.core) {
     const sheets = new Set(data ? names.flatMap(name => has(name) ? sheetsOf(name) : data.sheets[name] ? [name] : []) : []);
@@ -258,7 +275,16 @@
         });
         return [list, t];
       };
-      if (kind === 'stills') { all.forEach((body, i) => { json.reactions[`${name}-${i + 1}`] = { steps: [[0, 'pose:' + body]], end: ms[i], pace: 'calm', drawn: large }; }); continue; }
+      // Each of them is a film with only one drawing. He comes to it from anywhere, so it bends as little as it does towards those beside it.
+      if (kind === 'stills') {
+        all.forEach((body, i) => {
+          const id = `${name}-${i + 1}`;
+          if (bends) json.ends[body] = bend[body] = Math.min(json.ends[body] ?? .5, ...[all[(i + 1) % 8], all[(i + 7) % 8]].map(other => bend[body + ' ' + other]?.[0] ?? .5));
+          json.reels[id] = Object.assign([[body, 0], [body, 1000]], { film: bend, still: true });
+          json.reactions[id] = { steps: [[0, `pose:${body} reel:${id}`]], end: ms[i], loop: 0, pace: 'calm', drawn: large, key: body };
+        });
+        continue;
+      }
       const order = all.slice(from - 1, to), times = ms.slice(from - 1, to), made = (id, [list, end], keeps) => {
         json.reels[id] = kind === 'loop' ? [...list, [order[0], end]] : [...list, [list.at(-1)[0], end]];
         json.reels[id].film = bend;
@@ -329,10 +355,15 @@
     if (body.hem) made.low = legs(made, body.hem);
     frames[name] = frame(body);
     for (const side of ['left', 'right']) if (body.arms.includes(side)) {
-      const chain = body.joints[side === 'left' ? 'armL' : 'armR'].map(([x, y]) => [side === 'left' ? x : 2 * AXIS - x, y]);
+      let chain = body.joints[side === 'left' ? 'armL' : 'armR'].map(([x, y]) => [side === 'left' ? x : 2 * AXIS - x, y]);
+      const [lx, ly, rx, ry] = body.handsTo || [0, 0, 0, 0];
+      if (body.handsTo) chain = side === 'left' ? reaching(chain, lx, ly) : reaching(chain, -rx, ry);
       poses[name + ':' + side] = pose(chain, '', { like: body.like?.[side] || 'hang', first: body.late || POCKETS[name], ...body.reach?.[side] }, seat(chain[0], joints, side));
     }
   }
+
+  // His hand goes so far to be exactly on the button that he touches, and half as far goes his elbow. It is never much.
+  const reaching = ([shoulder, elbow, wrist, tips], dx, dy) => [shoulder, ...[[elbow, .5], [wrist, 1], [tips, 1]].map(([[x, y], share]) => [x + dx * share, y + dy * share])];
 
   // A net over one picture: where its knots are on the page and in the sheet.
   // cells, where the data has them: 0 where the picture is empty, 1 at its edge, 2 inside, and 3 where there is something that stands still.
@@ -987,7 +1018,7 @@
       const next = list.findIndex(([, place]) => place > at), k = next < 0 ? list.length - 1 : next, before = list[next < 0 ? k : Math.max(0, k - 1)], after = list[k];
       const t = clamp((at - before[1]) / (after[1] - before[1] || 1)), leaves = row && (row.name === name || row.much < 1 && (now === row.leaves.body || now === row.leaves.from)) ? row.leaves : (own || bodies[now].air) && now !== name && snapshot(now, list.film && POCKETS[now] ? 'free' : now);
       if (leaves) { leaves.age += passed; if (!leaves.ms) distance(leaves, (drawn || bodies[before[0]].firm) && before[0], drawn?.[before[0]]); }
-      row = { name, a: before[0], b: after[0], t, leaves, much: leaves ? ease(0, leaves.ms, leaves.age) : 1, turn: name === 'swing' ? mix(before[1], after[1], t) : 0, drawn };
+      row = { name, a: before[0], b: after[0], t, straight: t, leaves, much: leaves ? ease(0, leaves.ms, leaves.age) : 1, turn: name === 'swing' ? mix(before[1], after[1], t) : 0, drawn };
       if (drawn) {                                       // the drawings before and after these two, for a movement without corners
         const long = list.length - 1, i = list.indexOf(before), k = list.indexOf(after), round = list[0][0] === list[long][0] && !posed.once, span = after[1] - before[1] || 1;
         const first = i > 0 ? list[i - 1] : round ? [list[long - 1][0], list[0][1] - list[long][1] + list[long - 1][1]] : null, last = k < long ? list[k + 1] : round ? [list[1][0], list[long][1] + list[1][1] - list[0][1]] : null;
@@ -1001,12 +1032,21 @@
       if (state.body !== body) state = { ...posed, body };
     }
     // From one drawing to the next without a corner in the movement. It never goes past the two, so a foot that stands stays where it is.
-    function curve(p, a, b, n) {
-      const way = b - a, t = row.t;
+    function curve(p, a, b, n, t = row.t) {
+      const way = b - a;
       if (!row.drawn || abs(way) < 1e-6) return a + way * t;
       const slope = (from, to, much) => { const v = (to - from) * much; return v * way <= 0 ? 0 : sign(way) * Math.min(abs(v), 3 * abs(way)); };
       const v0 = p === null || (a - p) * way <= 0 ? 0 : slope(p, b, row.in), v1 = n === null || (n - b) * way <= 0 ? 0 : slope(a, n, row.out), u = t * t, w = u * t;
       return a + way * (3 * u - 2 * w) + v0 * (w - 2 * u + t) + v1 * (w - u);
+    }
+    // What he has in his hands goes with the drawings, see amr.touches(). It also goes on where the picture of him changes at once.
+    function touching() {
+      if (!row?.drawn || data.reels[row.name]?.still) return null;
+      const { a, b, p, n } = row, sheet = sheetOf(a), its = inHand[sheet], at = body => body ? data.packs[sheet].indexOf(body) : -1, [i, k, before, after] = [a, b, p, n].map(at);
+      if (!its || i < 0 || k < 0) return null;
+      const now = {};
+      for (const [name, { moves }] of Object.entries(its)) now[name] = moves ? moves[i].map((v, c) => curve(before < 0 ? null : moves[before][c], v, moves[k][c], after < 0 ? null : moves[after][c], row.straight)) : [0, 0, 0, 1, 1, 0, 1];
+      return { of: its, much: row.much, things: now };
     }
     // How long he takes from where he is to the first drawing of a film: longer when it is far. And when it is very far, he bends only a
     // little way, see bends.
@@ -1017,8 +1057,10 @@
       leaves.ms = clamp(100 + far * .5 + turns * 55, 120, 260);
       const gives = data.ends?.[leaves.body] ?? .5;            // and the one he leaves, such as with his hands on his knees
       const wide = far > 170 || turns > 1.9;
-      leaves.far = most < .5 ? most : wide || gives < .5 ? .12 : null;
-      leaves.gives = Math.min(wide ? .15 : .3, gives);
+      // What was measured is the way from standing. From one drawn gesture to quite another one the new drawing isn't bent at all.
+      const other = data.bodies[leaves.body]?.firm && (far > 60 || turns > .8);
+      leaves.far = other ? 0 : most < .5 ? most : wide || gives < .5 ? .12 : null;
+      leaves.gives = Math.min(other ? .05 : wide ? .15 : .3, gives);
     }
     // Where on the way from one picture to the next the picture changes: half way. near: arms that are drawn towards the visitor are short, so
     // such a picture only bends that far, and the other one takes the rest of the way.
@@ -1402,7 +1444,8 @@
       if (want === now) { waiting = 0; return; }
       waiting += ms;
       if (!row?.drawn && stance.age < stance.ms * (quickly ? 1 : 1.6)) return;
-      const settled = side => { const a = arms[side], p = poses[a.pose], near = POCKETS[want] ? POCKETS[now] ? .5 : .16 : data.bodies[want].front ? .2 : .3; return abs(a.fore.x - p.fore - a.over) < near && abs(a.upper.x - p.upper) < near && abs(a.fore.v) < near * 15; };
+      // full with front: his hand is drawn on his trousers, and would pull at them.
+      const settled = side => { const a = arms[side], p = poses[a.pose], near = POCKETS[want] ? POCKETS[now] ? .5 : .16 : data.bodies[want].full && data.bodies[want].front ? .09 : data.bodies[want].front ? .2 : .3; return abs(a.fore.x - p.fore - a.over) < near && abs(a.upper.x - p.upper) < near && abs(a.fore.v) < near * 15; };
       if (first(want) ? waiting < 620 && !(data.bodies[want].arms.every(settled) && close(want)) : !first(now) && !flies && !data.bodies[now].firm && waiting < 80) return;
       // His arms come out of the picture with the hands they had in it, or already with the next ones if they are well on the way.
       for (const side of ['left', 'right']) if (inside(now, side) && !inside(want, side)) {
@@ -1805,6 +1848,8 @@
       get share() { return reel.name && data.reels[reel.name] ? Math.min(1, reel.t / data.reels[reel.name].at(-1)[1]) : 0; },
       arrived: () => settle(),
       get now() { return stance.now; },
+      get touches() { return touching(); },
+      get below() { return row?.drawn ? Math.max(deep[sheetOf(row.a)] || 0, deep[sheetOf(row.leaves?.body)] || 0) : deep[sheetOf(stance.now)] || 0; },
       // Does he show anything from this sheet, or will he before this movement is over?
       uses: sheet => [stance.now, stance.before, base.now, ...(stroll?.path || data.reels[flight?.name || reel.name] || []).map(([name]) => name)].some(name => name && sheetOf(name) === sheet) || ['left', 'right'].some(side => [arms[side].drawing, arms[side].next].some(name => name && data.arms[name].sheet === sheet)),
       // Straight to the pose, for visitors who switched motion off: he stands still and looks at them.
@@ -2118,7 +2163,7 @@
     canvas.style.cssText = `display:block;top:auto;width:${100 * view[2] / VIEW[2]}%;max-width:none;left:${-100 * aside / VIEW[2]}%;right:auto;height:auto;aspect-ratio:${view[2]}/${view[3]};pointer-events:none`;
     host.append(canvas);
     const amr = figure();
-    let home = 'rest', playing = '', run = 0, disposed = false, frame = 0, last = 0, cost = 0, slow = 0, sharp = 3, stepTimer, finishPlay, held = false, goOn, seen, size = 1, moveOn, must = false;
+    let home = 'rest', playing = '', run = 0, disposed = false, frame = 0, last = 0, cost = 0, slow = 0, sharp = 3, stepTimer, finishPlay, held = false, goOn, seen, size = 1, moveOn, touches, below = 0, must = false;
     const shown = new Promise(done => { seen = done; });
 
     function tick(now) {
@@ -2133,6 +2178,13 @@
         must = false;
         for (let left = Math.min(gap, 160); left > 0; left -= 8) amr.step(Math.min(8, left));
         moveOn?.(amr.gone);
+        touches?.(amr.touches);
+      }
+      if (below !== amr.below) {                          // in the same picture, so nothing is seen of it
+        below = amr.below;
+        view[3] = VIEW[3] + above + below;
+        canvas.style.aspectRatio = view[2] + '/' + view[3];
+        canvas.style.bottom = -100 * below / VIEW[3] + '%';
       }
       last = now;
       const high = Math.round(wide * view[3] / view[2]);
@@ -2294,6 +2346,7 @@
       follow: (name, at, ms) => { if (!quiet()) { amr.follow(name, at, ms); refresh(); } },
       // The page has moved him so far, and in this very picture he stays where he was: he climbs on a card and stands there.
       shift: (x, y) => { amr.shift(x, y); must = true; refresh(); },
+      touches: tell => { touches = tell; },
       place: part => { const at = amr.place(part), r = canvas.getBoundingClientRect(), scale = r.width / view[2]; return at && [r.left + (at[0] - view[0]) * scale, r.top + (at[1] - view[1]) * scale, scale]; },
       nudge: (what, much) => { if (!quiet()) { amr.move(what, much); refresh(); } },
       enlarge: times => { size = times; refresh(); },
@@ -2303,5 +2356,5 @@
     };
   }
 
-  window.AmrParts = Object.freeze({ load, has, ready, drawn, room, bring, mount, figure, read, unroll, VIEW, REST, EXTRAS: Object.keys(EXTRAS) });
+  window.AmrParts = Object.freeze({ load, has, ready, drawn, room, things, bring, mount, figure, read, unroll, VIEW, REST, EXTRAS: Object.keys(EXTRAS) });
 })();

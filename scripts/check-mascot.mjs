@@ -32,7 +32,7 @@ function mount(granted = true, reduced = false) {
     isSecureContext: true, orientation: 0, scrollY: 0, requestIdleCallback: (action) => action(),
     DeviceOrientationEvent: { requestPermission: async () => granted ? "granted" : "denied" },
     DeviceMotionEvent: { requestPermission: async () => "granted" },
-    AmrParts: { load: async () => true, bring: async () => [], has: () => true, ready: () => true, drawn: () => 0, room: () => null, mount: () => amr },
+    AmrParts: { load: async () => true, bring: async () => [], has: () => true, ready: () => true, drawn: () => 0, room: () => null, things: () => undefined, mount: () => amr },
     AmrMind: { watch: () => ({ welcome() {}, answer: () => true, busy: () => false, tips: () => false, stop() {} }) },
   });
   const element = () => Object.assign(new EventTarget(), {
@@ -53,6 +53,9 @@ function mount(granted = true, reduced = false) {
   const listeners = () => ["devicemotion", "deviceorientation"].map(type => getEventListeners(win, type).length);
   return { actor, tilt, listeners, connection, leans, sprite: win.AmrSprite };
 }
+
+// What he does with the things of the page, see Js/amr-props.js.
+function propsOf() { const window = {}; runInNewContext(read("Js/amr-props.js"), { window }); return window.AmrProps; }
 
 // What he answers in the chat, see Js/amr-answers.js.
 test("every answer in the chat has a button, a reaction and links that work", () => {
@@ -101,7 +104,7 @@ test("he talks as calmly as people do", () => {
 });
 
 test("nothing in the chat is generated or sent anywhere", () => {
-  for (const name of ["Js/mascot-assistant.js", "Js/amr-answers.js", "Js/amr-games.js"]) assert.doesNotMatch(read(name), /\bfetch\(|\bimport\(|XMLHttpRequest|\/api\/|getUserMedia|SpeechRecognition|<(?:textarea|input|form)\b/, name);
+  for (const name of ["Js/mascot-assistant.js", "Js/amr-answers.js", "Js/amr-games.js", "Js/amr-props.js"]) assert.doesNotMatch(read(name), /\bfetch\(|\bimport\(|XMLHttpRequest|\/api\/|getUserMedia|SpeechRecognition|<(?:textarea|input|form)\b/, name);
   assert.deepEqual(readdirSync(file("api")), ["db-keepalive.js", "outcomes.js", "visitor-region.js"]);
 });
 
@@ -222,7 +225,7 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   for (const [name, [sheet]] of Object.entries(written.films)) assert(weigh([`amr-${sheet}.webp`]) < (packs[`amr-${sheet}`][`${sheet}-1`].whole.scale > .3 ? 165000 : 95000), `The film "${name}" is too heavy`);
   assert(weigh(["amr.webp"]) < 12000, "The first picture on every page exceeds 12 kB");
   // Every page reads the first file, so the pictures of a new row belong in a pack of their own.
-  assert(gzipSync(read("Assets/amr-natural/parts.json")).length < 95000, "What every page reads about his pictures exceeds 95 kB");
+  assert(gzipSync(read("Assets/amr-natural/parts.json")).length < 98000, "What every page reads about his pictures exceeds 98 kB");
   for (const [name, list] of Object.entries(parts.packs)) {
     assert(sheets[name], "There is no sheet for the pack " + name);
     assert.deepEqual(Object.keys(packs[name]), list, `The pack ${name} has other pictures than parts.json says`);
@@ -240,24 +243,27 @@ test("his pictures are complete, fit their sheets and stay light", () => {
     // What carries him needs more room. It only comes in the corner of the page, where there is some over his head.
     const [, above, aside] = script.match(/above: (\d+), aside: (\d+)/).map(Number), film = sheet.startsWith("amr-"), right = left + width / scale, bottom = top + height / scale;
     // Around a drawing of a film there is an empty edge of up to 130 pixels. The ropes and the door are meant to go on beyond the picture.
-    assert(film ? left > -90 - aside - 130 && right < 1116 + aside + 130 && top > -12 - above - 130 && bottom < 1600 : ["air", "wind"].includes(sheet) ? left > -80 && right < 1100 && top > -above && bottom < 1420 : parts.one.includes(sheet) ? left > -80 && right < 1105 && top > 0 && bottom < (sheet === "carry" ? 1434 : 1500) : place([left, top]) && place([right, bottom]), name + " would be cut off");
+    // Only when he jumps down with the arrow he falls below his floor, and the picture grows for it.
+    assert(film ? left > -90 - aside - 130 && right < 1116 + aside + 130 && top > -12 - above - 130 && bottom < (sheet === "amr-461" ? 2000 : 1600) : ["air", "wind"].includes(sheet) ? left > -80 && right < 1100 && top > -above && bottom < 1420 : parts.one.includes(sheet) ? left > -80 && right < 1105 && top > 0 && bottom < (sheet === "carry" ? 1434 : 1500) : place([left, top]) && place([right, bottom]), name + " would be cut off");
   }
   for (const [name, { joints }] of Object.entries(arms)) assert(joints.length === 4 && joints.every(place), name + " needs a shoulder, an elbow, a wrist and a fingertip");
   for (const [name, { joints, whole, air }] of Object.entries(bodies)) {
-    const film = whole?.sheet.startsWith("amr-"), wide = whole?.sheet === "wind" || air, place = ([x, y]) => x > (film ? -190 : wide ? -80 : 0) && x < (film ? 1220 : wide ? 1100 : 1026) && y > (film || whole?.sheet === "wind" ? -200 : 0) && y < (film ? 1425 : 1420);
+    const film = whole?.sheet.startsWith("amr-"), wide = whole?.sheet === "wind" || air, place = ([x, y]) => x > (film ? -260 : wide ? -80 : 0) && x < (film ? 1260 : wide ? 1100 : 1026) && y > (film || whole?.sheet === "wind" ? -200 : 0) && y < (whole?.sheet === "amr-461" ? 1830 : film ? 1480 : 1420);
     for (const [limb, count] of [["spine", 2], ["armL", 4], ["armR", 4], ["legL", 4], ["legR", 4]]) assert(joints[limb]?.length === count && joints[limb].every(place), `${name} needs ${count} joints for ${limb}`);
   }
   for (const [name, face] of Object.entries(eyes)) assert(faces[face], `The eyes "${name}" need the face ${face}`);
   for (const [name, [face, much]] of Object.entries(mouths)) assert(faces[face] && much > 0 && much <= 1, `The mouth "${name}" needs the face ${face}`);
   for (const [name, row] of Object.entries(parts.reels)) {
-    assert(row.length > 4 && row.every(([body], i) => bodies[body].air && (!i || row[i][1] > row[i - 1][1])), `The pictures of ${name} are not in order`);
+    // A single drawing is a film as well, so that it doesn't tear on the way to it. It has to know how far it may be bent.
+    if (row.still) assert(row.length === 2 && parts.ends[row[0][0]] <= .5 && row.film, `${name} has no measure for its drawing`);
+    assert((row.still || row.length > 4) && row.every(([body], i) => bodies[body].air && (!i || row[i][1] > row[i - 1][1])), `The pictures of ${name} are not in order`);
   }
   // Every step takes its time and brings him forward, and from every end of the row he comes to a stand.
   for (const [name, [, size, ms, kind, bends, { from = 1, to = 8 } = {}]] of Object.entries(written.films)) {
     assert(size.length === 2 && ms.length === 8 && ms.every(time => time >= 40 && time < 2000) && ["film", "loop", "follow", "stills"].includes(kind) && from < to, `The film "${name}" is not complete`);
     assert(kind === "stills" || /^\d{18}$/.test(bends), `Nobody knows how far the drawings of "${name}" can be bent`);
   }
-  assert.deepEqual(Object.keys(parts.gaits).sort(), ["moonwalk-right", "run-left", "run-right", "sneak-left", "sneak-right", "walk-left", "walk-right"]);
+  assert.deepEqual(Object.keys(parts.gaits).sort(), ["carry-left", "carry-right", "line-left", "line-right", "moonwalk-right", "run-left", "run-right", "sneak-left", "sneak-right", "tow-right", "walk-left", "walk-right"]);
   for (const [name, { start, round, ends, film }] of Object.entries(parts.gaits)) {
     if (film) { assert(round.length === 8 && round.every(([body, time, far]) => bodies[body]?.air && time > 20 && far > 0), name + " needs a round of eight drawings"); continue; }
     assert(round.length === 8 && ends.length && ends.every(([after]) => after >= 0 && after < 8), name + " needs a round of eight pictures and an end");
@@ -350,7 +356,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
   await new Promise(setImmediate);
 
   assert.equal(Object.keys(written.reactions).length, 148);
-  assert.equal(Object.keys(parts.reactions).length, 345);
+  assert.equal(Object.keys(parts.reactions).length, 499);
   const used = new Set();
   for (const [name, { steps, still = 0, end, loop, drawn: film }] of Object.entries(parts.reactions)) {
     assert(ready(name), name + " waits for a picture that never comes");
@@ -542,7 +548,7 @@ test("the site only asks for reactions he knows", () => {
   const { TOPICS, MEANINGS, ROLES, AFTER, PLAIN, FLIGHTS, TURNED, ASIDE, HOST, PASTIMES, CALM, FACES } = visitor().mind;
   ask(Object.values(TOPICS).flatMap(({ stays, press }) => [stays, press]), MEANINGS.map(([, names]) => names), PLAIN, FLIGHTS, CALM, [ROLES, AFTER, TURNED, ASIDE, HOST].map(Object.values), Object.values(PASTIMES).flat().flatMap(([, names]) => names).filter(name => name !== "leans"));
   // Sides, places, times, faces and a game are no reactions.
-  const others = new Set([..."left right walk board door up down head moonwalk stands ball".split(" "), ...Object.keys(PASTIMES), ...FACES]);
+  const others = new Set([..."left right walk board door up down head moonwalk stands ball works waits knob".split(" "), ...Object.keys(PASTIMES), ...FACES]);
   // In the rest of that file they stand in lists such as ['cheer', 'jump'], or after a time or a question mark.
   const rest = mind.slice(mind.indexOf("function watch(host"));
   for (const [, names] of rest.matchAll(/\[((?:'[a-z][a-z>*\d-]*'(?:, )?)+)\]/g)) for (const [, name] of names.matchAll(WORDS)) if (!name.endsWith("-")) ask(name);
@@ -563,6 +569,23 @@ test("the site only asks for reactions he knows", () => {
     assert(files.includes(name), "Nobody asks for " + name);
     for (const one of Object.keys(parts.reactions)) if (way.test(one)) asked.add(one);
   }
+  // What he does with the things of the page, see Js/amr-props.js. Whatever he does at a button, he knows how, and a film says where it is.
+  const { LOOKS, BARE, HIS, WAITS, PRESS, PRESSES, VISITS, LOOKS_AT } = propsOf(), withThings = new Set(Object.values(written.films).flatMap(([sheet], i) => natural("amr-" + sheet + ".json").things ? [Object.keys(written.films)[i]] : []));
+  const atThings = [...WAITS, ...PRESS].flatMap(([, names]) => names).concat(PRESSES, VISITS, LOOKS_AT).flatMap(partsOf), filmOf = name => name.replace(/-[1-8]$/, "");
+  assert.deepEqual([...atThings, ...Object.keys(LOOKS), ...BARE, ...Object.keys(HIS)].filter(name => !withThings.has(filmOf(name))), [], "The page has nothing to do with these movements");
+  assert.deepEqual([...atThings].filter(name => !parts.reactions[name]), [], "He doesn't know these movements");
+  for (const name of atThings) asked.add(name);
+  // Whatever looks like a movement in these files is one, wherever it stands.
+  const known = name => parts.reactions[name] || parts.sheets[name] || parts.reels[name] || parts.reactions[name + "-1"] || parts.reactions[name + "-left"] || parts.reactions[name + "-right"];
+  for (const path of ["Js/amr-mind.js", "Js/amr-props.js", "Js/amr-answers.js", "Js/mascot-assistant.js"]) for (const [, words] of read(path).replace(/^\s*\/\/.*$/gm, "").matchAll(/'([a-z][a-z>*\d-]*)'/g)) for (const name of partsOf(words)) {
+    if (name.split("-").length > 2 && !name.endsWith("-") && !/^(?:amr|aria|ask|visually)-/.test(name)) assert(known(name), `${path} asks for "${name}", which doesn't exist`);
+  }
+  for (const look of new Set(Object.values(LOOKS))) assert(!look || read("Css/ask-amr.css").includes(".amr-prop-" + look), "Css/ask-amr.css doesn't say how his " + look + " looks");
+  for (const [name, way] of [["'one-sign-for-each-topic-'", /^one-sign-for-each-topic-/], ["'makes-room-to-the-' +", /^makes-room-to-the-/]]) {
+    assert(files.includes(name), "Nobody asks for " + name);
+    for (const one of Object.keys(parts.reactions)) if (way.test(one)) asked.add(one);
+  }
+  for (const [name, [, , , , , { gait } = {}]] of Object.entries(written.films)) if (gait) asked.add(name);
   const silent = Object.keys(parts.reactions).filter(name => !asked.has(name) && !asked.has(name.replace(/-back$/, "")) && !["rest", "beside"].includes(name));
   assert.deepEqual(silent, [], "Nobody ever sees these reactions");
 });
@@ -1008,6 +1031,30 @@ test("he pushes and pulls while something is dragged", async () => {
   assert.deepEqual(played(), ["rest"]);
 });
 
+test("he holds a button down for as long as the visitor does", async () => {
+  // Beside this link there is room for him.
+  let feet = [939, 690];
+  const stage = (name, thing) => thing ? { el: thing, x: 200, y: 690, size: 1, fixed: false } : null, nothing = () => {};
+  const props = { stage, stand: () => feet, about: nothing, show: nothing, clear: nothing, reach: () => [200, 830], waits: () => [], press: () => [], inRow: () => false, VISITS: [], LOOKS_AT: [], LOOKS: {}, film: "" };
+  const { pass, played, world, control, amr, tell } = visitor({ films: true, tools: { watch: () => props } });
+  const link = control("Read the book");
+  const point = (type, target) => target.dispatchEvent(Object.defineProperties(Object.assign(new Event(type), { clientX: 140, clientY: 620, isPrimary: true, button: 0, buttons: 1, pointerType: "mouse" }), { target: { value: link } }));
+  await pass(9000);
+  point("pointermove", world.document);
+  await pass(5000);
+  assert(tell(["polishes-the-button"], undefined, link), "He goes there to polish it");
+  await pass(1500);
+  feet = [200, 690];
+  amr.flights.length = 0;
+  point("pointerdown", world.document);
+  await pass(1400);
+  assert.deepEqual([amr.flights.at(-1), amr.follows.at(-1), amr.held], [["holds-it-down", 0], ["holds-it-down", 1], "holds-it-down"], "He braces on it, and nothing lets him go");
+  played();
+  point("pointerup", world.window);
+  await pass(700);
+  assert(played().includes("springs-back-up"), "And comes up with it again");
+});
+
 test("with the drawn movements there he does the same things in whole films", async () => {
   const { pass, scroll, press, played, control, amr } = visitor({ height: 30000, films: true });
   await pass(9000);
@@ -1151,7 +1198,7 @@ test("nobody has to wait for his answer", async () => {
 
 // A visitor on a page without a browser. The test turns the clock with pass(), and a stand-in for Amr writes down what he is asked for.
 // films: whether the movements that were drawn as a whole are there already. On a slow connection they come later, and he does what he did before.
-function visitor({ path = "/", height = 9000, rtl = false, films = false, store = { session: {}, local: {} } } = {}) {
+function visitor({ path = "/", height = 9000, rtl = false, films = false, tools, store = { session: {}, local: {} } } = {}) {
   let time = 1000, serial = 0, timers = [], log = [], end = null;
   const setTimer = (action, ms = 0) => { timers.push({ id: ++serial, at: time + ms, action }); return serial; };
   const clearTimer = (id) => { timers = timers.filter(timer => timer.id !== id); };
@@ -1172,7 +1219,7 @@ function visitor({ path = "/", height = 9000, rtl = false, films = false, store 
     return count;
   }
   const amr = {
-    playing: "", awake: true, swings: undefined, swing(angle) { amr.swings = angle; }, flights: [], fly(name, at, ms) { if (name) amr.flights.push(ms ? [name, at, ms] : [name, at]); }, follows: [], follow(name, to) { amr.follows.push([name, to]); },
+    playing: "", awake: true, swings: undefined, swing(angle) { amr.swings = angle; }, flights: [], fly(name, at, ms) { amr.held = name; if (name) amr.flights.push(ms ? [name, at, ms] : [name, at]); }, follows: [], follow(name, to) { amr.follows.push([name, to]); },
     place: () => null, partAt: () => "", shift() {}, css: 1, walks: () => false, glanceAway() {}, look() {}, ride() {}, point() {}, hold() {}, enlarge() {},
     nudge: (what) => log.push("~" + what),
     play(name, rounds) {
@@ -1198,17 +1245,17 @@ function visitor({ path = "/", height = 9000, rtl = false, films = false, store 
   });
   const keeper = (kept) => ({ getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; } });
   const drawn = (name) => parts.reactions[name]?.drawn || (parts.reels[name]?.film ? .25 : 0), figure = { getBoundingClientRect: () => { const { left, top, width, height } = host.getBoundingClientRect(); return { left: left - 10, right: left + width + 10, width: width + 20, top, bottom: top + height, height }; } };
-  const win = Object.assign(new EventTarget(), { AmrParts: { bring: async () => [], has: (name) => !!parts.reactions[name], ready: (name) => films || !drawn(name), drawn, room: () => null }, sessionStorage: keeper(store.session), localStorage: keeper(store.local) });
+  const win = Object.assign(new EventTarget(), { AmrParts: { bring: async () => [], has: (name) => !!parts.reactions[name], ready: (name) => films || !drawn(name), drawn, room: () => null, things: (name) => written.films[name.replace(/-back$|-[1-8]$/, "")]?.[0] > 415 || undefined }, sessionStorage: keeper(store.session), localStorage: keeper(store.local) });
   const doc = Object.assign(new EventTarget(), {
     documentElement: Object.assign(root(), { scrollHeight: height, dir: rtl ? "rtl" : "" }), body: { append() {} }, hidden: false, activeElement: null, elementFromPoint: () => host, elementsFromPoint: () => [host],
     querySelectorAll: () => [], getSelection: () => null, createElement: () => ({}),
   });
-  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame: (action) => setTimer(action, 16), getComputedStyle: () => ({ right: rtl ? "900px" : "22px", bottom: "108px" }), AbortController });
+  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, navigator: {}, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame: (action) => setTimer(action, 16), getComputedStyle: () => ({ right: rtl ? "900px" : "22px", bottom: "108px" }), AbortController });
   Object.assign(world, { host, free: true });
   // A day in June, at noon: on New Year's Eve and the day after he has a celebration of his own.
   runInContext("Date = class extends Date { constructor(...at) { super(...(at.length ? at : [2026, 5, 15, 12])); } }", world);
   runInContext(mind, world);
-  const watching = win.AmrMind.watch(host, amr, { free: () => world.free, load() {}, lean() {} });
+  const watching = win.AmrMind.watch(host, amr, { free: () => world.free, load() {}, lean() {}, ...tools && { props: async () => tools } });
   // Sixty times a second, at so many screens per second.
   async function scroll(speed, ms, fresh = true) {
     if (fresh) await pass(300);

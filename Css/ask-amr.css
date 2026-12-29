@@ -58,7 +58,7 @@
   translate: min(var(--amr-shift, 0px), 100vw - 100px) max(var(--amr-lift, 0px), 206px - 100vh);
   transform-origin: 0 var(--amr-seat, 100%);
 }
-.amr-hops { --amr-hop: .36s }
+.amr-hops { --amr-hop: var(--amr-hop-ms, .36s) }
 .amr-gathers { --amr-wait: .1s }
 .amr-carried, .amr-carried * { cursor: grabbing }
 .amr-carried .amr-caption { opacity: 0 }
@@ -142,9 +142,52 @@ body:has(> .amr-pinned) { overflow-x: clip }
   height: 100%;
   aspect-ratio: 1206/1446;
   translate: calc(-50% + var(--amr-walk, 0px));
-  transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), left .22s ease-out, opacity .25s;
+  scale: var(--amr-size, 1);
+  transform-origin: 50% 98.06%;
+  transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), scale var(--amr-hop, .2s) ease-out, left .22s ease-out, opacity .25s;
   pointer-events: none;
 }
+/* At a button of the page he is as large as the button needs him to be, and his feet stay where they are. Who clicks there means the button. */
+.amr-launcher:is(.amr-works, .amr-passes) { pointer-events: none }
+.amr-works .amr-caption { opacity: 0; pointer-events: none }
+/* What he brings with him, see LOOKS in Js/amr-props.js. --u is one pixel of his pictures. */
+.amr-figure > .amr-prop {
+  inset: auto;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--amr-accent) 34%, var(--amr-card));
+  border-radius: calc(70 * var(--u));
+  background: var(--amr-surface);
+  color: var(--amr-accent);
+  font: 700 calc(210 * var(--u))/1 var(--amr-font);
+  overflow: hidden;
+}
+.amr-prop svg { width: 56%; height: 56%; }
+.amr-figure > .amr-prop-round { border-radius: 50% }
+.amr-figure > .amr-prop-icon { border-radius: calc(120 * var(--u)); background: var(--amr-accent); border-color: transparent; color: var(--amr-inverse) }
+.amr-figure > .amr-prop-dot { background: #ffc450; border: 0 }
+.amr-figure > .amr-prop-globe { background: radial-gradient(circle at 34% 30%, #fff6 0 12%, #0000 13%), conic-gradient(from 20deg, #1f7a5c 0 12%, #2f8fbf 0 34%, #1f7a5c 0 47%, #2f8fbf 0 70%, #1f7a5c 0 82%, #2f8fbf 0); border: 0 }
+.amr-figure > .amr-prop-line { border: 0; border-radius: 9px; background: linear-gradient(#ffc450 0 0) 50% 50% / 100% max(2px, 34%) no-repeat }
+.amr-figure > .amr-prop-arrow { border: 0; background: none; font-size: calc(300 * var(--u)) }
+.amr-figure > .amr-prop-arrow::before { content: '↗' }
+.amr-figure > .amr-prop-plate { border-radius: calc(40 * var(--u)); background: linear-gradient(#ffc450, #e0a02a); border: 0 }
+.amr-figure > :is(.amr-prop-sheet, .amr-prop-note) { border-radius: 2px; border-color: #72a088; background: linear-gradient(#1f5c48 0 0) 10% 9% / 46% 5% no-repeat, repeating-linear-gradient(#0000 0 4px, #78a08c66 4px 5px) 0 100% / 100% 74% no-repeat #fdf3df }
+.amr-figure > .amr-prop-chip { border-radius: calc(60 * var(--u)); font-size: calc(138 * var(--u)); white-space: nowrap }
+.amr-figure > .amr-prop-row { border-radius: calc(40 * var(--u)); background: linear-gradient(90deg, #0000 26%, color-mix(in srgb, var(--amr-accent) 40%, #0000) 0 88%, #0000 0) 0 50% / 100% 3px no-repeat, radial-gradient(circle, var(--amr-accent) 0 58%, #0000 60%) 7% 50% / 6px 6px no-repeat var(--amr-surface) }
+.amr-figure > .amr-prop-spine { border: 0; border-radius: 1px; background: linear-gradient(#ffc450 0 0) 50% 20% / 100% 12% no-repeat #1f5c48 }
+.amr-figure > .amr-prop-cover { border-radius: 2px 4px 4px 2px; border: 0; background: linear-gradient(90deg, #0003 0 6%, #0000 0), linear-gradient(#ffc450 0 0) 60% 24% / 52% 5% no-repeat, linear-gradient(#fdf3df 0 0) 60% 34% / 38% 3% no-repeat #1f5c48 }
+.amr-figure > .amr-prop-gap { border: 2px dashed var(--amr-accent); background: none }
+.amr-figure > .amr-prop-bar { border-radius: calc(90 * var(--u)); border: 0; background: linear-gradient(#ffd98a, #ffc450 40%, #e9a92f) }
+.amr-figure > .amr-prop-strip { border-radius: calc(50 * var(--u)); background: repeating-linear-gradient(90deg, #0000 0 calc(230 * var(--u)), color-mix(in srgb, var(--amr-accent) 34%, #0000) 0 calc(244 * var(--u))) var(--amr-surface) }
+.amr-figure > .amr-prop-ring { background: conic-gradient(#ffc450 0 72%, #0000 0); border: 0; mask: radial-gradient(circle, #0000 0 56%, #000 58%); animation: amr-turns .9s linear infinite }
+.amr-figure > .amr-prop-box { border-radius: calc(30 * var(--u)); background: linear-gradient(#e9a92f 0 0) 50% 0 / 100% 14% no-repeat #ffc450; border: 0 }
+.amr-figure > :is(.amr-prop-curtain, .amr-prop-blind) { border: 0; border-radius: 2px; background: repeating-linear-gradient(90deg, #17604a 0 5px, #1f7a5c 0 10px) }
+.amr-figure > .amr-prop-blind { background: repeating-linear-gradient(#1f7a5c 0 6px, #17604a 0 8px); border-bottom: 3px solid #ffc450 }
+.amr-figure > .amr-prop-bubble { border-radius: calc(66 * var(--u)); background: linear-gradient(var(--amr-accent) 0 0) 50% 36% / 72% 2px no-repeat, linear-gradient(var(--amr-accent) 0 0) 32% 64% / 46% 2px no-repeat var(--amr-surface); padding: 2px calc(24 * var(--u)); font: 600 calc(31 * var(--u))/1.2 var(--amr-font); text-align: center }
+.amr-figure > .amr-prop-bubble:not(:empty) { background: var(--amr-surface) }
+.amr-figure > .amr-prop-pile { border-radius: 2px; background: repeating-linear-gradient(#fdf3df 0 3px, #72a088 0 4px); border-color: #72a088 }
+@keyframes amr-turns { to { transform: rotate(1turn) } }
 /* On the first page of a visit he is still outside, and walks in. */
 .amr-outside .amr-figure { opacity: 0 }
 .amr-figure::before { content: ''; position: absolute; inset: -12% 10% 40%; background: radial-gradient(closest-side, var(--amr-glow), transparent) }
@@ -403,7 +446,7 @@ body:has(> .amr-pinned) { overflow-x: clip }
   .amr-caption { padding: 4px 9px; font-size: 12px }
   /* Once the visitor is reading, he steps back into the corner so he covers less of the page. */
   .amr-launcher { transition: transform .35s cubic-bezier(.2, .8, .3, 1), translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1) }
-  .amr-aside.amr-launcher:not(:focus-visible, .amr-plays) { transform: translateY(28px) scale(.74) }
+  .amr-aside.amr-launcher:not(:focus-visible, .amr-plays, .amr-works) { transform: translateY(28px) scale(.74) }
   .amr-aside.amr-launcher:not(:focus-visible, .amr-plays) .amr-caption { opacity: 0; pointer-events: none }
 }
 @media (prefers-reduced-motion: reduce) { .amr-launcher, .amr-figure, .amr-caption { transition: none } }

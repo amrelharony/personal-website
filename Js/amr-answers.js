@@ -26,7 +26,7 @@ window.AmrAnswers = (() => {
       links: [['See my career', '/#secJourney']],
     },
     career: {
-      ask: 'What was your path into banking and tech?', pose: 'proud',
+      ask: 'What was your path into banking and tech?', pose: ['puts-up-a-flag', 'proud'],
       answer: 'I studied international economics and served as a technology officer in the Egyptian Armed Forces.\nAt **Banque Misr** I’ve worked in business banking, SME credit, project management and data analysis. Today I help the data analytics teams deliver.',
       links: [['See every step', '/#secJourney']],
     },
@@ -53,7 +53,7 @@ window.AmrAnswers = (() => {
       links: [['See all four books', '/books']],
     },
     first: {
-      ask: 'What is The Bilingual Executive about?', pose: 'read',
+      ask: 'What is The Bilingual Executive about?', pose: ['takes-a-book-from-the-shelf', 'read'],
       answer: 'It’s set in Meridian Trust, a fictional bank. You follow a loan application through the teams, data and approvals that decide its fate, and see **what makes customers wait**.\nThe reading guide covers all 10 chapters, and there’s a free 21-page summary.',
       links: [['Open the reading guide', books.first], ['Free summary (PDF)', 'https://bilingualexecutive.amrelharony.com/assets/book_summary.pdf']],
     },
