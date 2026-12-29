@@ -33,3 +33,21 @@ in the database, but nothing on the site calls them.
 
 The site no longer reads `OPENCLAW_URL`, `OPENCLAW_API_KEY` and `OPENCLAW_MODEL`, so they can go from the Vercel project.
 `SUPABASE_URL`, `SUPABASE_KEY` and `CRON_SECRET` must stay, `api/db-keepalive.js` needs them.
+
+## The intro on the homepage
+
+Cairo in cut paper, seen through the arch of the portrait. It has four versions (morning, midday, dusk, night), uses the
+hour and the weather in Cairo, and ends with the arch, the name and the photo exactly where they stand on the page.
+
+| File | What it does |
+| --- | --- |
+| `_index.html`, `#introOverlay` | When it plays. `data-plays="first-visit"`: by itself, once for a new visitor. `data-plays="button"`: only with Play intro in the footer. |
+| `Js/intro.js` | Starts it, ends it with any key, tap or scroll, and shows a simpler version without 3D. |
+| `Js/intro-3d.js` | The film: `TIMES`, the camera and the four stories. |
+| `Js/intro-cairo.js` | The paper city, its colours for each hour, and the weather. |
+| `Css/style.css`, "THE INTRO" | The colours of the sky and the greeting, because they show before the scripts arrive. |
+
+- It is built on `createScene` from `Js/hero-scene-3d.js`. Whatever moves in the 3D portrait moves in the intro too.
+- To see one: `intro dusk storm` in the terminal of the site, or `_intro.play({ hour: 'dusk', weather: 'storm' })` in the console.
+- To see the first visit again, delete `amr_intro_seen` from `localStorage`.
+- With reduced motion it never starts by itself, and Play intro shows a single picture.

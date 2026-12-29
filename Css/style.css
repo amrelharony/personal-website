@@ -155,38 +155,64 @@ body {
   height: 14px
 }
 
-/* DATA INTRO OVERLAY */
+/* THE INTRO. Js/intro.js fills it. The sky and the greeting show before anything has loaded. */
 #introOverlay {
+  --sky-1: #7cc7ba; --sky-2: #a9dacb; --sky-3: #d9ecdb; --sky-4: #f6f0d6; --say: #0d3a3d;
   position: fixed;
   inset: 0;
-  z-index: 10001;
-  background: var(--bg);
+  z-index: 100010;
   display: none;
   overflow: hidden;
-  transition: background .6s
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  background: linear-gradient(var(--sky-1), var(--sky-2) 35%, var(--sky-3) 62%, var(--sky-4) 85%);
 }
-
-#introOverlay.active {
-  display: block
+#introOverlay[data-hour=morning] { --sky-1: #b4ded2; --sky-2: #d5e8d4; --sky-3: #f3ebc9; --sky-4: #fde3ae; --say: #102f35 }
+#introOverlay[data-hour=dusk] { --sky-1: #1b565e; --sky-2: #5f8379; --sky-3: #e3a267; --sky-4: #fbd08a; --say: #fffaf0 }
+#introOverlay[data-hour=night] { --sky-1: #081a20; --sky-2: #0f3037; --sky-3: #1b4a52; --sky-4: #2f6d74; --say: #f7f4eb }
+#introOverlay.active { display: block }
+#introOverlay.filming { background: none }
+#introOverlay canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0 }
+#introOverlay.filming canvas { opacity: 1 }
+#introOverlay.closing { opacity: 0 !important; transition: opacity .25s }
+/* Should the script never arrive, the page still does. */
+#introOverlay.waiting { animation: intro-gives-up 0s 4s forwards }
+.intro-say {
+  position: absolute;
+  inset: 13% 6% auto;
+  margin: 0;
+  color: var(--say);
+  text-align: center;
+  font: 400 clamp(38px, 6.4vw, 92px)/1.04 Georgia, "Times New Roman", serif;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  animation: intro-says .7s .1s cubic-bezier(.2, .8, .3, 1) backwards;
 }
-
-#introOverlay svg {
-  width: 100%;
-  height: 100%;
-  display: block
+#introOverlay[data-hour=morning] .intro-say em, #introOverlay[data-hour=midday] .intro-say em { color: #006b61 }
+#introOverlay[data-hour=dusk] .intro-say em, #introOverlay[data-hour=night] .intro-say em { color: #ffd98a }
+.intro-say small { display: block; margin-top: .9em; font: 600 clamp(14px, 1.2vw, 17px)/1.4 Inter, system-ui, sans-serif; letter-spacing: 0 }
+.intro-name { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 0 0 }
+.intro-skip {
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #d8e0da;
+  border-radius: 9px;
+  background: #fffffff2;
+  color: #102f35;
+  font: 600 14px/1.25 Inter, system-ui, sans-serif;
+  cursor: pointer;
 }
-
-@media print {
-  #introOverlay {
-    display: none !important
-  }
-}
-
-@media(prefers-reduced-motion:reduce) {
-  #introOverlay {
-    display: none !important
-  }
-}
+@keyframes intro-says { from { opacity: 0; transform: translateY(18px) } }
+@keyframes intro-appears { from { opacity: 0 } }
+@keyframes intro-gives-up { to { visibility: hidden } }
+@media (max-height: 520px) { .intro-say { top: 9% } }
+@media (prefers-reduced-motion: no-preference) { #introOverlay.asked { animation: intro-appears .25s } .intro-say small { animation: intro-appears .5s } }
+@media (prefers-reduced-motion: reduce) { .intro-say { animation: none } }
+@media print { #introOverlay { display: none !important } }
 
 #bgC {
   position: fixed;

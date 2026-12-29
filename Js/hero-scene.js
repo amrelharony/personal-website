@@ -15,6 +15,7 @@ const alone = () => small.matches || touch.matches;
 const lively = () => alone() && !document.documentElement.classList.contains('amr-still');
 const REST = 5000; // Drifting stops this long after the last interaction.
 let live = null, starting = false, wanted = false, gaveUp = false;
+let covered = !!document.querySelector('#introOverlay.active'); // The intro draws the same things and ends on the still.
 
 const theme = () => document.documentElement.dataset.amrTheme === 'dark' ? 'dark' : 'light';
 
@@ -23,7 +24,7 @@ const capable = () => !gaveUp && comfortable(tired);
 
 async function start() {
   wanted = true;
-  if (live || starting || !capable()) return;
+  if (live || starting || covered || !capable()) return;
   starting = true;
   let scene;
   try {
@@ -32,7 +33,7 @@ async function start() {
     const { createScene } = await import('./hero-scene-3d.js');
     scene = await createScene(canvas, { compact, theme: theme(), kind: host.dataset.kind, mirror: document.dir === 'rtl' });
     // Preferences or the layout may have changed during the download.
-    if (!wanted || calm.matches || compact !== small.matches) scene.dispose();
+    if (!wanted || covered || calm.matches || compact !== small.matches) scene.dispose();
     else live = run(scene, canvas, compact);
   } catch (error) {
     gaveUp = true;
@@ -157,6 +158,11 @@ if (host) {
   calm.addEventListener('change', () => calm.matches ? stop() : start());
   small.addEventListener('change', () => { stop(); start(); });
   addEventListener('amr:still', () => { if (!alone()) return; stop(); if (lively()) start(); });
+  addEventListener('amr:intro', e => {
+    const again = wanted;
+    covered = e.detail.playing;
+    if (covered) { stop(); wanted = again; } else if (again) start();
+  });
   // Wait for the page itself, then for a quiet moment with the hero on screen.
   const soon = () => new IntersectionObserver((entries, seen) => {
     if (!entries.some(e => e.isIntersecting)) return;
