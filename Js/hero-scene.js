@@ -2,8 +2,7 @@
 // and on /mentoring and /ar from the plain photo.
 // The still stays for reduced motion, data saving, weak devices and browsers
 // without hardware WebGL, and nothing else is downloaded for them.
-// With a mouse the scene starts when it reaches the portrait. Phones and tablets
-// have nothing to hover with, so there it starts by itself and keeps moving.
+// Mouse, touch and keyboard all wait for an interaction with the portrait.
 import { calm, comfortable, exhausted, strained } from './webgl-ready.js';
 
 const host = document.querySelector('.hero-scene');
@@ -155,9 +154,10 @@ function run(scene, canvas, compact) {
 }
 
 if (host) {
-  calm.addEventListener('change', () => calm.matches ? stop() : start());
-  small.addEventListener('change', () => { stop(); start(); });
-  addEventListener('amr:still', () => { if (!alone()) return; stop(); if (lively()) start(); });
+  let requested = false;
+  calm.addEventListener('change', () => { if (calm.matches) stop(); else if (requested) start(); });
+  small.addEventListener('change', () => { stop(); if (requested) start(); });
+  addEventListener('amr:still', () => { if (!alone()) return; stop(); if (requested && lively()) start(); });
   addEventListener('amr:intro', e => {
     const again = wanted;
     covered = e.detail.playing;
@@ -174,10 +174,10 @@ if (host) {
     if (!entries.some(e => e.isIntersecting)) return;
     seen.disconnect();
     const begin = () => (window.requestIdleCallback || (fn => setTimeout(fn, 300)))(start, { timeout: 2500 });
-    if (lively()) return begin();
     // Keep a still cover or portrait until the reader interacts.
     const target = portrait;
     const interested = () => {
+      requested = true;
       target.removeEventListener('pointerenter', interested);
       target.removeEventListener('focusin', interested);
       target.removeEventListener('pointerdown', interested);

@@ -27,7 +27,7 @@ export function whenNear(figure, start, asks) {
       figure.hidden = true;
       console.warn('3D scene unavailable, the page still works.', error);
     });
-  }, { rootMargin: '600px' }).observe(figure);
+  }, { rootMargin: document.getElementById('introOverlay') ? '0px' : '600px' }).observe(figure);
 }
 
 export function hostScene(figure, view, canvas, scene, enter) {

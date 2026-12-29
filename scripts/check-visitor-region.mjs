@@ -53,7 +53,7 @@ const tilt = source.slice(source.indexOf('let pageTilt='), source.indexOf('funct
 const contact = source.slice(source.indexOf('let contactRevealed='), source.indexOf('function flashSection'));
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
-function page({ mobile = true, query = '', lookup = () => region(cairo) } = {}) {
+function page({ privacy = {}, mobile = true, query = '', lookup = () => region(cairo) } = {}) {
   const listeners = new Map(), calls = [], visits = [];
   function emit(type, event) { for (const listener of listeners.get(type) || []) listener(event); }
   const window = {
@@ -69,9 +69,9 @@ function page({ mobile = true, query = '', lookup = () => region(cairo) } = {}) 
   let time = 10000;
   runInNewContext(tilt + contact, {
     window, gy: {}, oG() {}, removeEventListener() {}, isMobile: mobile, params: new URLSearchParams(query),
-    document: { getElementById: id => nodes[id] ??= { style: {}, classList: { add() {}, remove() {} },
+    document: { referrer: 'https://example.org/?secret=never', getElementById: id => nodes[id] ??= { style: {}, classList: { add() {}, remove() {} },
       innerHTML: 'Shake twice', querySelectorAll: () => [] } },
-    D: false, reducedMotion: true, navigator: {}, screen: {}, location: new URL(url),
+    D: false, reducedMotion: true, navigator: privacy, screen: {}, location: new URL(url + '?token=private#sensitive'),
     sessionStorage: { getItem() {}, setItem() {} }, Date: { now: () => time += 150 }, setTimeout() {},
     _fetchT: async (...args) => { calls.push(args); return lookup(); }
   });
@@ -90,6 +90,7 @@ test('Existing visit and guestbook use coarse data. Contact gestures respect opt
   assert.equal(p.calls[0][1].credentials, 'omit');
   assert.deepEqual({ ...p.window._visitorLoc }, { lat: 30, lng: 31 });
   assert.equal(p.visits.length, 1);
+  assert.doesNotMatch(JSON.stringify(p.visits[0]), /page_url|referrer|private|sensitive|secret|screen_/);
   const { lat, lng, city, country } = p.visits[0];
   assert.deepEqual({ lat, lng, city, country }, { lat: 30, lng: 31, city: 'Cairo', country: 'Egypt' });
   assert.equal(p.listening(), 0);
@@ -126,4 +127,19 @@ test('Failed lookup, late reply after opt-out, desktop and shared contact stay q
   assert.equal(desktop.listening(), 0);
   assert.equal(desktop.nodes.deskHint.style.display, 'block');
   assert.equal(shared.calls.length, 0);
+});
+
+test('Optional reporting respects privacy signals before lookup and again after a late response', async () => {
+  for (const privacy of [{ globalPrivacyControl: true }, { doNotTrack: '1' }, { webdriver: true }]) {
+    const p = page({ privacy });
+    await settle();
+    assert.deepEqual(p.calls, []);
+    assert.deepEqual(p.visits, []);
+    assert.equal(p.window._visitorLoc, undefined);
+  }
+  const late = page();
+  late.window.doNotTrack = '1';
+  await settle();
+  assert.deepEqual(late.visits, []);
+  assert.equal(late.window._visitorLoc, undefined);
 });

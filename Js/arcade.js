@@ -809,7 +809,7 @@ function startSnake(){
   function getArcadePlayerName() { try { return localStorage.getItem('arcade_player_name') || null; } catch(e) { return null; } }
 
   function promptArcadePlayerName() {
-    const name = prompt('Enter your name for the global leaderboard:');
+    const name = prompt('Choose a public name to post your score. This uses your account or creates an anonymous one. Cancel to skip the leaderboard.');
     if (name && name.trim()) {
       const clean = name.trim().substring(0, 20);
       try { localStorage.setItem('arcade_player_name', clean); } catch(e) {}
@@ -824,11 +824,17 @@ function startSnake(){
     if (!name) {
       await new Promise(r => setTimeout(r, 600));
       name = promptArcadePlayerName();
+    } else if (!confirm('Post this score as ' + name + '? This uses your account or creates an anonymous one. Cancel to skip the leaderboard.')) {
+      return;
     }
     if (!name) return;
     try {
-      var uid = window.AuthManager ? await window.AuthManager.getUid() : null;
-      await window._sb.from('arcade_scores').insert({ player_name: name, game_id: gameId, score, user_id: uid });
+      const uid = await window.AuthManager?.getUid();
+      if (!uid) return;
+      const {error} = await window._sb.from('arcade_scores').insert({ player_name: name, game_id: gameId, score, user_id: uid });
+      if (error) throw error;
+      window._meshRecordScore?.(gameId, name, score);
+      await window._game?.syncLeaderboard();
     } catch (e) { console.warn('Supabase score submit failed:', e); }
   }
 
@@ -854,9 +860,7 @@ function startSnake(){
     addXP(Math.max(0, Math.floor(score / 50) + 5));
     submitScoreToSupabase(gameId, score);
     if (window._lake && window._lake.isReady) window._lake.recordScore(gameId, score, getArcadePlayerName() || 'Anon');
-    if (window._meshRecordScore) window._meshRecordScore(gameId, getArcadePlayerName() || 'Anon', score);
     if (window._mpSetGame) window._mpSetGame({ game: gameId, score, status: 'finished' });
-    if (window._game) window._game.syncLeaderboard();
   }
   window.recordScore = recordScore;
 

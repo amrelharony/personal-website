@@ -10,3 +10,21 @@
 [data-invitation] [data-compose] { margin:1rem 0 }
 [data-invitation] [role=status] { font-size:.95rem }
 #invite { scroll-margin-block-start:6rem }
+[data-invitation] [data-topic-choice] {
+  display:block;
+  width:100%;
+  min-height:48px;
+  border:1px solid var(--muted);
+  background:var(--paper);
+  color:var(--ink);
+  padding:.6rem;
+  border-radius:.5rem;
+  margin:.35rem 0 1.1rem;
+  font:inherit;
+  text-overflow:ellipsis;
+  scroll-margin-block:7rem;
+}
+[data-invitation] .brief > div { min-width:0 }
+[data-invitation] [hidden] { display:none !important }
+[lang="ar"] [data-invitation] label, [lang="ar"] [data-invitation] select { font-family:Tahoma, Arial, sans-serif; letter-spacing:normal }
+@media (max-width:35rem) { [data-invitation] .actions { padding-inline-end:3rem } }

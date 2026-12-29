@@ -159,8 +159,7 @@
         chain: null
       };
       vault[achievementId] = entry;
-      saveProfile();
-      syncToSupabase(entry);
+      saveProfile(); // Earning a badge is local. Only the owner can request a backup.
       return entry;
     });
   }
@@ -206,13 +205,14 @@
   // SUPABASE SYNC
   // ════════════════════════════════════════════════════════
 
-  function syncToSupabase(entry) {
-    if (!window._sb) return;
-    var p = getProfile();
-    var doUpsert = function(uid) {
-      window._sb.from('nft_lazy_mints').upsert({
-        visitor_id: uid || (p.sessionStart ? String(p.sessionStart) : 'anon'),
-        user_id: uid || null,
+  async function syncToSupabase(entries) {
+    if (!window._sb || !window.AuthManager || !entries.length) return false;
+    try {
+      const uid = await window.AuthManager.getUid();
+      if (!uid) return false;
+      const rows = entries.map(entry => ({
+        visitor_id: uid,
+        user_id: uid,
         token_hash: entry.tokenHash,
         achievement_id: entry.achievementId,
         rarity: entry.rarity,
@@ -222,13 +222,10 @@
         tx_hash: entry.txHash || null,
         chain: entry.chain || null,
         updated_at: new Date().toISOString()
-      }, { onConflict: 'token_hash' }).then(function() {}).catch(function() {});
-    };
-    if (window.AuthManager) {
-      window.AuthManager.getUid().then(doUpsert).catch(function() { doUpsert(null); });
-    } else {
-      doUpsert(null);
-    }
+      }));
+      const { error } = await window._sb.from('nft_lazy_mints').upsert(rows, { onConflict: 'token_hash' });
+      return !error;
+    } catch { return false; }
   }
 
   // ════════════════════════════════════════════════════════
@@ -536,7 +533,7 @@
         var vault = getVault();
         vault[entry.achievementId] = entry;
         saveProfile();
-        syncToSupabase(entry);
+        syncToSupabase([entry]);
         closeMaterializeModal();
         showToast('Materialized!', 'View on Polygonscan', '✅', 'accent');
         if (window._haptic) window._haptic.success();
@@ -725,6 +722,10 @@
     if (nfts.length === 0) {
       html += '<div class="nft-empty">Unlock achievements to collect NFTs!</div>';
     } else {
+      html += '<div class="gc-link-section">' +
+        '<p class="gc-link-desc">Badges stay on this device. Saving a copy uses your account or creates an anonymous one.</p>' +
+        '<button type="button" class="gc-link-btn" id="nftSaveBadges">Save badges online</button>' +
+        '<p role="status" class="gc-link-desc" id="nftSaveStatus"></p></div>';
       html += '<div class="nft-grid">';
       nfts.forEach(function(n) {
         var rc = RARITY_COLORS[n.rarityNum || 0];
@@ -756,6 +757,16 @@
     body.innerHTML = html;
 
     // Bind events
+    const saveBtn = body.querySelector('#nftSaveBadges');
+    if (saveBtn) saveBtn.addEventListener('click', async () => {
+      const status = body.querySelector('#nftSaveStatus');
+      saveBtn.disabled = true;
+      status.textContent = 'Saving badges…';
+      const ok = await syncToSupabase(nfts);
+      status.textContent = ok ? 'Badges saved online.' : 'Could not save online. Your badges are still on this device.';
+      saveBtn.disabled = false;
+    });
+
     var pkBtn = document.getElementById('nftPkBtn');
     if (pkBtn) pkBtn.addEventListener('click', function() {
       if (window._passkey && window._passkey.credentialCount > 0) {

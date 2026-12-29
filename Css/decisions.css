@@ -1,0 +1,32 @@
+/* Shared by speaking and mentoring. Equal emphasis, with actions aligned by row. */
+.decision-cards {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(19rem,100%),1fr));
+  gap:clamp(16px,2vw,26px);
+  margin-top:clamp(20px,3.5vw,38px);
+}
+.decision-cards article {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  padding:clamp(20px,2.3vw,30px);
+  scroll-margin-block-start:7rem;
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:1rem;
+}
+.decision-cards article:target { outline:2px solid var(--accent); outline-offset:3px }
+.decision-cards article .label { margin:0 0 .8rem }
+.decision-cards article h3 { letter-spacing:-.02em; font:normal clamp(1.5rem,2.15vw,1.85rem)/1.17 var(--reading,Georgia,serif); text-wrap:pretty }
+.decision-cards article > p:last-of-type { margin-bottom:1.2rem }
+.decision-cards article > a {
+  margin-top:auto;
+  border-top:1px solid var(--line);
+  padding-top:.9rem;
+  font-weight:650;
+  min-height:44px;
+  display:flex;
+  align-items:center;
+}
+#topics { scroll-margin-top:6rem }
+@media print { .decision-cards article { break-inside:avoid } }
