@@ -49,5 +49,5 @@ hour and the weather in Cairo, and ends with the arch, the name and the photo ex
 
 - It is built on `createScene` from `Js/hero-scene-3d.js`. Whatever moves in the 3D portrait moves in the intro too.
 - To see one: `intro dusk storm` in the terminal of the site, or `_intro.play({ hour: 'dusk', weather: 'storm' })` in the console.
-- To see the first visit again, delete `amr_intro_seen` from `localStorage`.
+- To see the first visit again, delete `amr_intro_seen` from `localStorage`. Safari deletes it by itself after seven days without a visit, so the intro can play again there.
 - With reduced motion it never starts by itself, and Play intro shows a single picture.

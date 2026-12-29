@@ -46,7 +46,7 @@ function places(name) {
   return { W, H, land, title, stand: { x: W / 2 + 18 * k, y: top + h * scale + gap + 248 * k, width: PORTRAIT * k }, head: { x: (W - w * scale) / 2, y: top, scale } };
 }
 
-// Three quiet notes, for visitors who turned the sound of the site on.
+// Three quiet notes, for visitors who turned the sound of the site on. Gives back what ends them early.
 function chord(hour, seconds) {
   const audio = window._spatialAudio, context = audio?.getCtx?.();
   if (!context) return;
@@ -61,6 +61,7 @@ function chord(hour, seconds) {
     note.connect(all);
     note.start(now); note.stop(now + seconds);
   }
+  return () => { const t = context.currentTime; all.gain.cancelScheduledValues(t); all.gain.setTargetAtTime(0, t, .06); };
 }
 
 // weather is only given to try one out. Otherwise it is the weather that the site knows, with the temperature.
@@ -70,7 +71,7 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
   playing?.end();
   const from = scrollY, off = new AbortController();
   const on = (target, type, fn) => target.addEventListener(type, fn, { signal: off.signal, passive: true });
-  let film = null, frame = 0, over = false;
+  let film = null, frame = 0, over = false, late = false, hush = null;
 
   const say = make('p', 'intro-say'), words = make('span', '', GREETINGS[hour] + ' '), canvas = make('canvas', ''), skip = make('button', 'intro-skip', 'Skip intro');
   words.append(make('em', '', 'Cairo'));
@@ -81,6 +82,8 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
   const name = make('div', 'intro-name');
   for (const child of heading.cloneNode(true).childNodes) name.append(child.cloneNode(true));
   for (const e of name.querySelectorAll('[id]')) e.removeAttribute('id');
+  // The page itself is there for screen readers. Only the button is new to them.
+  for (const e of [canvas, say, name]) e.setAttribute('aria-hidden', 'true');
   function dress() {
     const like = getComputedStyle(heading);
     for (const k of ['fontFamily', 'fontSize', 'fontWeight', 'letterSpacing', 'lineHeight', 'color']) name.style[k] = like[k];
@@ -99,6 +102,7 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
     over = true;
     off.abort();
     cancelAnimationFrame(frame);
+    hush?.();
     film?.dispose();
     overlay.classList.remove('active', 'asked', 'closing', 'filming');
     overlay.style.opacity = '';
@@ -106,26 +110,39 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
     playing = null;
     dispatchEvent(new CustomEvent('amr:intro', { detail: { playing: false } }));
   }
-  const close = () => { cancelAnimationFrame(frame); overlay.classList.add('closing'); setTimeout(end, 260); };
+  const closing = () => over || overlay.classList.contains('closing');
+  // It fades in a quarter of a second and stays a little longer, so a second tap doesn't reach the page.
+  function close() { if (closing()) return; cancelAnimationFrame(frame); hush?.(); overlay.classList.add('closing'); setTimeout(end, 600); }
   // Out of the way at once. Whoever pressed the button is back where the button is.
   function leave() {
-    if (over || overlay.classList.contains('closing')) return;
+    if (closing()) return;
     if (!first) scrollTo({ top: from, behavior: 'instant' });
     close();
+  }
+  // The keyboard starts from the top as well, instead of from the button in the footer.
+  function focusTop() {
+    if (document.activeElement !== button) return;
+    const main = document.getElementById('app');
+    main.tabIndex = -1; main.style.outline = 'none'; main.focus({ preventScroll: true });
   }
   playing = { end };
   dispatchEvent(new CustomEvent('amr:intro', { detail: { playing: true } }));
   on(overlay, 'click', leave);
+  on(canvas, 'webglcontextlost', close);
+  // Before the page hears of it (capture), because its shortcuts are not meant now. The Enter that started the intro has already passed.
   window.addEventListener('keydown', e => {
-    if (e.repeat || /^(?:Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) return;
-    if (e.target === button) e.preventDefault();       // Or the key that ends the intro presses its button again.
-    leave();
-  }, { signal: off.signal });
+    if (/^(?:Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) return;
+    if (!e.ctrlKey && !e.altKey && !e.metaKey && e.key !== 'Tab') {
+      e.stopImmediatePropagation();
+      if (e.target === button || e.key.length === 1) e.preventDefault();    // Neither scroll nor press the button again.
+    }
+    if (!e.repeat) leave();
+  }, { signal: off.signal, capture: true });
   on(window, 'wheel', e => { if (Math.abs(e.deltaY) > 8 && performance.now() - began > 500) leave(); });
   on(window, 'touchmove', leave);
   on(window, 'beforeprint', end);
   // The page waits at its top behind the sky.
-  if (!first) setTimeout(() => { if (!over) scrollTo({ top: 0, behavior: 'instant' }); }, calm.matches ? 0 : 260);
+  if (!first) setTimeout(() => { if (!closing()) scrollTo({ top: 0, behavior: 'instant' }); }, calm.matches ? 0 : 260);
 
   async function load() {
     if (!(first ? comfortable() : possible())) throw new Error('no 3D here');
@@ -133,19 +150,20 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
     // On a first visit the site is still asking for the weather. It gets a moment, then the sky is clear.
     for (let i = 0; first && !window._weatherData && i < 8; i++) await wait(80);
     const known = weather ? null : window._weatherData, sort = weather || (known ? weatherOf(known.code) : 'clear');
+    if (late || closing()) return;           // Building it takes a moment, and the visitor is already on the page.
     if (known) say.append(make('small', '', Math.round(known.temp) + '°C · ' + WEATHERS[sort]));
     const made = await createIntro(canvas, {
       hour, weather: sort, theme: document.documentElement.dataset.amrTheme === 'dark' ? 'dark' : 'light', compact: matchMedia('(max-width: 730px)').matches,
       page: getComputedStyle(document.body).backgroundColor, sky: [1, 2, 3, 4].map(i => style.getPropertyValue('--sky-' + i).trim()),
     });
-    if (over) return made.dispose();
+    if (late || over) return made.dispose();
     film = made;
     await film.compile();
     return { POSTER, TIMES };
   }
   const loaded = await Promise.race([load().catch(error => console.warn('The intro plays without 3D.', error)), wait(Math.max(1000, began + PATIENCE - performance.now()))]);
-  if (over) return;
-  if (!loaded) return fold();
+  if (closing()) return;
+  if (!loaded) { late = true; return fold(); }
 
   const { POSTER, TIMES } = loaded;
   // Sharp, but never more than about 4.5 million pixels.
@@ -160,9 +178,9 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
   for (const t of [TIMES.pull[1], POSTER, TIMES.photo[1], 0]) {
     film.render(t);
     await wait(0);                                     // A visitor who skips meanwhile gets the page at once.
-    if (over || overlay.classList.contains('closing')) return;
+    if (closing()) return;
   }
-  on(window, 'resize', layout);
+  on(window, 'resize', calm.matches ? close : layout);
   overlay.classList.add('filming');
 
   // The name: on its way from its place above the arch to the heading, far from 0 to 1. Sideways it goes ahead, or the arch would touch it.
@@ -177,13 +195,14 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
     film.render(POSTER);
     show(1);
     await wait(2600);
-    if (!over) close();
-    return;
+    if (closing()) return;
+    focusTop();
+    return close();
   }
 
   // Some of the time spent waiting counts as the start of the film.
   let t = part(performance.now() - began, 500, 1000) * .45;
-  chord(hour, TIMES.fade[1] - t);
+  hush = chord(hour, TIMES.fade[1] - t);
   function tick(now) {
     if (over) return;
     const gap = last ? now - last : 16;
@@ -213,24 +232,24 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
 
   function arrive() {
     end();
-    // The keyboard starts from the top as well, instead of from the button in the footer.
-    if (document.activeElement === button) { const main = document.getElementById('app'); main.tabIndex = -1; main.focus({ preventScroll: true }); }
+    focusTop();
     dispatchEvent(new Event('amr:scene-open'));   // Ask Amr presents the page, see Js/amr-mind.js.
   }
 
   // Without 3D the sky closes around the portrait while the page appears.
   async function fold() {
     await wait(Math.max(0, 1600 - (performance.now() - began)));
-    if (over) return;
-    if (calm.matches) return close();
+    if (closing()) return;
+    if (calm.matches) { focusTop(); return close(); }
     const { land, W, H } = places(name), r = land.width / 2;
     const arch = `inset(${land.y - r}px ${W - land.x - r}px ${H - land.y - r}px ${land.x - r}px round ${r}px ${r}px 14px 14px)`;
     say.style.transition = 'opacity .3s';
     say.style.opacity = skip.style.opacity = 0;
-    const closing = overlay.animate([{ clipPath: 'inset(0px round 0px)', opacity: 1, easing: 'cubic-bezier(.6, 0, .2, 1)' }, { clipPath: arch, opacity: 1, offset: .72 }, { clipPath: arch, opacity: 0 }], { duration: 1400, fill: 'forwards' });
-    await closing.finished.catch(() => {});
+    const folding = overlay.animate([{ clipPath: 'inset(0px round 0px)', opacity: 1, easing: 'cubic-bezier(.6, 0, .2, 1)' }, { clipPath: arch, opacity: 1, offset: .72 }, { clipPath: arch, opacity: 0 }], { duration: 1400, fill: 'forwards' });
+    await folding.finished.catch(() => {});
+    if (!closing()) focusTop();
     end();
-    closing.cancel();
+    folding.cancel();
   }
 }
 
@@ -238,7 +257,7 @@ if (overlay) {
   window._intro = { play, HOURS, WEATHERS: Object.keys(WEATHERS) };
   if (button) {
     button.hidden = false;
-    button.addEventListener('click', () => play());
+    button.addEventListener('click', () => { if (!playing) play(); });
   }
   // The script beside #introOverlay has already put up the sky for a new visitor.
   if (overlay.classList.contains('waiting')) {

@@ -666,16 +666,17 @@
         <div class="combo-mult" id="comboMult">2× XP</div>
     </div>
     <!-- The intro. data-plays="first-visit" shows it once to a new visitor, data-plays="button" leaves it to Play intro in the footer. -->
-    <div data-nosnippet id="introOverlay" data-plays="first-visit" aria-hidden="true"></div>
+    <div data-nosnippet id="introOverlay" data-plays="first-visit"></div>
     <script>
         // Puts up the sky for a new visitor before the page shows, or the page would flash up first. Js/intro.js goes on from here.
         (function (sky) {
             try {
                 if (sky.dataset.plays !== 'first-visit' || localStorage.getItem('amr_intro_seen') || location.hash) return;
                 if (matchMedia('(prefers-reduced-motion: reduce)').matches || (navigator.connection || {}).saveData || navigator.deviceMemory < 3) return;
-                if (/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent)) return;
-                // Whoever comes from another page of the site, or goes back, has already arrived.
-                if (document.referrer.indexOf(location.origin + '/') === 0 || (performance.getEntriesByType('navigation')[0] || {}).type === 'back_forward') return;
+                if (/bot|crawl|spider|slurp|lighthouse|inspectiontool|preview/i.test(navigator.userAgent)) return;
+                // Whoever comes from another page of the site, goes back, or follows a link to a passage of text has already arrived.
+                var visit = performance.getEntriesByType('navigation')[0] || {};
+                if (document.referrer.indexOf(location.origin + '/') === 0 || visit.type === 'back_forward' || (visit.name || '').indexOf(':~:') > 0) return;
                 localStorage.setItem('amr_intro_seen', '1');
                 var hour = +new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', hourCycle: 'h23' }).format();
                 sky.dataset.hour = hour < 5 || hour > 20 ? 'night' : hour < 12 ? 'morning' : hour < 17 ? 'midday' : 'dusk';

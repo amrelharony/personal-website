@@ -163,6 +163,12 @@ if (host) {
     covered = e.detail.playing;
     if (covered) { stop(); wanted = again; } else if (again) start();
   });
+  // The intro never came, and its sky has given up, see Css/style.css.
+  if (covered) document.getElementById('introOverlay').addEventListener('animationend', e => {
+    if (e.animationName !== 'intro-gives-up') return;
+    covered = false;
+    if (wanted) start();
+  });
   // Wait for the page itself, then for a quiet moment with the hero on screen.
   const soon = () => new IntersectionObserver((entries, seen) => {
     if (!entries.some(e => e.isIntersecting)) return;

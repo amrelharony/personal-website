@@ -254,7 +254,7 @@ export function makeCairo({ hour, weather, sky, few }) {
   glints.frustumCulled = false; glints.renderOrder = 1;
   glints.material.depthTest = false;
   strips[0].add(glints);
-  moving.push(t => { shine.forEach((s, i) => glints.setMatrixAt(i, at.compose(spot.set(c.at[0] * .8 + s.x + Math.sin(t * 1.3 + s.p) * 2, s.y, 6), turn.identity(), size.set(s.w * (.55 + .45 * Math.sin(t * 2.6 + s.p)) * part(t, .7, 1.4) + .01, 5, 1)))); glints.instanceMatrix.needsUpdate = true; });
+  moving.push(t => { shine.forEach((s, i) => glints.setMatrixAt(i, at.compose(spot.set(c.at[0] * .8 + s.x + Math.sin(t * 1.3 + s.p) * 2, s.y, 6), turn.identity(), size.set(s.w * (.55 + .45 * Math.sin(t * 2.6 + s.p)) * part(t, .7, 1.4) * (1 - part(t, 3.8, 4)) + .01, 5, 1)))); glints.instanceMatrix.needsUpdate = true; });
 
   function felucca(k) {
     const hull = new Shape(); hull.moveTo(-25 * k, 3.5 * k); hull.quadraticCurveTo(-13 * k, -8 * k, 9 * k, -7 * k); hull.quadraticCurveTo(22 * k, -6 * k, 28 * k, 6 * k); hull.quadraticCurveTo(2 * k, 0, -25 * k, 3.5 * k);

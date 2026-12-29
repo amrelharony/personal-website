@@ -158,6 +158,7 @@ body {
 /* THE INTRO. Js/intro.js fills it. The sky and the greeting show before anything has loaded. */
 #introOverlay {
   --sky-1: #7cc7ba; --sky-2: #a9dacb; --sky-3: #d9ecdb; --sky-4: #f6f0d6; --say: #0d3a3d;
+  forced-color-adjust: none;
   position: fixed;
   inset: 0;
   z-index: 100010;
@@ -169,7 +170,7 @@ body {
   background: linear-gradient(var(--sky-1), var(--sky-2) 35%, var(--sky-3) 62%, var(--sky-4) 85%);
 }
 #introOverlay[data-hour=morning] { --sky-1: #b4ded2; --sky-2: #d5e8d4; --sky-3: #f3ebc9; --sky-4: #fde3ae; --say: #102f35 }
-#introOverlay[data-hour=dusk] { --sky-1: #1b565e; --sky-2: #5f8379; --sky-3: #e3a267; --sky-4: #fbd08a; --say: #fffaf0 }
+#introOverlay[data-hour=dusk] { --sky-1: #2c6a70; --sky-2: #8aa28a; --sky-3: #e3a267; --sky-4: #fbd08a; --say: #0a2329 }
 #introOverlay[data-hour=night] { --sky-1: #081a20; --sky-2: #0f3037; --sky-3: #1b4a52; --sky-4: #2f6d74; --say: #f7f4eb }
 #introOverlay.active { display: block }
 #introOverlay.filming { background: none }
@@ -190,7 +191,8 @@ body {
   animation: intro-says .7s .1s cubic-bezier(.2, .8, .3, 1) backwards;
 }
 #introOverlay[data-hour=morning] .intro-say em, #introOverlay[data-hour=midday] .intro-say em { color: #006b61 }
-#introOverlay[data-hour=dusk] .intro-say em, #introOverlay[data-hour=night] .intro-say em { color: #ffd98a }
+#introOverlay[data-hour=dusk] .intro-say em { color: #5a1f0c }
+#introOverlay[data-hour=night] .intro-say em { color: #ffd98a }
 .intro-say small { display: block; margin-top: .9em; font: 600 clamp(14px, 1.2vw, 17px)/1.4 Inter, system-ui, sans-serif; letter-spacing: 0 }
 .intro-name { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 0 0 }
 .intro-skip {
