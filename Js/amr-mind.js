@@ -213,7 +213,7 @@
 
     // The top thing at the place where he stands, if it is not himself. Then nobody can see him.
     function cover() {
-      const works = host.classList.contains('amr-works') || host.classList.contains('amr-passes');            // there a click goes through him to the button, see Css/ask-amr.css
+      const works = host.classList.contains('amr-works') || host.classList.contains('amr-passes'); // there a click goes through him to the button, see Css/ask-amr.css
       if (works) host.style.pointerEvents = 'auto';
       const over = document.elementFromPoint(...middle(box()));
       if (works) host.style.pointerEvents = '';
