@@ -128,10 +128,16 @@ async function play({ hour = hourInCairo(), weather, first = false, began = perf
   playing = { end };
   dispatchEvent(new CustomEvent('amr:intro', { detail: { playing: true } }));
   on(overlay, 'click', leave);
+  // Release the intro's keyboard and touch handlers before the visitor starts typing.
+  on(window, 'amr:chat-open', () => {
+    if (!first) scrollTo({ top: from, behavior: 'instant' });
+    end();
+  });
   on(canvas, 'webglcontextlost', close);
   // Before the page hears of it (capture), because its shortcuts are not meant now. The Enter that started the intro has already passed.
   window.addEventListener('keydown', e => {
     if (/^(?:Shift|Control|Alt|Meta|CapsLock)$/.test(e.key)) return;
+    if (e.target.closest?.('.amr-launcher') && (e.key === 'Enter' || e.key === ' ')) return;
     if (!e.ctrlKey && !e.altKey && !e.metaKey && e.key !== 'Tab') {
       e.stopImmediatePropagation();
       if (e.target === button || e.key.length === 1) e.preventDefault();    // Neither scroll nor press the button again.
@@ -264,7 +270,7 @@ if (overlay) {
     if (comfortable()) import('./intro-3d.js').catch(() => {});      // Load it while the page does.
     const start = () => {
       // The sky gives up after four seconds, see Css/style.css. Then the visitor is already reading.
-      if (getComputedStyle(overlay).visibility !== 'hidden') return play({ hour: overlay.dataset.hour, first: true, began: +overlay.dataset.since });
+      if (!document.querySelector('#amr-chat[open]') && getComputedStyle(overlay).visibility !== 'hidden') return play({ hour: overlay.dataset.hour, first: true, began: +overlay.dataset.since });
       overlay.className = '';
       dispatchEvent(new CustomEvent('amr:intro', { detail: { playing: false } }));
     };

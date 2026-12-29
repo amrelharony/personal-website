@@ -394,6 +394,7 @@
   }
   function openChat() {
     if (panel.open) return;
+    window.dispatchEvent(new Event('amr:chat-open'));
     opener = document.activeElement;
     panel.showModal();
     mountOnlineChat();
@@ -708,10 +709,6 @@
       schedulePeek();
     }
   });
-  if (document.getElementById('topBtns') && !window._peripheralsShown) {
-    launcher.hidden = true;
-    window.addEventListener('AmrOS:PeripheralsReady', () => { launcher.hidden = false; }, { once: true });
-  }
   window._openMascot = openChat;
   // Only the homepage has a terminal.
   if (window.TermCmds) window.TermCmds.mascot = () => {

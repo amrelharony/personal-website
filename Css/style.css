@@ -173,6 +173,17 @@ body {
 #introOverlay[data-hour=dusk] { --sky-1: #2c6a70; --sky-2: #8aa28a; --sky-3: #e3a267; --sky-4: #fbd08a; --say: #0a2329 }
 #introOverlay[data-hour=night] { --sky-1: #081a20; --sky-2: #0f3037; --sky-3: #1b4a52; --sky-4: #2f6d74; --say: #f7f4eb }
 #introOverlay.active { display: block }
+/* Keep only Ask Amr above the film. All other taps on the scene still skip it. */
+#introOverlay.active ~ .amr-launcher {
+  z-index: 100011;
+  position: fixed;
+  top: auto;
+  translate: none;
+  scale: 1;
+  transform: none;
+  pointer-events: auto;
+}
+#introOverlay.active ~ .amr-launcher .amr-caption { opacity: 1; pointer-events: auto }
 #introOverlay.filming { background: none }
 #introOverlay canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0 }
 #introOverlay.filming canvas { opacity: 1 }
@@ -197,7 +208,7 @@ body {
 .intro-name { position: absolute; left: 0; top: 0; opacity: 0; transform-origin: 0 0 }
 .intro-skip {
   position: absolute;
-  right: max(16px, env(safe-area-inset-right));
+  left: max(16px, env(safe-area-inset-left));
   bottom: max(16px, env(safe-area-inset-bottom));
   min-height: 44px;
   padding: 0 18px;
