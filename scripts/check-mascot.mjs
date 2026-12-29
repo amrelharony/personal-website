@@ -1029,6 +1029,30 @@ test("he pushes and pulls while something is dragged", async () => {
   assert.deepEqual(played(), ["rest"]);
 });
 
+test("he holds a button down for as long as the visitor does", async () => {
+  // Beside this link there is room for him.
+  let feet = [939, 690];
+  const stage = (name, thing) => thing ? { el: thing, x: 200, y: 690, size: 1, fixed: false } : null, nothing = () => {};
+  const props = { stage, stand: () => feet, about: nothing, show: nothing, clear: nothing, reach: () => [200, 830], waits: () => [], press: () => [], inRow: () => false, VISITS: [], LOOKS_AT: [], LOOKS: {}, film: "" };
+  const { pass, played, world, control, amr, tell } = visitor({ films: true, tools: { watch: () => props } });
+  const link = control("Read the book");
+  const point = (type, target) => target.dispatchEvent(Object.defineProperties(Object.assign(new Event(type), { clientX: 140, clientY: 620, isPrimary: true, button: 0, buttons: 1, pointerType: "mouse" }), { target: { value: link } }));
+  await pass(9000);
+  point("pointermove", world.document);
+  await pass(5000);
+  assert(tell(["polishes-the-button"], undefined, link), "He goes there to polish it");
+  await pass(1500);
+  feet = [200, 690];
+  amr.flights.length = 0;
+  point("pointerdown", world.document);
+  await pass(1400);
+  assert.deepEqual([amr.flights.at(-1), amr.follows.at(-1), amr.held], [["holds-it-down", 0], ["holds-it-down", 1], "holds-it-down"], "He braces on it, and nothing lets him go");
+  played();
+  point("pointerup", world.window);
+  await pass(700);
+  assert(played().includes("springs-back-up"), "And comes up with it again");
+});
+
 test("with the drawn movements there he does the same things in whole films", async () => {
   const { pass, scroll, press, played, control, amr } = visitor({ height: 30000, films: true });
   await pass(9000);
@@ -1172,7 +1196,7 @@ test("nobody has to wait for his answer", async () => {
 
 // A visitor on a page without a browser. The test turns the clock with pass(), and a stand-in for Amr writes down what he is asked for.
 // films: whether the movements that were drawn as a whole are there already. On a slow connection they come later, and he does what he did before.
-function visitor({ path = "/", height = 9000, rtl = false, films = false, store = { session: {}, local: {} } } = {}) {
+function visitor({ path = "/", height = 9000, rtl = false, films = false, tools, store = { session: {}, local: {} } } = {}) {
   let time = 1000, serial = 0, timers = [], log = [], end = null;
   const setTimer = (action, ms = 0) => { timers.push({ id: ++serial, at: time + ms, action }); return serial; };
   const clearTimer = (id) => { timers = timers.filter(timer => timer.id !== id); };
@@ -1193,7 +1217,7 @@ function visitor({ path = "/", height = 9000, rtl = false, films = false, store 
     return count;
   }
   const amr = {
-    playing: "", awake: true, swings: undefined, swing(angle) { amr.swings = angle; }, flights: [], fly(name, at, ms) { if (name) amr.flights.push(ms ? [name, at, ms] : [name, at]); }, follows: [], follow(name, to) { amr.follows.push([name, to]); },
+    playing: "", awake: true, swings: undefined, swing(angle) { amr.swings = angle; }, flights: [], fly(name, at, ms) { amr.held = name; if (name) amr.flights.push(ms ? [name, at, ms] : [name, at]); }, follows: [], follow(name, to) { amr.follows.push([name, to]); },
     place: () => null, partAt: () => "", shift() {}, css: 1, walks: () => false, glanceAway() {}, look() {}, ride() {}, point() {}, hold() {}, enlarge() {},
     nudge: (what) => log.push("~" + what),
     play(name, rounds) {
@@ -1229,7 +1253,7 @@ function visitor({ path = "/", height = 9000, rtl = false, films = false, store 
   // A day in June, at noon: on New Year's Eve and the day after he has a celebration of his own.
   runInContext("Date = class extends Date { constructor(...at) { super(...(at.length ? at : [2026, 5, 15, 12])); } }", world);
   runInContext(mind, world);
-  const watching = win.AmrMind.watch(host, amr, { free: () => world.free, load() {}, lean() {} });
+  const watching = win.AmrMind.watch(host, amr, { free: () => world.free, load() {}, lean() {}, ...tools && { props: async () => tools } });
   // Sixty times a second, at so many screens per second.
   async function scroll(speed, ms, fresh = true) {
     if (fresh) await pass(300);

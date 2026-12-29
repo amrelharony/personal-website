@@ -271,7 +271,7 @@
         const own = mine = { name: partsOf(name)[0], level, rest: [], at: now(), x: was.x, y: was.y };
         later('there', wait, () => done(mine === own && run(level, name, field, skip)));
       }) : run(level, name, field, skip);
-      if (place?.el) { const own = perch; played.then(() => { if (perch === own) lingers(); }); }
+      if (place?.el) { const own = perch; played.then(() => { if (perch === own && !pressing) lingers(); }); }
       if (catches) toss(from, host.querySelector('.amr-figure'));
       return played;
     }
