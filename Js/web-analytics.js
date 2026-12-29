@@ -2,7 +2,7 @@
 // Honor browser privacy signals. Never forward invitations, drafts or result URLs.
 (() => {
   const source = '/_vercel/insights/script.js';
-  if (location.protocol !== 'https:' || navigator.globalPrivacyControl ||
+  if (location.protocol !== 'https:' || navigator.globalPrivacyControl || navigator.webdriver || document.prerendering ||
       navigator.doNotTrack === '1' || window.doNotTrack === '1' ||
       document.querySelector('script[src="' + source + '"]')) return;
   // An external page could place an invitation or identifier in its referrer.

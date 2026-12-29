@@ -44,6 +44,18 @@ test('per-chapter surfaces, no hashes or raw parameters, invalid labels dropped'
  emit('ae:outcome',{detail:{action:'result',content:'private phrase'}});
  assert.equal(sent.length,7);
 });
+test('same-chapter anchors stay local, exercise and new chapter count once',()=>{
+ const {click,sent}=harness(b+'/human-ai/?chapter=8#review-case');
+ click(b+'/human-ai/?chapter=8#ch08-s8');
+ click(b+'/human-ai/?chapter=8#top');
+ click(b+'/human-ai/?chapter=8&view=tools');
+ click(b+'/human-ai/?chapter=9');
+ assert.deepEqual(sent.map(e=>e[3]),['view','started','chapter']);
+ const pilot=f+'/podcast/mohamed-yusuf';
+ const q=harness(pilot);
+ q.click(pilot+'#decision',{aeContent:'episode-19',aeAction:'started'});
+ assert.deepEqual(q.sent.map(e=>e[3]),['view','started']);
+});
 test('privacy, background tabs and unsupported paths',()=>{
  for(const nav of [{webdriver:true},{doNotTrack:'1'},{globalPrivacyControl:true}])assert.deepEqual(harness(p,{nav}).sent,[]);
  for(const u of [f+'/admin',f+'/api/newsletter/confirm?token=ignore',p+'/undocumented',b+'/vip','https://invalid.example/'])assert.equal(harness(u).sent.length,0);
