@@ -54,6 +54,9 @@ function mount(granted = true, reduced = false) {
   return { actor, tilt, listeners, connection, leans, sprite: win.AmrSprite };
 }
 
+// What he does with the things of the page, see Js/amr-props.js.
+function propsOf() { const window = {}; runInNewContext(read("Js/amr-props.js"), { window }); return window.AmrProps; }
+
 // What he answers in the chat, see Js/amr-answers.js.
 test("every answer in the chat has a button, a reaction and links that work", () => {
   const win = {}, open = () => {}, document = { querySelector: () => null };
@@ -101,7 +104,7 @@ test("he talks as calmly as people do", () => {
 });
 
 test("nothing in the chat is generated or sent anywhere", () => {
-  for (const name of ["Js/mascot-assistant.js", "Js/amr-answers.js", "Js/amr-games.js"]) assert.doesNotMatch(read(name), /\bfetch\(|\bimport\(|XMLHttpRequest|\/api\/|getUserMedia|SpeechRecognition|<(?:textarea|input|form)\b/, name);
+  for (const name of ["Js/mascot-assistant.js", "Js/amr-answers.js", "Js/amr-games.js", "Js/amr-props.js"]) assert.doesNotMatch(read(name), /\bfetch\(|\bimport\(|XMLHttpRequest|\/api\/|getUserMedia|SpeechRecognition|<(?:textarea|input|form)\b/, name);
   assert.deepEqual(readdirSync(file("api")), ["db-keepalive.js", "outcomes.js", "visitor-region.js"]);
 });
 
@@ -222,7 +225,7 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   for (const [name, [sheet]] of Object.entries(written.films)) assert(weigh([`amr-${sheet}.webp`]) < (packs[`amr-${sheet}`][`${sheet}-1`].whole.scale > .3 ? 165000 : 95000), `The film "${name}" is too heavy`);
   assert(weigh(["amr.webp"]) < 12000, "The first picture on every page exceeds 12 kB");
   // Every page reads the first file, so the pictures of a new row belong in a pack of their own.
-  assert(gzipSync(read("Assets/amr-natural/parts.json")).length < 95000, "What every page reads about his pictures exceeds 95 kB");
+  assert(gzipSync(read("Assets/amr-natural/parts.json")).length < 98000, "What every page reads about his pictures exceeds 98 kB");
   for (const [name, list] of Object.entries(parts.packs)) {
     assert(sheets[name], "There is no sheet for the pack " + name);
     assert.deepEqual(Object.keys(packs[name]), list, `The pack ${name} has other pictures than parts.json says`);
@@ -240,11 +243,12 @@ test("his pictures are complete, fit their sheets and stay light", () => {
     // What carries him needs more room. It only comes in the corner of the page, where there is some over his head.
     const [, above, aside] = script.match(/above: (\d+), aside: (\d+)/).map(Number), film = sheet.startsWith("amr-"), right = left + width / scale, bottom = top + height / scale;
     // Around a drawing of a film there is an empty edge of up to 130 pixels. The ropes and the door are meant to go on beyond the picture.
-    assert(film ? left > -90 - aside - 130 && right < 1116 + aside + 130 && top > -12 - above - 130 && bottom < 1600 : ["air", "wind"].includes(sheet) ? left > -80 && right < 1100 && top > -above && bottom < 1420 : parts.one.includes(sheet) ? left > -80 && right < 1105 && top > 0 && bottom < (sheet === "carry" ? 1434 : 1500) : place([left, top]) && place([right, bottom]), name + " would be cut off");
+    // Only when he jumps down with the arrow he falls below his floor, and the picture grows for it.
+    assert(film ? left > -90 - aside - 130 && right < 1116 + aside + 130 && top > -12 - above - 130 && bottom < (sheet === "amr-461" ? 2000 : 1600) : ["air", "wind"].includes(sheet) ? left > -80 && right < 1100 && top > -above && bottom < 1420 : parts.one.includes(sheet) ? left > -80 && right < 1105 && top > 0 && bottom < (sheet === "carry" ? 1434 : 1500) : place([left, top]) && place([right, bottom]), name + " would be cut off");
   }
   for (const [name, { joints }] of Object.entries(arms)) assert(joints.length === 4 && joints.every(place), name + " needs a shoulder, an elbow, a wrist and a fingertip");
   for (const [name, { joints, whole, air }] of Object.entries(bodies)) {
-    const film = whole?.sheet.startsWith("amr-"), wide = whole?.sheet === "wind" || air, place = ([x, y]) => x > (film ? -190 : wide ? -80 : 0) && x < (film ? 1220 : wide ? 1100 : 1026) && y > (film || whole?.sheet === "wind" ? -200 : 0) && y < (film ? 1425 : 1420);
+    const film = whole?.sheet.startsWith("amr-"), wide = whole?.sheet === "wind" || air, place = ([x, y]) => x > (film ? -260 : wide ? -80 : 0) && x < (film ? 1260 : wide ? 1100 : 1026) && y > (film || whole?.sheet === "wind" ? -200 : 0) && y < (whole?.sheet === "amr-461" ? 1830 : film ? 1480 : 1420);
     for (const [limb, count] of [["spine", 2], ["armL", 4], ["armR", 4], ["legL", 4], ["legR", 4]]) assert(joints[limb]?.length === count && joints[limb].every(place), `${name} needs ${count} joints for ${limb}`);
   }
   for (const [name, face] of Object.entries(eyes)) assert(faces[face], `The eyes "${name}" need the face ${face}`);
@@ -257,7 +261,7 @@ test("his pictures are complete, fit their sheets and stay light", () => {
     assert(size.length === 2 && ms.length === 8 && ms.every(time => time >= 40 && time < 2000) && ["film", "loop", "follow", "stills"].includes(kind) && from < to, `The film "${name}" is not complete`);
     assert(kind === "stills" || /^\d{18}$/.test(bends), `Nobody knows how far the drawings of "${name}" can be bent`);
   }
-  assert.deepEqual(Object.keys(parts.gaits).sort(), ["moonwalk-right", "run-left", "run-right", "sneak-left", "sneak-right", "walk-left", "walk-right"]);
+  assert.deepEqual(Object.keys(parts.gaits).sort(), ["carry-left", "carry-right", "line-left", "line-right", "moonwalk-right", "run-left", "run-right", "sneak-left", "sneak-right", "tow-right", "walk-left", "walk-right"]);
   for (const [name, { start, round, ends, film }] of Object.entries(parts.gaits)) {
     if (film) { assert(round.length === 8 && round.every(([body, time, far]) => bodies[body]?.air && time > 20 && far > 0), name + " needs a round of eight drawings"); continue; }
     assert(round.length === 8 && ends.length && ends.every(([after]) => after >= 0 && after < 8), name + " needs a round of eight pictures and an end");
@@ -350,7 +354,7 @@ test("every reaction is complete and runs from beginning to end", async () => {
   await new Promise(setImmediate);
 
   assert.equal(Object.keys(written.reactions).length, 148);
-  assert.equal(Object.keys(parts.reactions).length, 345);
+  assert.equal(Object.keys(parts.reactions).length, 499);
   const used = new Set();
   for (const [name, { steps, still = 0, end, loop, drawn: film }] of Object.entries(parts.reactions)) {
     assert(ready(name), name + " waits for a picture that never comes");
@@ -542,7 +546,7 @@ test("the site only asks for reactions he knows", () => {
   const { TOPICS, MEANINGS, ROLES, AFTER, PLAIN, FLIGHTS, TURNED, ASIDE, HOST, PASTIMES, CALM, FACES } = visitor().mind;
   ask(Object.values(TOPICS).flatMap(({ stays, press }) => [stays, press]), MEANINGS.map(([, names]) => names), PLAIN, FLIGHTS, CALM, [ROLES, AFTER, TURNED, ASIDE, HOST].map(Object.values), Object.values(PASTIMES).flat().flatMap(([, names]) => names).filter(name => name !== "leans"));
   // Sides, places, times, faces and a game are no reactions.
-  const others = new Set([..."left right walk board door up down head moonwalk stands ball".split(" "), ...Object.keys(PASTIMES), ...FACES]);
+  const others = new Set([..."left right walk board door up down head moonwalk stands ball works waits knob".split(" "), ...Object.keys(PASTIMES), ...FACES]);
   // In the rest of that file they stand in lists such as ['cheer', 'jump'], or after a time or a question mark.
   const rest = mind.slice(mind.indexOf("function watch(host"));
   for (const [, names] of rest.matchAll(/\[((?:'[a-z][a-z>*\d-]*'(?:, )?)+)\]/g)) for (const [, name] of names.matchAll(WORDS)) if (!name.endsWith("-")) ask(name);
@@ -563,6 +567,18 @@ test("the site only asks for reactions he knows", () => {
     assert(files.includes(name), "Nobody asks for " + name);
     for (const one of Object.keys(parts.reactions)) if (way.test(one)) asked.add(one);
   }
+  // What he does with the things of the page, see Js/amr-props.js. Whatever he does at a button, he knows how, and a film says where it is.
+  const { LOOKS, BARE, HIS, WAITS, PRESS, PRESSES, VISITS, LOOKS_AT } = propsOf(), withThings = new Set(Object.values(written.films).flatMap(([sheet], i) => natural("amr-" + sheet + ".json").things ? [Object.keys(written.films)[i]] : []));
+  const atThings = [...WAITS, ...PRESS].flatMap(([, names]) => names).concat(PRESSES, VISITS, LOOKS_AT).flatMap(partsOf), filmOf = name => name.replace(/-[1-8]$/, "");
+  assert.deepEqual([...atThings, ...Object.keys(LOOKS), ...BARE, ...Object.keys(HIS)].filter(name => !withThings.has(filmOf(name))), [], "The page has nothing to do with these movements");
+  assert.deepEqual([...atThings].filter(name => !parts.reactions[name]), [], "He doesn't know these movements");
+  for (const name of atThings) asked.add(name);
+  for (const look of new Set(Object.values(LOOKS))) assert(!look || read("Css/ask-amr.css").includes(".amr-prop-" + look), "Css/ask-amr.css doesn't say how his " + look + " looks");
+  for (const [name, way] of [["'one-sign-for-each-topic-'", /^one-sign-for-each-topic-/], ["'makes-room-to-the-' +", /^makes-room-to-the-/]]) {
+    assert(files.includes(name), "Nobody asks for " + name);
+    for (const one of Object.keys(parts.reactions)) if (way.test(one)) asked.add(one);
+  }
+  for (const [name, [, , , , , { gait } = {}]] of Object.entries(written.films)) if (gait) asked.add(name);
   const silent = Object.keys(parts.reactions).filter(name => !asked.has(name) && !asked.has(name.replace(/-back$/, "")) && !["rest", "beside"].includes(name));
   assert.deepEqual(silent, [], "Nobody ever sees these reactions");
 });

@@ -459,6 +459,9 @@
     return ready;
   }
 
+  // What he does with the things of the page, or with a small copy of them, see Js/amr-props.js.
+  const loadProps = () => bring('AmrProps', '/Js/amr-props.js');
+
   // Amr as one small picture, who moves as soon as his parts are here. What he is asked for until then, he does afterwards.
   // above and aside: how much room he needs over his head and beside him, in the pixels of his pictures.
   function portrait(host, { fine = false, above = 0, aside = 0 } = {}) {
@@ -514,6 +517,7 @@
       follow: (name, at, ms) => amr?.follow(name, at, ms),
       shift: (x, y) => amr?.shift(x, y),
       place: part => amr?.place(part) || null,
+      touches: tell => amr?.touches(tell),
       walk: (far, move, how) => amr ? amr.walk(far, move, how) : Promise.resolve(false),
       walks: far => !!amr?.walks(far),
       point: (x, y) => amr?.point(x, y),
@@ -523,6 +527,7 @@
       element: figure,
       get awake() { return !!amr; },
       get playing() { return amr?.playing || asked?.name || ''; },
+      get share() { return amr?.share; },
       destroy() { gone = true; sleep(); figure.remove(); },
     };
   }
@@ -570,7 +575,7 @@
     async function rise(parts) {
       const thoughts = quiet() ? null : bring('AmrMind', '/Js/amr-mind.js'), mindful = await amr.wake(parts) && await thoughts;
       if (disposed || !amr.awake) return false;
-      if (!quiet()) mind ||= mindful?.watch(host, amr, { free, load: () => loadParts(), lean: lean('page'), may, season, games: () => bring('AmrGames', '/Js/amr-games.js') });
+      if (!quiet()) mind ||= mindful?.watch(host, amr, { free, load: () => loadParts(), lean: lean('page'), may, season, games: () => bring('AmrGames', '/Js/amr-games.js'), props: loadProps });
       return true;
     }
     // He wakes when the page itself is done, and gets the rest of his pictures a little later, or as soon as the visitor does something.
@@ -832,5 +837,5 @@
     else { visible = true; reset(); }
     return controller;
   }
-  window.AmrSprite = Object.freeze({ mount, portrait, loadParts, keepStill, may, season, TOUCHES, answerTo, get still() { return still(); } });
+  window.AmrSprite = Object.freeze({ mount, portrait, loadParts, loadProps, keepStill, may, season, TOUCHES, answerTo, get still() { return still(); } });
 })();
