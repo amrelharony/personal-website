@@ -254,7 +254,9 @@ test("his pictures are complete, fit their sheets and stay light", () => {
   for (const [name, face] of Object.entries(eyes)) assert(faces[face], `The eyes "${name}" need the face ${face}`);
   for (const [name, [face, much]] of Object.entries(mouths)) assert(faces[face] && much > 0 && much <= 1, `The mouth "${name}" needs the face ${face}`);
   for (const [name, row] of Object.entries(parts.reels)) {
-    assert(row.length > 4 && row.every(([body], i) => bodies[body].air && (!i || row[i][1] > row[i - 1][1])), `The pictures of ${name} are not in order`);
+    // A single drawing is a film as well, so that it doesn't tear on the way to it. It has to know how far it may be bent.
+    if (row.still) assert(row.length === 2 && parts.ends[row[0][0]] <= .5 && row.film, `${name} has no measure for its drawing`);
+    assert((row.still || row.length > 4) && row.every(([body], i) => bodies[body].air && (!i || row[i][1] > row[i - 1][1])), `The pictures of ${name} are not in order`);
   }
   // Every step takes its time and brings him forward, and from every end of the row he comes to a stand.
   for (const [name, [, size, ms, kind, bends, { from = 1, to = 8 } = {}]] of Object.entries(written.films)) {

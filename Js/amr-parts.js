@@ -275,7 +275,16 @@
         });
         return [list, t];
       };
-      if (kind === 'stills') { all.forEach((body, i) => { json.reactions[`${name}-${i + 1}`] = { steps: [[0, 'pose:' + body]], end: ms[i], loop: 0, pace: 'calm', drawn: large, key: body }; }); continue; }
+      // Each of them is a film with only one drawing. He comes to it from anywhere, so it bends as little as it does towards those beside it.
+      if (kind === 'stills') {
+        all.forEach((body, i) => {
+          const id = `${name}-${i + 1}`;
+          if (bends) json.ends[body] = bend[body] = Math.min(json.ends[body] ?? .5, ...[all[(i + 1) % 8], all[(i + 7) % 8]].map(other => bend[body + ' ' + other]?.[0] ?? .5));
+          json.reels[id] = Object.assign([[body, 0], [body, 1000]], { film: bend, still: true });
+          json.reactions[id] = { steps: [[0, `pose:${body} reel:${id}`]], end: ms[i], loop: 0, pace: 'calm', drawn: large, key: body };
+        });
+        continue;
+      }
       const order = all.slice(from - 1, to), times = ms.slice(from - 1, to), made = (id, [list, end], keeps) => {
         json.reels[id] = kind === 'loop' ? [...list, [order[0], end]] : [...list, [list.at(-1)[0], end]];
         json.reels[id].film = bend;
@@ -1032,7 +1041,7 @@
     }
     // What he has in his hands goes with the drawings, see amr.touches(). It also goes on where the picture of him changes at once.
     function touching() {
-      if (!row?.drawn) return null;
+      if (!row?.drawn || data.reels[row.name]?.still) return null;
       const { a, b, p, n } = row, sheet = sheetOf(a), its = inHand[sheet], at = body => body ? data.packs[sheet].indexOf(body) : -1, [i, k, before, after] = [a, b, p, n].map(at);
       if (!its || i < 0 || k < 0) return null;
       const now = {};
