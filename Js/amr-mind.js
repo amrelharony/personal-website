@@ -213,7 +213,7 @@
 
     // The top thing at the place where he stands, if it is not himself. Then nobody can see him.
     function cover() {
-      const works = host.matches('.amr-works,.amr-passes');            // there a click goes through him to the button, see Css/ask-amr.css
+      const works = host.classList.contains('amr-works') || host.classList.contains('amr-passes');            // there a click goes through him to the button, see Css/ask-amr.css
       if (works) host.style.pointerEvents = 'auto';
       const over = document.elementFromPoint(...middle(box()));
       if (works) host.style.pointerEvents = '';
@@ -960,7 +960,8 @@
       for (const timer of 'swing until sit leave there'.split(' ')) clearTimeout(timers[timer]);
       if (host.classList.contains('amr-works')) {
         props?.clear();
-        host.classList.replace('amr-works', 'amr-passes');              // on his way home he flies over other buttons
+        host.classList.remove('amr-works');
+        host.classList.add('amr-passes');                               // on his way home he flies over other buttons
         later('passes', 620, () => host.classList.remove('amr-passes'));
         for (const name of ['--amr-size', '--amr-hop-ms']) host.style.removeProperty(name);
       }
