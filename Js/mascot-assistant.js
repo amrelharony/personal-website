@@ -125,7 +125,7 @@
   // He was drawn for this window as well: he pulls it in, catches the question, looks it up and brings the link. in his hands is a
   // small copy of it, see Js/amr-props.js. FIRST: what may be needed soon, and NEXT: what comes after the first answer.
   const OPENS = 'slides-the-window-open', WAITS = 'waits-for-your-choice', ALONG = 'points-along-the-questions', SIGNS = 'one-sign-for-each-topic-';
-  const FIRST = ['catches-your-question', WAITS], NEXT = ['serves-you-the-link', 'follows-the-line-with-his-finger', 'brings-the-next-question', 'looks-it-up', 'fetches-a-better-one', 'two-of-the-same'];
+  const FIRST = ['catches-your-question', WAITS], NEXT = ['serves-you-the-link', 'follows-the-line-with-his-finger', 'brings-the-next-question', 'looks-it-up', 'fetches-a-better-one', 'two-of-the-same', 'squares-his-papers'];
   let held = null, about = '';
   const isRoomy = () => matchMedia('(min-width: 761px) and (min-height: 501px)').matches;
   const fetchFilms = names => { if (moves()) window.AmrSprite?.loadParts({ fine: true, all: false, also: names }); };
@@ -251,6 +251,11 @@
     lookAt(about || bold);
     act(name, 1);
   }
+  // What he holds out can be pressed like the button it is a copy of. The keyboard has the button itself.
+  function servedAt({ clientX, clientY }) {
+    const { left, right, top, bottom } = (about?.matches?.('a,button') && about.isConnected && find('.amr-stage .amr-prop-bubble'))?.getBoundingClientRect?.() || {};
+    return clientX > left && clientX < right && clientY > top && clientY < bottom ? about : null;
+  }
   const partAt = event => large?.partAt(event.clientX, event.clientY) || small?.partAt(event.clientX, event.clientY) || '';
   // Touching his hair, face, hands, jacket or shoes gets an answer, and touching the same part again gets another one.
   function touch(event) {
@@ -273,7 +278,7 @@
     }, asked.size ? 20000 : 11000);
   }
   // Nobody has asked him to stand still.
-  const moves = () => !window.AmrSprite.still && !navigator.connection?.saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const moves = () => !!window.AmrSprite && !window.AmrSprite.still && !navigator.connection?.saveData && !matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The pictures for an answer that may come next.
   const posesOf = name => [].concat(questions[name].pose);
   const fetchPose = (name, waits) => questions[name] && moves() && window.AmrSprite?.loadParts({ fine: true, all: false, also: posesOf(name).flatMap(chain => chain.split('>')), waits });
@@ -293,6 +298,7 @@
     if (choice) aimTimer = setTimeout(() => {
       const stage = find('.amr-stage').getBoundingClientRect(), left = event.clientX < stage.left + stage.width / 2;
       fetchPose(choice.dataset.ask);
+      if (row || sign) fetchFilms([row ? ALONG : SIGNS + 1]);              // they may be gone again after a while
       if (!panel.open || performance.now() <= answering) return;
       if (row && goAlong(event.clientY)) for (const amr of [large, small]) amr?.point();
       else if (sign && best(SIGNS + sign, '')) act(SIGNS + sign);
@@ -344,6 +350,7 @@
     if (show) {
       updateMotionLabel();
       updateStillLabel();
+      if (!motion.hidden) fetchFilms(['shows-how-to-tilt']);
       ([motion, stillSwitch, again].find(it => !it.hidden && !it.disabled) || more).focus();
     }
   }
@@ -401,6 +408,7 @@
       if (!welcome.hidden) find('.amr-intro').after(offer);
       else feed.append(offer);
       offer.hidden=false;
+      fetchFilms(['shows-how-to-tilt']);
       sprite.markOffered();
     }
     resizeChat();
@@ -457,7 +465,7 @@
     large?.look(event.clientX, event.clientY);
     small?.look(event.clientX, event.clientY);
     aim(event);
-    panel.style.cursor = partAt(event) ? 'pointer' : '';
+    panel.style.cursor = servedAt(event) || partAt(event) ? 'pointer' : '';
   }, { passive: true });
   // He feels a press at once. The answer comes with the click.
   panel.addEventListener('pointerdown', event => {
@@ -466,7 +474,9 @@
   }, { passive: true });
   panel.addEventListener('click', event => {
     event.stopPropagation();
-    if (!touch(event) && event.target === panel) {
+    const served = event.target === panel && event.isTrusted && servedAt(event);
+    if (served) served.click();
+    else if (!touch(event) && event.target === panel) {
       const box = panel.getBoundingClientRect();
       if (event.clientX < box.left || event.clientY < box.top || event.clientX > box.right || event.clientY > box.bottom) closeChat();
     }
@@ -486,6 +496,7 @@
   }
   updateMotionLabel();
   window.addEventListener('amr:tilt', updateMotionLabel);
+  window.addEventListener('amr:still', () => held?.clear(true));
   later.addEventListener('click',()=>{
     sprite.disableMotion();
     offer.hidden=true;
@@ -667,7 +678,7 @@
       Promise.race([coming, new Promise(done => setTimeout(done, 800))]).then(say, say);
     }
     // What comes after the first answers.
-    setTimeout(() => { if (own && own === large && moves()) window.AmrSprite.loadParts({ fine: true, all: false, also: [...NEXT, EXPLAINS[1], 'goes-back-to-his-corner', 'listens-to-you', ...asked.size > 1 ? ['honestly-i-dont-know'] : []] }); }, 2500);
+    setTimeout(() => { if (own && own === large && moves()) window.AmrSprite.loadParts({ fine: true, all: false, also: [...NEXT, FIRST[0], EXPLAINS[1], 'goes-back-to-his-corner', 'listens-to-you', ...asked.size > 1 ? ['honestly-i-dont-know'] : []] }); }, 2500);
     schedulePeek();
     if (news) window.VDna?.addXp?.(2);
   }

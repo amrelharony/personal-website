@@ -147,7 +147,8 @@ body:has(> .amr-pinned) { overflow-x: clip }
   transition: translate var(--amr-hop, 0s) cubic-bezier(.35, .5, .45, 1), scale var(--amr-hop, .2s) ease-out, left .22s ease-out, opacity .25s;
   pointer-events: none;
 }
-/* At a button of the page he is as large as the button needs him to be, and his feet stay where they are. */
+/* At a button of the page he is as large as the button needs him to be, and his feet stay where they are. Who clicks there means the button. */
+.amr-launcher:is(.amr-works, .amr-passes) { pointer-events: none }
 .amr-works .amr-caption { opacity: 0; pointer-events: none }
 /* What he brings with him, see LOOKS in Js/amr-props.js. --u is one pixel of his pictures. */
 .amr-figure > .amr-prop {
@@ -172,7 +173,7 @@ body:has(> .amr-pinned) { overflow-x: clip }
 .amr-figure > .amr-prop-arrow::before { content: '↗' }
 .amr-figure > .amr-prop-plate { border-radius: calc(40 * var(--u)); background: linear-gradient(#ffc450, #e0a02a); border: 0 }
 .amr-figure > :is(.amr-prop-sheet, .amr-prop-note) { border-radius: 2px; border-color: #72a088; background: linear-gradient(#1f5c48 0 0) 10% 9% / 46% 5% no-repeat, repeating-linear-gradient(#0000 0 4px, #78a08c66 4px 5px) 0 100% / 100% 74% no-repeat #fdf3df }
-.amr-figure > .amr-prop-chip { border-radius: calc(60 * var(--u)); font-size: calc(170 * var(--u)) }
+.amr-figure > .amr-prop-chip { border-radius: calc(60 * var(--u)); font-size: calc(138 * var(--u)); white-space: nowrap }
 .amr-figure > .amr-prop-row { border-radius: calc(40 * var(--u)); background: linear-gradient(90deg, #0000 26%, color-mix(in srgb, var(--amr-accent) 40%, #0000) 0 88%, #0000 0) 0 50% / 100% 3px no-repeat, radial-gradient(circle, var(--amr-accent) 0 58%, #0000 60%) 7% 50% / 6px 6px no-repeat var(--amr-surface) }
 .amr-figure > .amr-prop-spine { border: 0; border-radius: 1px; background: linear-gradient(#ffc450 0 0) 50% 20% / 100% 12% no-repeat #1f5c48 }
 .amr-figure > .amr-prop-cover { border-radius: 2px 4px 4px 2px; border: 0; background: linear-gradient(90deg, #0003 0 6%, #0000 0), linear-gradient(#ffc450 0 0) 60% 24% / 52% 5% no-repeat, linear-gradient(#fdf3df 0 0) 60% 34% / 38% 3% no-repeat #1f5c48 }

@@ -125,7 +125,7 @@
   const FLIGHTS = [[['falls-and-paddles', 'fall'], ['duck']], [['takes-off-on-the-book', 'slides-down-the-rope', 'the-umbrella-lifts-him', 'glide', 'fly'], ['climbs-up-the-rope', 'soar', 'rocket']], [['run'], ['run-back']]];
   const FLIES = new Set(['fly', 'rocket']), TAKE_OFF = new Set(['takes-off-on-the-book', 'the-umbrella-lifts-him']), HELPS = new Set(['push', 'pull', 'pushes-with-real-steps', 'pulls-with-real-steps']);
   // The scenes that he turns with both hands, like a wheel, or on which he rides.
-  const STEERS = { '#event-ring': 'steers-the-ring' }, TURNS = '.book-shelf article', PLATE = 'rides-the-turntable';
+  const STEERS = { '#event-ring': 'steers-the-ring' }, TURNS = '.book-shelf article', PLATE = 'rides-the-turntable', RIDE = 'rides-the-slider';
   // How he lands: softly, after a run or a sudden stop, at the end of a page, and from what he has flown on.
   const DOWN = ['lands-with-two-steps', 'land'], STOPS = ['stumbles-and-saves-it', 'brake'], ARRIVES = 'arrives-at-the-end>high-five-offer*';
   const LANDS = new Set([...DOWN, ...STOPS, 'arrives-at-the-end', 'touchdown', 'set-down', 'takes-off-on-the-book-back', 'the-umbrella-lifts-him-back']);
@@ -213,7 +213,10 @@
 
     // The top thing at the place where he stands, if it is not himself. Then nobody can see him.
     function cover() {
+      const works = host.matches('.amr-works,.amr-passes');            // there a click goes through him to the button, see Css/ask-amr.css
+      if (works) host.style.pointerEvents = 'auto';
       const over = document.elementFromPoint(...middle(box()));
+      if (works) host.style.pointerEvents = '';
       return host.contains(over) ? null : over || document.body;
     }
     // Whoever has stopped for a few seconds only has the cursor there. field: the one it may be.
@@ -232,7 +235,7 @@
     // from: the thing or the place that gives him something to catch.
     function act(level, names, field, from) {
       const time = now(), age = mine ? time - mine.at : Infinity, pause = level === REMARK ? 1500 - 1100 * lively() : ASIDE[side]?.includes(names[0]) ? 1200 : isTurned(names[0]) ? 7000 : 20000;
-      if (game) return false;                                // he plays with the visitor
+      if (game || mine?.name === RIDE && grip) return false;                                // he plays with the visitor
       if (isSeated() && level <= POINT) return false;        // who sits there in peace only gets up for an answer
       if (level < POINT && (led || amr.playing && !(level === REMARK && isTurned(amr.playing)) || time - movedAt < 250 || time - pressedAt < 900 || time - quietSince < pause)) return false;
       // He points at the next thing when the best part of his last answer is over.
@@ -241,7 +244,7 @@
       if (!free() || level < FLIGHT && typing(field) || cover()) return false;
       // One answer may be seen before the next one comes.
       if (level === mine?.level && age < 230) { later('next', 230 - age, () => act(level, names, field, from)); return true; }
-      const name = pick(names, from);
+      const name = pick(names, from, level);
       if (!name) return false;
       if (level > POINT) lower(true);
       start(level, name, field, from);
@@ -252,8 +255,8 @@
     function start(level, name, field, from, stays, skip) {
       const catches = from && name.startsWith('catch');
       if (catches) see(...middle(from.getBoundingClientRect()));
-      const place = !stays && level < FLIGHT && props?.stage(name, from, { near: isAt(from) }) || null;
-      if (place?.el) { props.about(from); place.thing = from; }
+      const place = !stays && level < FLIGHT && props?.stage(name, from, roomAt(from, level)) || null;
+      if (place?.el) { props.about(from); place.thing = from; bring(partsOf(name)); }
       else if (isSeated() && !stays) getUp();
       letGo();
       if (HELPS.has(mine?.name)) amr.fly();
@@ -290,6 +293,7 @@
       clearTimeout(timers.until);
       if (until) later('until', name === 'high-five-offer' ? 9000 : 50000, goOn);
       if (name === 'high-five-offer') bring(['high-five-hit']);
+      if (name === RIDE && onThing) { props.show(name, onThing); mounts(); return new Promise(() => {}); }           // until dismounts()
       // These go on until the visitor is done.
       props?.show(name, onThing);
       stepAside(name);
@@ -332,15 +336,20 @@
       return chains.filter(chain => partsOf(chain).every(name => may(name) && window.AmrParts?.has(name))).sort((a, b) => since(a) - since(b));
     }
     // If its pictures are still on their way, the next one has to do.
-    // from: the thing it is about. What he would do with it has to be possible there, see stage() in Js/amr-props.js.
-    function pick(chains, from) {
-      const all = due(chains), next = all.findIndex(chain => isReady(chain) && (!props || props.stage(chain, from, { near: isAt(from) }) !== false));
+    // from: the thing it is about. What he would do with it has to be possible there, see stage() in Js/amr-props.js. Until that file is
+    // here he does nothing that needs a thing.
+    function pick(chains, from, level = ANSWER) {
+      const fits = chain => props ? props.stage(chain, from, roomAt(from, level)) !== false : !partsOf(chain).some(name => window.AmrParts.things(name));
+      const all = due(chains), next = all.findIndex(chain => isReady(chain) && fits(chain));
       const missing = all.slice(0, next < 0 ? all.length : next).filter(chain => !isReady(chain)).slice(0, next < 0 ? 2 : 1);
       if (missing.length) bring(missing.flatMap(partsOf));
       return all[next];
     }
-    // The visitor may want this soon, so its pictures are there in time.
+    // Near a thing of the page he may hide a few words. While somebody only reads he hides none.
+    const roomAt = (thing, level) => ({ near: isAt(thing), most: level === PASTIME ? 0 : .16 });
+    // The visitor may want this soon, so its pictures are there in time. On a slow line they only come when they are needed.
     function ahead(chains, many = 1) {
+      if (/2g|3g/.test(navigator.connection?.effectiveType)) return;
       const missing = due(chains || []).slice(0, many).filter(chain => !isReady(chain));
       if (missing.length) bring(missing.flatMap(partsOf));
     }
@@ -539,7 +548,7 @@
       later('return', 6000, stayHere);
       return true;
     }
-    on(window, 'pagehide', () => { Object.assign(visit, { rides: !leaving ? '' : leaving === DOOR ? 'door' : 'board', at: Math.round(at), left: LEFT, [HOME]: home }); save(); remember(); });
+    on(window, 'pagehide', () => { Object.assign(visit, { rides: !leaving ? '' : leaving === DOOR ? 'door' : 'board', at: Math.round(atWork() ? fits(asked || home)[0] : at), left: LEFT, [HOME]: home }); save(); remember(); });
 
     // Whether this part of him would lie over a button or a link if he stood there, and over how much of it.
     const area = r => Math.max(0, r.right - r.left) * Math.max(0, r.bottom - r.top);
@@ -577,7 +586,7 @@
     // to do, waits a moment, and goes home. Meanwhile he belongs to the page like somebody who sits on a card, see perch. kind is 'works'
     // while he has the button in his hands, and nothing smaller interrupts that, and 'waits' afterwards.
     let props = null, leaps = false, nextVisit = 0, nextRound = now() + 30000, heldAt = -Infinity;
-    const visited = new WeakSet();
+    const visited = new WeakSet(), askedFor = new WeakMap();
     const atWork = () => !!perch && (perch.kind === 'works' || perch.kind === 'waits'), isAt = thing => atWork() && perch.thing === thing;
     // Returns how long it takes until he is there.
     function goesTo({ el, x, y, size, fixed, thing }) {
@@ -588,6 +597,7 @@
       stepAside('');
       come(0);
       host.classList.remove('amr-gathers');
+      host.classList.remove('amr-passes');
       host.classList.add('amr-works');
       if (!fixed) pin();
       const ms = far < 14 ? 0 : Math.round(clamp(300 + far * .22, 320, 520));
@@ -607,8 +617,10 @@
       if (!perch || perch.kind !== 'works') return;
       perch.kind = 'waits';
       perch.since = now();
+      if (!led) amr.fly();                                   // such as the pose on a slider
       later('leave', ms, function off() {
         if (perch?.kind !== 'waits') return;
+        if (under === perch.thing && !under.matches(':hover')) under = null;                    // the page has moved on under the pointer
         if (under === perch.thing && now() - perch.since < 7000 || amr.playing && mine?.level > PASTIME || !free()) return later('leave', 600, off);
         goesHome();
       });
@@ -623,12 +635,15 @@
     }
     // The visitor thinks about a button, so he comes and waits there. From one button to the next one he comes along at once.
     function comesAlong(thing) {
-      if (!props || under !== thing || game || trip || leaving || typing() || isAt(thing) || pressed === thing && now() - pressedAt < 6000) return;
+      if (!props || under !== thing || !thing.matches(':hover') || game || trip || leaving || typing() || isAt(thing) || pressed === thing && now() - pressedAt < 6000) return;
       const again = () => later('along', 240, () => comesAlong(thing));
-      if (!slows() || !free() || perch && !atWork() || perch?.kind === 'works' && !mine?.until || mine?.level === ANSWER && amr.playing && !atWork()) return again();
+      if (!slows() || now() - movedAt < 250 || !free() || cover() || perch && !atWork() || perch?.kind === 'works' && !mine?.until || mine?.level === ANSWER && amr.playing && !atWork()) return again();
       const [x, y] = middle(thing.getBoundingClientRect()), [x0, y0] = props.stand(), far = Math.hypot(x - x0, y - y0), close = atWork() && far < 420;
       if (!close && (now() < nextVisit || visited.has(thing) || far > 1300)) return;
-      const names = props.waits(thing).filter(chain => !isReady(chain) || props.stage(chain, thing, { near: isAt(thing) })?.el), name = pick(names, thing);
+      // Whether a movement fits there is only known when its pictures are here. So he asks for three of them at most, and then he stays where he is.
+      const asks = askedFor.get(thing) || new Set(), film = chain => partsOf(chain)[0].replace(/-[1-8]$/, '');
+      askedFor.set(thing, asks);
+      const names = due(props.waits(thing)).filter(chain => isReady(chain) ? props.stage(chain, thing)?.el : asks.has(film(chain)) || asks.size < 3 && asks.add(film(chain))), name = pick(names, thing);
       if (!name) return names.some(chain => !isReady(chain)) && again();          // its pictures are on their way
       if (!props.stage(name, thing)?.el) return;
       visited.add(thing);
@@ -637,26 +652,43 @@
       start(ANSWER, name, undefined, thing);
       ahead(props.press(thing, wordsOf(thing)), 3);
     }
-    // He stands on the knob of a slider and goes with it. At the end of it he nearly falls off.
+    // He stands on the knob of a slider and goes with it, leaning into the way it goes, until it is let go. At the end of it he nearly
+    // falls off.
+    function mounts() {
+      mine = { name: RIDE, level: ANSWER, rest: [], at: now(), x: was.x, y: was.y };
+      if (perch) perch.kind = 'works';
+      clearTimeout(timers.leave);
+      amr.rest();
+      amr.fly(RIDE, .5);
+    }
+    function dismounts() {
+      if (mine?.name !== RIDE) return;
+      done(RIDE);
+      lingers();
+    }
     function rides(field, share) {
-      const [x] = props.knob(field), dx = x - props.stand()[0], end = share <= .001 || share >= .999;
+      const [x] = props.knob(field), dx = x - props.stand()[0], end = 'the-slider-hits-the-end';
       host.classList.remove('amr-hops');
       put(at + dx);
-      amr.follow('rides-the-slider', clamp(.5 + dx / 30, 0, 1), 140);
-      later('rides', 260, () => { if (mine?.name === 'rides-the-slider' || led === 'rides-the-slider') amr.follow('rides-the-slider', .5, 200); });
-      if (end && isReady('the-slider-hits-the-end') && mine?.name !== 'the-slider-hits-the-end') start(ANSWER, 'the-slider-hits-the-end', undefined, field);
+      if (!grip) later('ridden', 900, dismounts);            // with the keys
+      if (mine?.name === end) return;
+      if ((share <= .001 || share >= .999) && isReady(end)) return start(ANSWER, end, undefined, field);
+      if (mine?.name !== RIDE) mounts();
+      amr.follow(RIDE, clamp(.5 + dx / 30, 0, 1), 140);
+      later('rides', 260, () => { if (mine?.name === RIDE) amr.follow(RIDE, .5, 200); });
     }
     // The pointer has left the button at which he leans.
     function leftAlone(thing) {
       if (!isAt(thing) || under === thing) return;
-      if (mine?.until) { mine = null; amr.rest(); }
+      if (mine?.until || mine?.level === PASTIME) { mine = null; amr.rest(); }
+      else if (mine && (amr.playing || grip || now() - mine.at < 700)) return later('alone', 200, () => leftAlone(thing));          // first he ends what he has begun
       lingers(500);
       if (perch?.kind === 'waits') later('leave', 700, goesHome);
     }
     // Now and then he looks after the buttons by himself, while the visitor reads.
     function makesRounds() {
       const seen = el => { const { width, height, top, bottom } = el.getBoundingClientRect(); return width > 24 && height > 24 && top > innerHeight * .12 && bottom < innerHeight * .96; };
-      const all = [...document.querySelectorAll('main a,main button,main summary,#app a,#app button,#app img')].filter(el => !visited.has(el) && el.getClientRects().length && seen(el)).sort(() => Math.random() - .5).slice(0, 7);
+      const all = [...document.querySelectorAll('main a,main button,main summary,#app a,#app button,#app img')].filter(el => !visited.has(el) && el.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) !== false && seen(el)).sort(() => Math.random() - .5).slice(0, 7);
       ahead(props.VISITS, 2);
       for (const el of all) if (act(PASTIME, el.matches('img') ? props.LOOKS_AT : props.VISITS, undefined, el)) { if (atWork()) visited.add(el); return true; }
       return false;
@@ -910,6 +942,7 @@
       const r = box();
       host.style.setProperty('--amr-page-x', (left - r.left).toFixed(1) + 'px');
       host.style.setProperty('--amr-page-y', (top - r.top).toFixed(1) + 'px');
+      box();                                                 // this is where he is now, and from here he hops on
     }
     function unpin() {
       if (!host.classList.contains('amr-pinned')) return;
@@ -927,7 +960,8 @@
       for (const timer of 'swing until sit leave there'.split(' ')) clearTimeout(timers[timer]);
       if (host.classList.contains('amr-works')) {
         props?.clear();
-        host.classList.remove('amr-works');
+        host.classList.replace('amr-works', 'amr-passes');              // on his way home he flies over other buttons
+        later('passes', 620, () => host.classList.remove('amr-passes'));
         for (const name of ['--amr-size', '--amr-hop-ms']) host.style.removeProperty(name);
       }
       unpin();
@@ -1015,7 +1049,9 @@
       stir(Math.min(.04, Math.abs(step) * .1));
       if (Math.abs(speed) > 2.4) rushed = time;
       if (Math.abs(way) > .3) asked = null;
-      if (perch) { bring(['legs-swing', 'hops-down']); return along(); }
+      if (atWork()) later('gone', 260, () => { if (atWork() && under === perch.thing && !under.matches(':hover')) { under = null; leftAlone(perch.thing); } });
+      else if (perch) bring(['legs-swing', 'hops-down']);
+      if (perch) return along();
       if (!aloft) { aloft = true; bring(['wind', 'air', 'runs', ...WINDS, FLIGHTS[0][0][0], ...DOWN]); }
       if (!free()) return;
       clearTimeout(timers.hover);
@@ -1169,8 +1205,8 @@
         beside(far > 0 && far < 70 && !over);
       }
       // A book of the shelf turns with the pointer, and so does he on his plate.
-      const book = !plays && props && e.target.closest?.(TURNS), page = book?.getBoundingClientRect();
-      if (page) { bring([PLATE]); if (isReady(PLATE) && lead(PLATE, clamp((x - page.left) / page.width, 0, 1), 140)) props.show(PLATE); } else if (led === PLATE) release(360, .5);
+      const book = !plays && props && !atWork() ? e.target.closest?.(TURNS) : null, page = book?.getBoundingClientRect();
+      if (page) { bring([PLATE]); if (isReady(PLATE) && lead(PLATE, clamp((x - page.left) / page.width, 0, 1), 140)) { props.show(PLATE); later('plate', 1500, () => { if (led === PLATE) release(360, .5); }); } } else if (led === PLATE) release(360, .5);
       stands(x < r.left - r.width ? 'left' : x > r.right + r.width ? 'right' : '');
       if (last) {
         const dx = x - last.x, dy = y - last.y, way = Math.hypot(dx, dy), ms = time - last.time;
@@ -1196,7 +1232,7 @@
         if (time - since < 340 && time > nextSpin && (x > r.right) === right && answer([right ? 'spins-round' : 'spins-round-back'])) nextSpin = time + 6000;
       }
       if (enters?.time === time && time > nextNudge) later('nudge', 130, () => { if (enters && answer([enters.right ? 'nudged-from-the-left' : 'nudged-from-the-right'])) nextNudge = now() + 9000; });
-      if (link) { if (!WINDS.includes(led)) release(); return false; }
+      if (link) { if (!WINDS.includes(led) && led !== PLATE) release(); return false; }
       // It strokes over his hair, from one side to the other.
       const [hx, hy, size] = amr.place('head') || [];
       const strokes = led === 'hair-stroked' ? Math.hypot(x - hx, y - hy) < 380 * size && y < hy + 40 * size : inside && swift < 1.4 && Math.abs(dx) > 1 && amr.partAt(x, y) === 'hair';
@@ -1314,9 +1350,9 @@
       if (finger && !thing) later('lower', 320, lower);
       else clearTimeout(timers.lower);
       if (thing?.href) bring([thing.hreflang ? 'draws-the-page-across' : visit.doors ? 'leaves-through-the-door' : 'skate']);
-      if (thing) later('ahead', 60, () => { if (under === thing) ahead(WANTED.test(wordsOf(thing)) ? [HOST[x < middle(box())[0] ? 'left' : 'right'][0]] : [...kindOf(thing, wordsOf(thing)), ...meaning(wordsOf(thing)) || []].slice(0, 2), 2); });
+      if (thing) later('ahead', 60, () => { if (under === thing) { ahead(WANTED.test(wordsOf(thing)) ? [HOST[x < middle(box())[0] ? 'left' : 'right'][0]] : [...kindOf(thing, wordsOf(thing)), ...meaning(wordsOf(thing)) || []].slice(0, 2)); if (props) ahead(props.waits(thing)); } });
       if (thing && thing !== known) later('hover', 40, notice);
-      if (thing && props) { ahead(props.waits(thing)); later('along', 260, () => comesAlong(thing)); }
+      if (thing && props) { later('along', 260, () => comesAlong(thing)); }
       if (thing && !perch && now() > nextRoom && thing.closest(CONTROL)) {
         const a = thing.getBoundingClientRect(), b = box(), [least, most] = limits(), ways = [at - 40 > least && 'left', at + 40 < most && 'right'].filter(Boolean), way = ways.includes(middle(a)[0] < middle(b)[0] ? 'right' : 'left') ? middle(a)[0] < middle(b)[0] ? 'right' : 'left' : ways[0];
         if (way && a.right > b.left - 6 && a.left < b.right + 6 && a.bottom > b.top && a.top < b.bottom && answer(['makes-room-to-the-' + way])) nextRoom = now() + 15000;
@@ -1376,9 +1412,9 @@
       if (!e.isPrimary) return;
       if (e.target.closest?.(SCENE)) grip = { scene: e.target, x: e.clientX, way: 0, course: 0, since: now(), steps: 0 };
       if (free() && !host.contains(e.target) && e.target.closest?.(CONTROL + ',' + SCENE)) amr.nudge('dip', 1);
-      if (e.target.matches?.('input[type=range]')) answer(['rides-the-slider', 'focus'], undefined, e.target);
+      if (e.target.matches?.('input[type=range]')) answer([RIDE, 'focus'], undefined, e.target);
       const thing = e.target.closest?.(CONTROL);
-      if (isAt(thing)) { bring(['holds-it-down', 'springs-back-up']); later('holds', 260, () => holdsDown(thing)); }
+      if (isAt(thing) && !e.button && thing.type !== 'range') { bring(['holds-it-down', 'springs-back-up']); later('holds', 260, () => holdsDown(thing)); }
     });
     // Whoever keeps the finger on a button at which he stands: he holds it down as well, deeper and deeper, until it is let go.
     let pressing = null;
@@ -1398,7 +1434,7 @@
       if (isAt(thing)) start(ANSWER, 'springs-back-up', undefined, thing);
     }
     function drag(e) {
-      if (!grip || !e.isPrimary || !free()) return;
+      if (!grip || !e.isPrimary || !free() || onThing && perch?.thing === grip.scene) return;          // on the slider he rides already
       const dx = e.clientX - grip.x, helps = HELPS.has(mine?.name);
       grip.x = e.clientX;
       grip.way += Math.abs(dx);
@@ -1423,6 +1459,7 @@
       if (!e.isPrimary) return;
       const way = grip?.way || 0;
       letsUp();
+      later('ridden', 700, dismounts);
       if (grip) { clearTimeout(timers.next); done(...HELPS); if (Object.values(STEERS).includes(led)) release(420, .5); }
       grip = null;
       // Wait for a completed tap, so that a swipe never turns his head.
@@ -1559,7 +1596,7 @@
     on(window, 'amr:prize', () => {
       const gone = now() + 3600, prize = () => {
         if (now() < nextPrize || now() > gone) return;
-        if (amr.playing) later('prize', 300, prize);
+        if (amr.playing || led || pressing || perch?.kind === 'works') later('prize', 300, prize);
         else if (answer(['holds-the-notice>sends-the-notice-off', 'lifts-the-cup', 'yes-that-worked', 'jumps-for-real', 'cheer', 'thumbs', 'clap'], undefined, props ? document.querySelector('.trophy-toast.show') : undefined)) nextPrize = now() + 30000;
       };
       prize();
@@ -1589,7 +1626,7 @@
     // takes his magnifying glass.
     const TYPES = ['type', 'plays-the-field-like-a-piano'], numbers = new WeakMap(), complete = new WeakSet();
     let typist = 0, keys = 0, value = null;
-    on(document, 'input focusin', e => { if (e.target.matches?.(TEXT)) typedAt = now(); }, true);
+    on(document, 'input focusin', e => { if (e.target.matches?.(TEXT)) typedAt = now(); if (e.type === 'focusin' && e.target.type === 'number') numbers.set(e.target, e.target.valueAsNumber); }, true);
     on(document, 'input', e => {
       const field = e.target;
       stir(.03);
@@ -1611,7 +1648,7 @@
       if (!field.matches?.(TEXT) || !free()) return;
       see(...middle(field.getBoundingClientRect()));
       later('typed', 850, () => { typist = keys = 0; done(...TYPES); });
-      if (props && /^delete/.test(e.inputType) && mine?.name !== 'rubs-it-out' && answer(['rubs-it-out*2'], field, field)) return;
+      if (props && field.type !== 'number' && /^delete/.test(e.inputType) && mine?.name !== 'rubs-it-out' && answer(['rubs-it-out*2'], field, field)) return;
       if (field.form && !complete.has(field.form) && field.form.querySelectorAll('input,textarea').length > 1 && [...field.form.elements].every(one => one.value !== '' || !one.matches(TEXT)) && field.form.checkValidity?.()) { complete.add(field.form); if (answer(['puts-in-the-last-piece'], field)) return; }
       if (mine?.name === 'type') { amr.nudge('tap', 1); if (now() - typist > 9000) done('type'); return; }
       if (++keys > 1 && !typist && field === document.activeElement && now() - toldAt > 150 && answer([...props ? ['plays-the-field-like-a-piano*'] : [], field.matches(SEARCH) ? 'search' : window.AmrParts.ready('type') ? 'type' : 'noted'], field, field)) typist = now();
@@ -1647,7 +1684,11 @@
         load();
         bring(['quick', 'looks', 'things', 'calm']);
         later('more', 1200, () => bring(['pose', 'skate']));
-        later('props', 1500, async () => { const all = await tools?.(); if (all && !off.signal.aborted) props ||= all.watch(host, amr); });
+        later('props', 1500, async function handles() {
+          const all = await tools?.();
+          if (off.signal.aborted) return;
+          if (all) props ||= all.watch(host, amr); else if (tools) later('props', 20000, handles);
+        });
         later('most', 3500, () => bring(['shifts-his-weight', 'leans-on-it-like-a-counter', 'polishes-the-button', 'presses-with-both-hands', 'rings-for-service', ...FLIGHTS[0][0].slice(0, 1), ...WINDS, ...DOWN]));
       }
       if (mine?.name === 'doze') answer(['caught']);
@@ -1842,7 +1883,7 @@
         for (const timer of Object.values(timers)) clearTimeout(timer);
         freeze(false);
         lean(0, 0);
-        host.classList.remove('amr-outside', 'amr-hops', 'amr-gathers', 'amr-carried', 'amr-works');
+        host.classList.remove('amr-outside', 'amr-hops', 'amr-gathers', 'amr-carried', 'amr-works', 'amr-passes');
         for (const name of ['--amr-near', '--amr-walk', '--amr-seat', '--amr-aside', '--amr-size', '--amr-hop-ms']) host.style.removeProperty(name);
         put(home[0]);
         put(home[1], '--amr-lift');

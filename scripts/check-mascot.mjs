@@ -32,7 +32,7 @@ function mount(granted = true, reduced = false) {
     isSecureContext: true, orientation: 0, scrollY: 0, requestIdleCallback: (action) => action(),
     DeviceOrientationEvent: { requestPermission: async () => granted ? "granted" : "denied" },
     DeviceMotionEvent: { requestPermission: async () => "granted" },
-    AmrParts: { load: async () => true, bring: async () => [], has: () => true, ready: () => true, drawn: () => 0, room: () => null, mount: () => amr },
+    AmrParts: { load: async () => true, bring: async () => [], has: () => true, ready: () => true, drawn: () => 0, room: () => null, things: () => undefined, mount: () => amr },
     AmrMind: { watch: () => ({ welcome() {}, answer: () => true, busy: () => false, tips: () => false, stop() {} }) },
   });
   const element = () => Object.assign(new EventTarget(), {
@@ -573,6 +573,11 @@ test("the site only asks for reactions he knows", () => {
   assert.deepEqual([...atThings, ...Object.keys(LOOKS), ...BARE, ...Object.keys(HIS)].filter(name => !withThings.has(filmOf(name))), [], "The page has nothing to do with these movements");
   assert.deepEqual([...atThings].filter(name => !parts.reactions[name]), [], "He doesn't know these movements");
   for (const name of atThings) asked.add(name);
+  // Whatever looks like a movement in these files is one, wherever it stands.
+  const known = name => parts.reactions[name] || parts.sheets[name] || parts.reels[name] || parts.reactions[name + "-1"] || parts.reactions[name + "-left"] || parts.reactions[name + "-right"];
+  for (const path of ["Js/amr-mind.js", "Js/amr-props.js", "Js/amr-answers.js", "Js/mascot-assistant.js"]) for (const [, words] of read(path).replace(/^\s*\/\/.*$/gm, "").matchAll(/'([a-z][a-z>*\d-]*)'/g)) for (const name of partsOf(words)) {
+    if (name.split("-").length > 2 && !name.endsWith("-") && !/^(?:amr|aria|ask|visually)-/.test(name)) assert(known(name), `${path} asks for "${name}", which doesn't exist`);
+  }
   for (const look of new Set(Object.values(LOOKS))) assert(!look || read("Css/ask-amr.css").includes(".amr-prop-" + look), "Css/ask-amr.css doesn't say how his " + look + " looks");
   for (const [name, way] of [["'one-sign-for-each-topic-'", /^one-sign-for-each-topic-/], ["'makes-room-to-the-' +", /^makes-room-to-the-/]]) {
     assert(files.includes(name), "Nobody asks for " + name);
@@ -1214,12 +1219,12 @@ function visitor({ path = "/", height = 9000, rtl = false, films = false, store 
   });
   const keeper = (kept) => ({ getItem: (key) => kept[key] ?? null, setItem: (key, value) => { kept[key] = value; } });
   const drawn = (name) => parts.reactions[name]?.drawn || (parts.reels[name]?.film ? .25 : 0), figure = { getBoundingClientRect: () => { const { left, top, width, height } = host.getBoundingClientRect(); return { left: left - 10, right: left + width + 10, width: width + 20, top, bottom: top + height, height }; } };
-  const win = Object.assign(new EventTarget(), { AmrParts: { bring: async () => [], has: (name) => !!parts.reactions[name], ready: (name) => films || !drawn(name), drawn, room: () => null }, sessionStorage: keeper(store.session), localStorage: keeper(store.local) });
+  const win = Object.assign(new EventTarget(), { AmrParts: { bring: async () => [], has: (name) => !!parts.reactions[name], ready: (name) => films || !drawn(name), drawn, room: () => null, things: (name) => written.films[name.replace(/-back$|-[1-8]$/, "")]?.[0] > 415 || undefined }, sessionStorage: keeper(store.session), localStorage: keeper(store.local) });
   const doc = Object.assign(new EventTarget(), {
     documentElement: Object.assign(root(), { scrollHeight: height, dir: rtl ? "rtl" : "" }), body: { append() {} }, hidden: false, activeElement: null, elementFromPoint: () => host, elementsFromPoint: () => [host],
     querySelectorAll: () => [], getSelection: () => null, createElement: () => ({}),
   });
-  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame: (action) => setTimer(action, 16), getComputedStyle: () => ({ right: rtl ? "900px" : "22px", bottom: "108px" }), AbortController });
+  const world = createContext({ window: win, document: doc, location: { pathname: path, origin: "https://example.test" }, URL, navigator: {}, innerWidth: 1000, innerHeight: 800, scrollY: 0, matchMedia: () => ({}), performance: { now: () => time }, setTimeout: setTimer, clearTimeout: clearTimer, requestAnimationFrame: (action) => setTimer(action, 16), getComputedStyle: () => ({ right: rtl ? "900px" : "22px", bottom: "108px" }), AbortController });
   Object.assign(world, { host, free: true });
   // A day in June, at noon: on New Year's Eve and the day after he has a celebration of his own.
   runInContext("Date = class extends Date { constructor(...at) { super(...(at.length ? at : [2026, 5, 15, 12])); } }", world);

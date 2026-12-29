@@ -157,7 +157,12 @@
       tidy();
       for (const { arrived } of mounted) arrived();
       return true;
-    })().catch(() => { delete coming[size + name]; return false; });
+    })().catch(() => {
+      // A film that doesn't come is asked for again a little later, or a pointer that rests somewhere would ask without an end.
+      const again = () => delete coming[size + name];
+      if (data?.packs[name]) setTimeout(again, 20000); else again();
+      return false;
+    });
   }
   // A pack has the joints and the nets for one sheet, in a file beside it. It is worked out in small portions, so that the page stays smooth.
   const inHand = {}, deep = {};
@@ -270,7 +275,7 @@
         });
         return [list, t];
       };
-      if (kind === 'stills') { all.forEach((body, i) => { json.reactions[`${name}-${i + 1}`] = { steps: [[0, 'pose:' + body]], end: ms[i], pace: 'calm', drawn: large, key: body }; }); continue; }
+      if (kind === 'stills') { all.forEach((body, i) => { json.reactions[`${name}-${i + 1}`] = { steps: [[0, 'pose:' + body]], end: ms[i], loop: 0, pace: 'calm', drawn: large, key: body }; }); continue; }
       const order = all.slice(from - 1, to), times = ms.slice(from - 1, to), made = (id, [list, end], keeps) => {
         json.reels[id] = kind === 'loop' ? [...list, [order[0], end]] : [...list, [list.at(-1)[0], end]];
         json.reels[id].film = bend;

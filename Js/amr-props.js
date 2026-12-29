@@ -9,7 +9,7 @@
  * LOOKS, or he does something else.
  *
  * The page itself is never changed. Only translate, rotate and scale are set on the thing for as long as he holds it, and it
- * springs back when he lets go. Under the pointer it moves only a little, so that nobody clicks beside it.
+ * springs back when he lets go. Under the pointer it moves only a little, and never away from it, so that nobody clicks beside it.
  *
  *   const props = AmrProps.watch(host, amr, { spot, room, ahead })
  *   props.stage(chain, thing)      where he would do this: { el, x, y, size, fixed }: his place at a thing of the page. { own: true } when he
@@ -52,7 +52,7 @@
     card: thing => { for (let el = thing.closest(CARD); el; el = el.parentElement?.closest(CARD)) if (large(el)) return el; return null; },
     photo: thing => [thing.matches(PHOTO) ? thing : null, ...(thing.closest(CARD) || thing).querySelectorAll(PHOTO)].find(el => el && large(el)),
     text: thing => { for (let el = thing.previousElementSibling || thing.parentElement; el && el !== document.body; el = el.parentElement) { const { width, height } = el.getBoundingClientRect(); if (width > 180 && height > 60 && height < 400 && el.textContent.trim().length > 80) return el; } return null; },
-    cover: thing => (thing.closest(CARD) || thing.parentElement).querySelector('img'),
+    cover: thing => [...(thing.closest(CARD) || thing.parentElement).querySelectorAll('img')].find(({ width }) => width > 60 && width < 150),        // he can open a book, but not a poster
   };
   const THINGS = { notice: 'notice', card: 'card', photo: 'photo', text: 'text', cover: 'cover', globe: 'photo' };
   const large = el => { const { width, height } = el.getBoundingClientRect(); return width >= 100 && height >= 110 && width < innerWidth * .8; };
@@ -73,7 +73,7 @@
     [el => el.matches('select'), ['sifts-the-list*']],
     [el => el.matches('summary,[aria-expanded]'), ['leans-on-it-like-a-counter*', 'polishes-the-button*']],
     [(el, r) => el.matches('a') && r.height < 44 && getComputedStyle(el).display === 'inline', FINGERS],
-    [(el, r) => r.width > 100 && r.height > 110, ['looks-at-the-picture*', 'opens-the-book-like-a-door', 'frames-it-with-his-fingers', 'keeps-his-balance-on-the-card', 'hangs-a-note-on-the-line', 'bobs-on-the-button*', 'perches-on-the-button', 'leans-on-it-like-a-counter*']],
+    [(el, r) => r.width > 100 && r.height > 110, ['looks-at-the-picture*', 'opens-the-book-like-a-door', 'frames-it-with-his-fingers', 'keeps-his-balance-on-the-card', 'hangs-a-note-on-the-line', 'bobs-on-the-button*2', 'perches-on-the-button', 'leans-on-it-like-a-counter*']],
     [(el, r) => r.width < 60 && r.height < 60, ['looks-under-the-button', 'pulls-it-with-a-magnet', 'polishes-the-button*']],
     [(el, r) => sameRow(el, r), ['sifts-the-list*', 'plays-the-chips-with-his-feet*', 'leans-on-it-like-a-counter*', 'polishes-the-button*']],
     [() => true, ['leans-on-it-like-a-counter*', 'polishes-the-button*', 'blows-the-dust-off', 'bobs-on-the-button*', 'perches-on-the-button']],
@@ -102,23 +102,44 @@
   // ---------------------------------------------------------------- the things
 
   // Moves one thing of the page, and puts it back. box: where it was drawn, in the pixels of his pictures. was: he had it in his hands
-  // before, so it goes on from there.
-  const SPRINGS = ['translate', 'rotate', 'scale'], STILL = [0, 0, 0, 1, 1, 0];
-  function hold(el, { box: [left, top, right, bottom], pin }, much, rest, was, home) {
+  // before, so it goes on from there. points(home): where the pointer is, seen from its upper left corner, or null when it is not there.
+  const CONTROLS = 'a[href],button,select,summary,input,textarea,[role=button]', SPRINGS = ['translate', 'rotate', 'scale'], STILL = [0, 0, 0, 1, 1, 0];
+  function hold(el, { box: [left, top, right, bottom], pin }, much, rest, was, home, points) {
     const css = getComputedStyle(el), { width, height } = home, mine = was ? was.mine : el.style.transition, base = was ? was.base : css.transition || 'all 0s', [ox, oy] = css.transformOrigin.split(' ').map(Number.parseFloat);
     if (css.display === 'inline' || css.display === 'contents' || !width) return null;
     // Where the pin is on it: seen from the edge at which he stands, and from its lower edge.
     const px = unit => !pin ? width / 2 : left > AXIS || right - left < 1300 ? clamp((pin[0] - left) * unit, 0, width) : right < AXIS + 600 ? clamp(width - (right - pin[0]) * unit, 0, width) : width / 2;
     const py = pin ? clamp((pin[1] - top) / (bottom - top), 0, 1) * height : height, before = was?.now || STILL;
     el.style.transition = base + SPRINGS.map(name => `, ${name} 0s`).join('');
-    let over = false, checked = 0;
+    // The part of it that the visitor points at: a card may have several buttons.
+    let part = null, checked = 0, most = 1;
+    function pointed() {
+      const on = document.elementFromPoint(...points()), one = on && el.contains(on) && on.closest(CONTROLS);
+      let x = 0, y = 0, up = one;
+      for (; up && up !== el && el.contains(up); up = up.offsetParent) { x += up.offsetLeft; y += up.offsetTop; }
+      return one && one !== el && up === el ? [x, y, x + one.offsetWidth, y + one.offsetHeight] : [0, 0, width, height];
+    }
+    // Is this place of it still under the pointer when it has moved like this?
+    function stays([x, y], [dx, dy, turn, wide, high, door], [left, top, right, bottom], [pinX, pinY]) {
+      const a = door ? 0 : turn * Math.PI / 180, qx = x - dx - pinX, qy = y - dy - pinY, across = wide * Math.cos(door * Math.PI / 180);
+      const u = (qx * Math.cos(a) + qy * Math.sin(a)) / across + pinX, v = (qy * Math.cos(a) - qx * Math.sin(a)) / high + pinY;
+      return u >= left + Math.min(3, x - left) && u <= right - Math.min(3, right - x) && v >= top + Math.min(3, y - top) && v <= bottom - Math.min(3, bottom - y);
+    }
     return {
       el, mine, base, home, now: before,
       move(at, unit, share) {
-        const time = performance.now();
-        if (time - checked > 90) { checked = time; over = el.matches(':hover'); }
-        const reach = over ? 13 : 60, to = [clamp((at[0] - rest[0]) * unit * much, -reach, reach), clamp((at[1] - rest[1]) * unit * much, -reach, reach), (at[2] - rest[2]) * much * Math.min(1, 220 / width), 1 + clamp(at[3] / (rest[3] || 1) - 1, -.5, .2) * much, 1 + clamp(at[4] / (rest[4] || 1) - 1, -.5, .2) * much, (at[5] - rest[5]) * much];
-        const [dx, dy, turn, wide, high, door] = this.now = to.map((v, i) => mix(before[i], v, share)), a = turn * Math.PI / 180;
+        const time = performance.now(), place = points(home), reach = place ? 13 : 60, to = [clamp((at[0] - rest[0]) * unit * much, -reach, reach), clamp((at[1] - rest[1]) * unit * much, -reach, reach), (at[2] - rest[2]) * much * Math.min(1, 220 / width), 1 + clamp(at[3] / (rest[3] || 1) - 1, -.5, .2) * much, 1 + clamp(at[4] / (rest[4] || 1) - 1, -.5, .2) * much, (at[5] - rest[5]) * much];
+        let now = to.map((v, i) => mix(before[i], v, share)), all = 1;
+        if (!place) part = null;
+        else {
+          if (!part || time - checked > 90) { checked = time; part = pointed(); }
+          const less = much => now.map((v, i) => mix(STILL[i], v, much)), pinned = [px(unit), py];
+          if (!stays(place, now, part, pinned)) { let low = 0, high = 1; for (let i = 0; i < 7; i++) { all = (low + high) / 2; if (stays(place, less(all), part, pinned)) low = all; else high = all; } all = low; }
+        }
+        most = Math.min(all, most + .08);
+        if (most < 1) now = now.map((v, i) => mix(STILL[i], v, most));
+        this.now = now;
+        const [dx, dy, turn, wide, high, door] = now, a = door ? 0 : turn * Math.PI / 180;
         const x = px(unit) - ox, y = py - oy, sx = x * wide * Math.cos(door * Math.PI / 180), sy = y * high;
         el.style.translate = `${(dx + x - sx * Math.cos(a) + sy * Math.sin(a)).toFixed(2)}px ${(dy + y - sx * Math.sin(a) - sy * Math.cos(a)).toFixed(2)}px`;
         el.style.rotate = door ? `y ${door.toFixed(1)}deg` : `${turn.toFixed(2)}deg`;
@@ -174,7 +195,16 @@
       const pinned = host.classList.contains('amr-pinned');
       return [host.offsetLeft + host.offsetWidth / 2 + number('--amr-shift') + (pinned ? number('--amr-page-x') - scrollX : 0), host.offsetTop + host.offsetHeight * SOLES + number('--amr-lift') + (pinned ? number('--amr-page-y') - scrollY : 0)];
     }
-    // What is in his hands now. set: the sheet it belongs to.
+    // Where the pointer or the finger was seen last. In a thing of the page: from its upper left corner, and null beside it.
+    let pointer = [-1, -1];
+    const off = new AbortController();
+    for (const type of ['pointermove', 'pointerdown']) window.addEventListener(type, ({ clientX, clientY }) => { pointer = [clientX, clientY]; }, { passive: true, capture: true, signal: off.signal });
+    function points(home) {
+      if (!home) return pointer;
+      const x = pointer[0] - home.x + (home.fixed ? 0 : scrollX), y = pointer[1] - home.y + (home.fixed ? 0 : scrollY);
+      return x >= 0 && y >= 0 && x <= home.width && y <= home.height ? [x, y] : null;
+    }
+    // What is in his hands now. thing: what it is about.
     let its = null;
     const partsOf = chain => chain.split('>').map(part => part.split('*')[0]);
     const filmOf = name => name.replace(/-[1-8]$|-back$/, match => match === '-back' ? '' : match);
@@ -199,15 +229,18 @@
       return false;
     }
     // Would he stand on other buttons there, or on words that somebody reads? Pictures and empty places are fine.
-    function isFree(x, y, unit, el, most) {
+    function isFree(x, y, unit, el, most, thing = el) {
       let words = 0, points = 0;
-      for (const v of [.06, .2, .34, .48, .62, .76, .9]) for (const w of [-108, 0, 108]) {
+      for (const v of [.06, .2, .34, .48, .62, .76, .9]) for (const w of [-200, -108, 0, 108, 200]) {
         const px = x + w * unit, py = y - (1 - v) * 1290 * unit;
-        if (py < 0 || py > innerHeight - 2) { if (py < 0) return false; continue; }
+        if (py < 0) return false;
+        if (py > innerHeight - 2) continue;
         const top = document.elementsFromPoint(px, py).find(on => !host.contains(on));
-        points++;
+        if (Math.abs(w) < 200) points++;
+        const control = top?.closest(CONTROLS + ',iframe,video');
+        if (control && control !== thing && !control.contains(el)) return false;
         if (!top || top === el || el.contains(top)) continue;
-        if (top.closest('a[href],button,select,summary,input,textarea,[role=button],iframe,video')) return false;
+        if (Math.abs(w) === 200) continue;                    // at his sides only buttons count
         const range = document.createRange();
         if ([...top.childNodes].some(node => node.nodeType === 3 && node.data.trim() && (range.selectNodeContents(node), [...range.getClientRects()].some(r => px > r.left && px < r.right && py > r.top - 2 && py < r.bottom + 2)))) words++;
       }
@@ -220,7 +253,8 @@
       return [left + size / 2 + (width - size) * (rtl ? 1 - share : share), top + (height - size) / 2];
     }
     // near: the thing beside which he stands already.
-    function placeAt(name, el, { box: [left, top, right, bottom], line }, near, most) {
+    function placeAt(name, el, { box: [left, top, right, bottom], line }, near, most, thing) {
+      if (el.getClientRects().length > 1) return null;                         // a link that goes on in the next line is in two places
       const r = placeOf(el), u = unitOf(), high = bottom - top, reach = window.AmrParts.room(name) || [200, 830], endless = right - left > 1500;
       if (r.width < 24 || r.height < 14 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return null;
       let size = 1, x, y;
@@ -248,7 +282,7 @@
       const s = u * size;
       if (x + (reach[0] - AXIS) * s < 2 || x + (reach[1] - AXIS) * s > across() - 2 || y > innerHeight - 4 || y - 1310 * s < 4) return null;
       const fixed = isFixed(el);
-      if (!isFree(x, y, s, el, most)) return null;
+      if (!isFree(x, y, s, el, most, thing)) return null;
       return { el, x, y, size, fixed };
     }
 
@@ -258,11 +292,11 @@
     function stage(chain, thing, { near, most = .16 } = {}) {
       const part = partsOf(chain).find(name => window.AmrParts.things(filmOf(name)));
       if (!part) return null;
-      const name = filmOf(part), one = name === part ? 0 : Number(part.slice(-1)) || 0;             // which of his eight still pictures it is
+      const name = filmOf(part), one = Number(part.match(/-([1-8])$/)?.[1]) || 0;             // which of his eight still pictures it is
       const time = performance.now();
-      if (last?.name === part && last.thing === thing && time - last.time < 60) return last.place;
+      if (last?.name === part && last.thing === thing && last.most === most && time - last.time < 60) return last.place;
       const place = find(name, thing, near, most, one);
-      last = { name: part, thing, time, place };
+      last = { name: part, thing, most, time, place };
       return place;
     }
     function find(name, thing, near, most, one) {
@@ -276,11 +310,12 @@
         }
         if (name === 'plays-the-chips-with-his-feet') {
           const n = neighbor(thing) || thing.previousElementSibling && neighbor(thing.previousElementSibling), r = (neighbor(thing) ? thing : thing.previousElementSibling)?.getBoundingClientRect();
-          const place = n && r && placeAt(name, thing, { box: [AXIS - 1300, FLOOR, AXIS + 1300, FLOOR + 440] }, near, most);
+          const place = n && r && placeAt(name, thing, { box: [AXIS - 1300, FLOOR, AXIS + 1300, FLOOR + 440] }, near, most, thing);
           if (place && n.width > 30 && r.width > 30) return { ...place, x: (r.right + n.left) / 2, y: r.top };
           return false;
         }
-        const el = THINGS[kind] ? FINDS[THINGS[kind]](thing) : thing, place = el && placeAt(name, el, main, near, most);
+        const whole = thing.matches('a') && large(thing) && thing.closest('.book-cell') || thing;          // a book of the shelf moves with its frame
+        const el = THINGS[kind] ? FINDS[THINGS[kind]](thing) : whole, place = el && placeAt(name, el, main, near, most, thing);
         if (place) return place;
       }
       if (!(name in LOOKS) || ONLY.has(name)) return false;
@@ -309,25 +344,25 @@
         if (sign) { const copy = sign.cloneNode(true); copy.removeAttribute('id'); copy.removeAttribute('class'); return copy; }
         return [...thing.textContent.trim()].find(letter => /[↗↓→←★▶×+✦✓]|\p{Extended_Pictographic}/u.test(letter)) || [...thing.textContent.trim()][0]?.toUpperCase() || '★';
       }
-      if (look === 'bubble') return figure.offsetHeight > 380 ? thing.textContent.trim() : '';           // smaller than that nobody can read it
+      if (look === 'bubble') return figure.offsetHeight > 380 ? [...thing.childNodes].filter(node => !node.classList?.contains('amr-unseen')).map(node => node.textContent).join('').trim() : '';           // smaller than that nobody can read it
       if (look === 'chip') return (thing.selectedOptions?.[0]?.text || thing.textContent).match(/(?:19|20)\d\d|\d{2}/)?.[0] || '';
       return '';
     }
     let from = null;
     function show(name, el = null, thing = from) {
       const film = filmOf(name), things = window.AmrParts.things(film);
-      if (its && its.film === film && its.at === el) return;
+      if (its && its.film === film && its.at === el && its.thing === thing) return;
       const before = its;
       its = null;
       if (things && (el || film in LOOKS || HIS[film])) {
         const look = LOOKS[film], rest = its => its.moves?.[RESTS[film] ?? 0] || [0, 0, 0, 1, 1, 0, 1], [x] = stand(), u = unitOf();
-        its = { film, at: el, things, begun: false, held: {} };
+        its = { film, at: el, thing, things, begun: false, held: {} };
         Object.entries(things).forEach(([kind, thingIs], i) => {
           const own = HIS[film] && host.querySelector(HIS[film]), room = thingIs.box[0] > AXIS - 40 ? (across() - x) / u - (thingIs.box[0] - AXIS) - 40 : 1e4;
           const real = own || !i && el;
           const was = real && Object.values(before?.held || {}).find(one => one?.el === real);
           if (real) kept.get(real)?.();                      // it still springs back from the last time
-          its.held[kind] = real ? hold(real, thingIs, own ? .8 : MUCH[film] ?? 1, rest(thingIs), was, was ? was.home : homeOf(real)) : look && bring(figure, look, thingIs, tagOf(look, thing), Math.max(180, room));
+          its.held[kind] = real ? hold(real, thingIs, own ? .8 : MUCH[film] ?? 1, rest(thingIs), was, was ? was.home : homeOf(real), points) : look && bring(figure, look, thingIs, tagOf(look, thing), Math.max(180, room));
         });
       }
       release(before);
@@ -355,7 +390,7 @@
       waits: thing => rule(WAITS, thing),
       press(thing, words) { return thing.matches('a,button,summary,[role=button],input[type=submit]') ? [...PRESS.filter(([said]) => said.test(words)).flatMap(([, names]) => names), ...PRESSES] : []; },
       VISITS, LOOKS_AT,
-      stop() { this.clear(true); for (const over of [...kept.values()]) over(); amr.touches(null); },
+      stop() { off.abort(); this.clear(true); for (const over of [...kept.values()]) over(); amr.touches(null); },
     };
   }
 
